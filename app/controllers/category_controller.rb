@@ -1,5 +1,8 @@
 class CategoryController < ApplicationController
   enforce_permission_checks
+  # Every action calls require_permission, so the legacy visibility filter only gets in the
+  # way: it runs first, and it would redirect admins before the check.
+  skip_before_action :authorize_collection
 
   public :render_to_string
   protect_from_forgery

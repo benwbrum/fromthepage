@@ -11,8 +11,7 @@ describe CategoryController do
   let!(:owner) { create(:unique_user, :owner) }
   let!(:collection) { create(:collection, owner_user_id: owner.id) }
   # A work makes the collection viewable (Collection#show_to? requires works), so denied
-  # signed-in users land on the collection page and authorize_collection lets anonymous
-  # requests reach the controller.
+  # signed-in users are sent back to the collection page.
   let!(:work) { create(:work, collection: collection, owner_user_id: owner.id) }
   let!(:category) { create(:category, collection_id: collection.id, title: 'Original') }
   let!(:child_category) { create(:category, collection_id: collection.id, parent: category) }
@@ -472,6 +471,47 @@ describe CategoryController do
 
       expect_bad_record_redirect
       expect(Category.exists?(category.id)).to be(true)
+    end
+  end
+
+  # The legacy authorize_collection filter is skipped: it used to redirect before
+  # require_permission ran, blocking the admin bypass and the JSON 401 / 403.
+  describe 'on a restricted collection' do
+    before { collection.update!(visibility: :private) }
+
+    let(:params) { { collection_id: collection.slug, category_id: category.id } }
+
+    it 'lets an admin who does not own it open the category editor' do
+      login_as admin
+      get category_edit_path, params: params
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'lets an admin who does not own it delete a category' do
+      login_as admin
+      delete category_delete_path, params: { collection_id: collection.slug, category_id: child_category.id }
+
+      expect(Category.exists?(child_category.id)).to be(false)
+    end
+
+    it 'answers JSON with a bare 401 / 403 instead of redirecting' do
+      delete category_delete_path, params: params, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      login_as stranger
+      delete category_delete_path, params: params, as: :json
+      expect(response).to have_http_status(:forbidden)
+
+      expect(Category.exists?(category.id)).to be(true)
+    end
+
+    it 'denies a signed-in non-owner HTML request' do
+      login_as stranger
+      get category_edit_path, params: params
+
+      expect(response).to have_http_status(:see_other)
+      expect(flash[:error]).to eq(I18n.t('permission_denied'))
     end
   end
 end
