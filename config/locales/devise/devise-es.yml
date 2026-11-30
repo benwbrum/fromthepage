@@ -22,6 +22,7 @@ es:
       already_authenticated: Ya has iniciado sesión.
       inactive: Tu cuenta aún no ha sido activada.
       invalid: La contraseña o %{authentication_keys} son inválidos.
+      locked: Tu cuenta está bloqueada. Revisa tu correo para encontrar un enlace de desbloqueo o inténtalo de nuevo en una hora.
       not_found_in_database: La contraseña o %{authentication_keys} son inválidos.
       timeout: La sesión expiró. Por favor vuelve a iniciar sesión para continuar.
       unauthenticated: Para continuar debes iniciar sesión o crear una cuenta.
@@ -34,6 +35,13 @@ es:
         message_2: Si no lo solicitó, ignore este correo electrónico.
         message_3: Su contraseña no cambiará hasta que acceda al enlace anterior y cree una nueva.
         subject: Instrucciones para reestablecer la contraseña
+      unlock_instructions:
+        greeting: "¡Hola %{email}!"
+        message_1: Tu cuenta de FromThePage se ha bloqueado por demasiados intentos fallidos de inicio de sesión.
+        message_2: 'Haz clic en el siguiente enlace para desbloquear tu cuenta:'
+        message_3: Si no intentaste iniciar sesión, puede que alguien esté intentando adivinar tu contraseña. Tu cuenta se desbloquea sola después de una hora; considera cambiar tu contraseña.
+        subject: Instrucciones de desbloqueo
+        unlock_my_account: Desbloquear mi cuenta
     omniauth_callbacks:
       failure: No se pudo corroborar tu información de %{kind} ya que %{reason}.
       success: Corroborado exitosamente por la cuenta %{kind}.
@@ -117,6 +125,14 @@ es:
         sign_up_new_account: Regístrate para una nueva cuenta
     sign_in: Registrarse
     sign_up: Inscribirse
+    unlocks:
+      new:
+        message: Introduce la dirección de correo asociada a tu cuenta de FromThePage. Si tu cuenta está bloqueada, recibirás un enlace de desbloqueo en esa dirección en unos minutos.
+        resend_unlock_instructions: Enviar instrucciones de desbloqueo
+        unlock_account: Desbloquear cuenta
+      send_instructions: En unos minutos recibirás un correo con instrucciones para desbloquear tu cuenta.
+      send_paranoid_instructions: Si tu cuenta existe, en unos minutos recibirás un correo con instrucciones para desbloquearla.
+      unlocked: Tu cuenta se ha desbloqueado. Inicia sesión para continuar.
     user_name: Nombre de usuario
     user_name_message: Usarás este nombre para iniciar sesión. Se mostrará públicamente.
     we_never_sell: Nos tomamos en serio su información personal y respetamos su privacidad. Nunca vendemos tus datos a nadie. Consulte nuestra Política de Privacidad para obtener más información.

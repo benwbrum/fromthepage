@@ -22,6 +22,7 @@ de:
       already_authenticated: Sie sind bereits angemeldet.
       inactive: Ihr Benutzerkonto ist noch nicht aktiviert.
       invalid: Ungültige/r %{authentication_keys} oder Passwort.
+      locked: Ihr Konto ist gesperrt. Prüfen Sie Ihre E-Mails auf einen Entsperrlink oder versuchen Sie es in einer Stunde erneut.
       not_found_in_database: Ungültige/r %{authentication_keys} oder Passwort.
       timeout: Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an, um fortzufahren.
       unauthenticated: Sie müssen sich anmelden oder registrieren, bevor Sie fortfahren können.
@@ -34,6 +35,13 @@ de:
         message_2: Wenn Sie diesen Link nicht angefordert haben, ignorieren Sie diese E-Mail bitte.
         message_3: Ihr Passwort ändert sich erst, wenn Sie auf den zuvor angeführten Link zugreifen und ein neues Passwort erstellen.
         subject: Anweisungen zum Zurücksetzen des Passworts
+      unlock_instructions:
+        greeting: Hallo %{email}!
+        message_1: Ihr FromThePage-Konto wurde nach zu vielen fehlgeschlagenen Anmeldeversuchen gesperrt.
+        message_2: 'Klicken Sie auf den folgenden Link, um Ihr Konto zu entsperren:'
+        message_3: Wenn Sie nicht versucht haben, sich anzumelden, versucht möglicherweise jemand, Ihr Passwort zu erraten. Ihr Konto wird nach einer Stunde automatisch entsperrt; ändern Sie gegebenenfalls Ihr Passwort.
+        subject: Anleitung zum Entsperren
+        unlock_my_account: Mein Konto entsperren
     omniauth_callbacks:
       failure: Sie konnten nicht von %{kind} authentifiziert werden, weil "%{reason}".
       success: Erfolgreich vom %{kind}-Konto authentifiziert.
@@ -117,6 +125,14 @@ de:
         sign_up_new_account: Ein neues Konto registrieren
     sign_in: Login
     sign_up: Registrieren
+    unlocks:
+      new:
+        message: Bitte geben Sie die E-Mail-Adresse Ihres FromThePage-Kontos ein. Wenn Ihr Konto gesperrt ist, erhalten Sie in wenigen Minuten einen Entsperrlink an diese Adresse.
+        resend_unlock_instructions: Anleitung zum Entsperren senden
+        unlock_account: Konto entsperren
+      send_instructions: Sie erhalten in wenigen Minuten eine E-Mail mit einer Anleitung zum Entsperren Ihres Kontos.
+      send_paranoid_instructions: Falls Ihr Konto existiert, erhalten Sie in wenigen Minuten eine E-Mail mit einer Anleitung zum Entsperren.
+      unlocked: Ihr Konto wurde entsperrt. Bitte melden Sie sich an, um fortzufahren.
     user_name: Benutzername
     user_name_message: Dies ist der Namen, den Sie bei der Anmeldung verwenden. Er wird öffentlich angezeigt.
     we_never_sell: Wir nehmen Ihre persönlichen Daten ernst und respektieren Ihre Privatsphäre. Wir verkaufen Ihre Daten niemals an Dritte. Weitere Informationen finden Sie in unserer Datenschutzerklärung.

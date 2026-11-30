@@ -22,6 +22,7 @@ en:
       already_authenticated: You are already signed in.
       inactive: Your account is not activated yet.
       invalid: Invalid %{authentication_keys} or password.
+      locked: Your account is locked. Check your email for an unlock link, or try again in an hour.
       not_found_in_database: Invalid %{authentication_keys} or password.
       timeout: Your session expired. Please sign in again to continue.
       unauthenticated: You need to sign in or sign up before continuing.
@@ -34,6 +35,13 @@ en:
         message_2: If you didn't request this, please ignore this email.
         message_3: Your password won't change until you access the link above and create a new one.
         subject: Reset password instructions
+      unlock_instructions:
+        greeting: Hello %{email}!
+        message_1: Your FromThePage account has been locked because of too many unsuccessful sign-in attempts.
+        message_2: 'Click the link below to unlock your account:'
+        message_3: If you didn't try to sign in, someone may be guessing your password. Your account unlocks on its own after an hour; consider changing your password.
+        subject: Unlock instructions
+        unlock_my_account: Unlock my account
     omniauth_callbacks:
       failure: Could not authenticate you from %{kind} because "%{reason}".
       success: Successfully authenticated from %{kind} account.
@@ -117,6 +125,14 @@ en:
         sign_up_new_account: Sign up for a new account
     sign_in: Sign In
     sign_up: Sign Up
+    unlocks:
+      new:
+        message: Please enter the email address associated with your FromThePage account. If your account is locked, you will receive an unlock link at that address in a few minutes.
+        resend_unlock_instructions: Send Unlock Instructions
+        unlock_account: Unlock Account
+      send_instructions: You will receive an email with instructions for how to unlock your account in a few minutes.
+      send_paranoid_instructions: If your account exists, you will receive an email with instructions for how to unlock it in a few minutes.
+      unlocked: Your account has been unlocked successfully. Please sign in to continue.
     user_name: Username
     user_name_message: You'll use this name to log in. It will be shown publicly.
     we_never_sell: We take your personal information seriously and respect your privacy. We never sell your data to anyone. Check out our Privacy Policy for more information.
