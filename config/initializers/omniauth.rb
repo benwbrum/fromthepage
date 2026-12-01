@@ -77,6 +77,29 @@ Rails.application.config.middleware.use OmniAuth::Builder do
             name: ['fullname']
           }
         }
+      elsif identity_provider_id == 'nebraska'
+        options = {
+          idp_cert: ENV['IDP_CERT_NEBRASKA'],
+          idp_sso_target_url: 'https://shib.unl.edu/idp/shibboleth',
+          issuer: 'https://fromthepage.com',
+          attribute_statements: {
+            external_id: ['urn:oid:0.9.2342.19200300.100.1.1'],
+            email: ['urn:oid:0.9.2342.19200300.100.1.3'],
+            name: ['urn:oid:2.16.840.1.113730.3.1.241']
+          }
+        }
+      elsif identity_provider_id == 'dartmouth'
+        options = {
+          idp_cert: ENV['IDP_CERT_DARTMOUTH'],
+          idp_sso_target_url: 'https://login.openathens.net/saml/2/sso/dartmouth.edu',
+          issuer: 'https://fromthepage.com',
+      assertion_consumer_url: 'https://login.openathens.net/en-US/saml/2/sso/dartmouth.edu',
+          attribute_statements: {
+            external_id: ['urn:oid:0.9.2342.19200300.100.1.1'],
+            email: ['urn:oid:0.9.2342.19200300.100.1.3'],
+            name: ['urn:oid:2.16.840.1.113730.3.1.241']
+          }
+        }
       elsif identity_provider_id == 'samling'
         options = {
           idp_sso_target_url: 'https://capriza.github.io/samling/samling.html',

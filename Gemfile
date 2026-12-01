@@ -11,13 +11,19 @@ gem 'bootsnap', require: false
 # Core / Models / Business logic
 gem 'mysql2'
 gem 'activerecord-import', '~> 2.1'
+gem 'active_storage_validations'
 gem 'acts_as_list'
 gem 'acts_as_tree'
 gem 'interactor-rails', '~> 2.0'
 gem 'friendly_id'
 gem 'thredded', '~> 1.1'
+gem 'solid_cache'
 gem 'solid_queue', '~> 1.2'
 gem 'mission_control-jobs'
+gem 'aws-sdk-s3', require: false
+gem 'dotenv-rails'
+gem 'dotenv', require: 'dotenv/load'
+gem 'get_process_mem'
 
 # Authentication / Security
 gem 'devise'
@@ -32,13 +38,16 @@ gem 'recaptcha', require: 'recaptcha/rails'
 
 # File handling / Media
 gem 'carrierwave'
+gem 'image_processing'
 gem 'rmagick'
 gem 'rubyzip'
 
 # HTTP / API / External SDKs
 gem 'httparty'
-gem 'savon', '~> 2.15', '>= 2.15.1'
+gem 'savon', '~> 2.17'
 gem 'ruby-openai'
+gem 'gemini-ai'
+gem 'anthropic'
 gem 'open3'
 gem 'bento-sdk', github: 'bentonow/bento-ruby-sdk', branch: 'master'
 gem 'iiif-image-api', git: 'https://github.com/samvera-labs/iiif-image-api.git', branch: 'main'
@@ -51,7 +60,6 @@ gem 'roo'
 gem 'charlock_holmes'
 gem 'nkf'
 gem 'net-pop', github: 'ruby/net-pop'
-
 gem 'forty_facets'
 gem 'chewy'
 
@@ -64,7 +72,6 @@ gem 'memory_profiler'
 gem 'meta_request'
 gem 'stackprof'
 
-
 # Internationalization / Localization
 gem 'rails-i18n', '~> 7.0.0'
 gem 'http_accept_language'
@@ -73,13 +80,15 @@ gem 'rtl'
 
 # Email / Notifications
 gem 'postmark-rails'
-gem 'mail', '~> 2.7'
+gem 'mail', '~> 2.9'
 gem 'gravatar_image_tag', github: 'Tinix/gravatar_image_tag'
+gem 'slack-notifier'
 
 # Frontend / UI
 gem 'importmap-rails'
 gem 'stimulus-rails'
 gem 'turbo-rails'
+gem 'requestjs-rails'
 gem 'jquery-rails'
 gem 'jquery-ui-sass-rails'
 gem 'slim'
@@ -89,9 +98,12 @@ gem 'active_link_to'
 gem 'clipboard-rails'
 gem 'ajax-datatables-rails', '~> 1.0.0'
 gem 'will_paginate'
+gem 'markdown'
+gem 'grover'
 
 # Utilities / Helpers
 gem 'text'
+gem 'stopwords-filter2'
 gem 'diffy'
 gem 'edtf'
 gem 'edtf-humanize'
@@ -107,6 +119,8 @@ group :development do
   gem 'capistrano-rails', '~> 1.4', require: false
   gem 'html-pipeline', '~> 2.14'
   gem 'rvm1-capistrano3', require: false
+  gem 'ed25519', '>= 1.2', '< 2.0'
+  gem 'bcrypt_pbkdf', '>= 1.0', '< 2.0'
 end
 
 group :assets do
@@ -118,8 +132,6 @@ end
 gem 'terser'
 
 group :development, :test do
-  gem 'dotenv-rails'
-  gem 'dotenv', require: 'dotenv/load'
   gem 'factory_bot_rails'
   gem 'rspec-rails'
   gem 'annotaterb'

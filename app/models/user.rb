@@ -2,48 +2,50 @@
 #
 # Table name: users
 #
-#  id                        :integer          not null, primary key
-#  about                     :text(65535)
-#  account_type              :string(255)
-#  activity_email            :boolean
-#  admin                     :boolean          default(FALSE)
-#  api_key                   :string(255)
-#  current_sign_in_at        :datetime
-#  current_sign_in_ip        :string(255)
-#  deleted                   :boolean          default(FALSE)
-#  dictation_language        :string(255)      default("en-US")
-#  display_name              :string(255)
-#  email                     :string(255)
-#  encrypted_password        :string(255)      default(""), not null
-#  footer_block              :text(16777215)
-#  guest                     :boolean
-#  help                      :text(65535)
-#  last_sign_in_at           :datetime
-#  last_sign_in_ip           :string(255)
-#  location                  :string(255)
-#  login                     :string(255)
-#  orcid                     :string(255)
-#  owner                     :boolean          default(FALSE)
-#  paid_date                 :datetime
-#  password_salt             :string(255)      default(""), not null
-#  picture                   :string(255)
-#  preferred_locale          :string(255)
-#  provider                  :string(255)
-#  real_name                 :string(255)
-#  remember_created_at       :datetime
-#  remember_token            :string(255)
-#  remember_token_expires_at :datetime
-#  reset_password_sent_at    :datetime
-#  reset_password_token      :string(255)
-#  sign_in_count             :integer          default(0), not null
-#  slug                      :string(255)
-#  sso_issuer                :string(255)
-#  start_date                :datetime
-#  uid                       :string(255)
-#  website                   :string(255)
-#  created_at                :datetime
-#  updated_at                :datetime
-#  external_id               :string(255)
+#  id                          :integer          not null, primary key
+#  about                       :text(65535)
+#  account_type                :string(255)
+#  activity_email              :boolean
+#  admin                       :boolean          default(FALSE)
+#  api_key                     :string(255)
+#  current_sign_in_at          :datetime
+#  current_sign_in_ip          :string(255)
+#  deleted                     :boolean          default(FALSE)
+#  dictation_language          :string(255)      default("en-US")
+#  display_name                :string(255)
+#  document_sets_on_owner_page :boolean          default(FALSE)
+#  email                       :string(255)
+#  encrypted_password          :string(255)      default(""), not null
+#  footer_block                :text(16777215)
+#  guest                       :boolean
+#  help                        :text(65535)
+#  last_sign_in_at             :datetime
+#  last_sign_in_ip             :string(255)
+#  location                    :string(255)
+#  login                       :string(255)
+#  orcid                       :string(255)
+#  owner                       :boolean          default(FALSE)
+#  paid_date                   :datetime
+#  password_salt               :string(255)      default(""), not null
+#  picture                     :string(255)
+#  preferred_locale            :string(255)
+#  provider                    :string(255)
+#  real_name                   :string(255)
+#  remember_created_at         :datetime
+#  remember_token              :string(255)
+#  remember_token_expires_at   :datetime
+#  reset_password_sent_at      :datetime
+#  reset_password_token        :string(255)
+#  segmentation_enabled        :boolean          default(FALSE)
+#  sign_in_count               :integer          default(0), not null
+#  slug                        :string(255)
+#  sso_issuer                  :string(255)
+#  start_date                  :datetime
+#  uid                         :string(255)
+#  website                     :string(255)
+#  created_at                  :datetime
+#  updated_at                  :datetime
+#  external_id                 :string(255)
 #
 # Indexes
 #
@@ -53,6 +55,9 @@
 #  index_users_on_slug                  (slug) UNIQUE
 #
 class User < ApplicationRecord
+  WEBSITE_SCHEME_REGEX = /\Ahttps?:\/\//i
+  ANY_SCHEME_REGEX = /\A[a-z][a-z0-9+\-.]*:\/\//i
+
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable and :omniauthable
   devise :database_authenticatable, :registerable, :masqueradable,
@@ -111,10 +116,22 @@ class User < ApplicationRecord
 
   has_many :metadata_description_versions, dependent: :destroy
 
+  has_one :privacy_preference
+  accepts_nested_attributes_for :privacy_preference
+
   scope :owners,           -> { where(owner: true) }
   scope :trial_owners,     -> { owners.where(account_type: 'Trial') }
 
   scope :with_owner_works, -> { joins(:uploaded_works).distinct }
+  # scope for users with public collections or document sets
+  scope :with_public_projects, lambda {
+    left_outer_joins(:collections, :document_sets)
+      .where(
+        'collections.visibility IN (:public_visibilities) OR document_sets.visibility IN (:public_visibilities)',
+        public_visibilities: [:public, :read_only]
+      )
+      .distinct
+  }
   scope :findaproject_orgs, -> { owners.where(account_type: ['Large Institution', 'Small Organization']) }
   scope :findaproject_individuals, -> { owners.where(account_type: ['Legacy', 'Individual Researcher']) }
   scope :paid_owners,      -> { non_trial_owners.where('paid_date > ?', Time.now) }
@@ -128,11 +145,12 @@ class User < ApplicationRecord
                     exclusion: { in: %w[transcribe translate work collection deed],
                                  message: ->(_, _) { I18n.t('devise.errors.messages.login.exclusion') } }
 
-  validates :website, allow_blank: true, format: { with: URI.regexp }
+  validate :website_format
   validate :email_does_not_match_denylist
   validate :display_name_presence
   validate :email_domain_blacklist, if: -> { validation_context == :registration }
 
+  before_validation :normalize_website
   before_validation :update_display_name
 
   after_save :create_notifications
@@ -142,17 +160,20 @@ class User < ApplicationRecord
   update_index('users', if: -> { ELASTIC_ENABLED && !destroyed? }) { self }
   after_destroy :handle_index_deletion
 
-  def self.es_search(query:)
+  def self.es_search(query:, extra_fields: [])
+    fields = [
+      'about',
+      'real_name',
+      'website'
+    ]
+    fields += extra_fields
+
     UsersIndex.query(
       bool: {
         must: {
           simple_query_string: {
             query: query,
-            fields: [
-              'about',
-              'real_name',
-              'website'
-            ]
+            fields: fields
           }
         },
         filter: []
@@ -186,6 +207,28 @@ class User < ApplicationRecord
     else
       self[:display_name] = self.login
     end
+  end
+
+  def normalize_website
+    return if website.nil?
+
+    normalized_website = website.strip
+    if normalized_website.present? && !normalized_website.match?(ANY_SCHEME_REGEX)
+      normalized_website = "https://#{normalized_website}"
+    end
+
+    self.website = normalized_website
+  end
+
+  def website_format
+    return if website.blank?
+
+    parsed_website = URI.parse(website)
+    return if parsed_website.is_a?(URI::HTTP) && parsed_website.host.present? && parsed_website.userinfo.nil?
+
+    errors.add(:website, :invalid)
+  rescue URI::InvalidURIError
+    errors.add(:website, :invalid)
   end
 
   def self.from_omniauth(access_token)
@@ -269,15 +312,21 @@ class User < ApplicationRecord
 
   def can_transcribe?(work, collection = nil)
     return true if like_owner?(collection)
+
     collection ||= work.access_object(self) || work.collection
 
-    if collection.is_a? DocumentSet
-      return true if collection.visibility_public? || like_owner?(work)
+    return true if collection.is_a?(DocumentSet) && like_owner?(work)
 
-      collection.collaborators.find_by(id: id).present? || collection.collection.collaborators.find_by(id: id).present? || work&.scribes&.include?(self)
-    else
-      !work&.restrict_scribes || like_owner?(work) || work&.scribes&.include?(self)
-    end
+    has_collection_access =
+      collection.visibility_public? ||
+      collection.collaborators.exists?(id: id) ||
+      (collection.collection&.collaborators&.exists?(id: id) if collection.is_a?(DocumentSet))
+
+    has_scribe_access = work&.scribes&.include?(self)
+
+    return false unless has_collection_access || has_scribe_access
+
+    !work&.restrict_scribes || has_scribe_access || like_owner?(work)
   end
 
   def can_review?(obj)
@@ -335,7 +384,9 @@ class User < ApplicationRecord
   end
 
   def collections
-    self.owned_collections + Collection.where(owner_user_id: self.id)# .all
+    Collection
+      .where(id: owned_collections.select(:id))
+      .or(Collection.where(owner_user_id: id))
   end
 
   def self.find_first_by_auth_conditions(warden_conditions)
@@ -371,7 +422,7 @@ class User < ApplicationRecord
     public_sets = self.unrestricted_document_sets
 
     if user
-      collaborator_collections = self.all_owner_collections.where(restricted: true).joins(:collaborators).where('collection_collaborators.user_id = ?', user.id)
+      collaborator_collections = self.all_owner_collections.where(visibility: :private).joins(:collaborators).where('collection_collaborators.user_id = ?', user.id)
 
       collaborator_sets = self.document_sets.restricted.joins(:collaborators).where('document_set_collaborators.user_id = ?', user.id)
       parent_collaborator_sets = []
@@ -448,12 +499,17 @@ class User < ApplicationRecord
       self.notification.save
     end
   end
+
   def join_collection(collection_id)
-      deed = Deed.new
-      deed.collection = Collection.find(collection_id)
-      deed.deed_type = DeedType::COLLECTION_JOINED
-      deed.user = self
-      deed.save!
+    collection = Collection.find(collection_id)
+
+    return if collection.visibility_private?
+
+    deed = Deed.new
+    deed.collection = collection
+    deed.deed_type = DeedType::COLLECTION_JOINED
+    deed.user = self
+    deed.save!
   end
 
   def downgrade
@@ -462,7 +518,7 @@ class User < ApplicationRecord
 
     self.collections.each do |c|
       c.is_active = false
-      c.restricted = true
+      c.visibility = :private
       c.save
     end
 
@@ -488,6 +544,10 @@ class User < ApplicationRecord
 
   def staff?
     self.account_type == 'Staff'
+  end
+
+  def individual_researcher?
+    self.account_type == 'Individual Researcher'
   end
 
   private

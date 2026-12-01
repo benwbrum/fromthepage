@@ -1,6 +1,52 @@
 ---
 en:
   collection:
+    ai_transcriptions:
+      create:
+        success: AI transcription job launched.
+      form:
+        ai_transcription: AI Transcription
+        contact_us: Contact %{email} to upgrade to a plan that includes AI drafts.
+        description: Launch AI transcription job for pages in this collection.
+        description_complete: All pages in this collection have AI transcriptions.
+        failed: Failed
+        failed_transcription_errors: Failed transcription errors
+        failed_transcription_errors_hidden: "%{count} additional failed transcription errors are not shown."
+        finished: Finished
+        generate: Create AI drafts for pages without them.
+        in_progress: In progress
+        not_started: Not started
+        pages: Pages
+        queued: Queued
+        retry: Retry failed jobs
+        total_tokens_used: Total tokens used
+      update:
+        success: Retrying AI transcription job.
+    ai_work_metadata:
+      create:
+        success: AI metadata draft job launched.
+      form:
+        description: Launch AI metadata draft jobs for works without them.
+        description_complete: All works in this collection have AI metadata drafts.
+        failed: Failed
+        failed_work_metadata_errors: Failed metadata draft errors
+        failed_work_metadata_errors_hidden: "%{count} additional failed metadata draft errors are not shown."
+        finished: Finished
+        generate: Create AI metadata drafts for works without them.
+        heading: AI Metadata Draft
+        in_progress: In progress
+        no_metadata_fields: Please configure metadata fields under Task Configuration before generating AI metadata drafts.
+        not_started: Not started
+        queued: Queued
+        total_tokens_used: Total tokens used
+        works: Works
+      show:
+        back: Back to AI Settings
+        fields_heading: Draft fields
+        heading: 'AI Metadata Draft (%{model}): %{work}'
+        reasoning_heading: Reasoning
+        status: 'Status: %{status}'
+        tokens_used: 'Tokens used: %{count}'
     approve_all:
       approved_n_pages: Approved %{page_count} pages.
     blank_collection:
@@ -173,6 +219,8 @@ en:
       alphabetize_works_description: Display works alphabetically rather than in order of amount of work remaining.
       default_orientation: Default transcription screen orientation
       default_orientation_description: Choose the orientation that best matches the majority of the works in this collection.  Users will be able to change the orientation to one that they prefer.
+      default_overview_orientation: Default overview screen orientation
+      default_overview_orientation_description: Choose the orientation for the page overview tab display.
       document_sets_description: Document sets are sub-sets of the works in this collection, which can be used to focus an editing project or to create a public exhibition about a particular focus of the documents.
       edit_document_sets: Edit Sets
       edit_facets: Edit Facets
@@ -183,6 +231,8 @@ en:
       forums_description: Allows collaborators to discuss topics with each other and project owners via message boards.
       hide_completed: Hide completed works by default
       hide_completed_description: Hide works that are fully transcribed or translated by default.
+      hide_notes: Hide notes, edits and statistics from non-collaborators
+      hide_notes_description: Hide the Notes and Questions section, recent edits, and Statistics tab from everyone except collection owners and collaborators.
       legend: Legend
       legend_description: HTML content to display on each page view to provide context for readers. This will appear below the transcription in the page overview.
       metadata: Metadata
@@ -217,11 +267,10 @@ en:
       collection_restricted_description: The collection can only be viewed by the owners and collaborators listed below. You may make the collection publicly readable.
       edit_collaborators: Edit Collaborators
       edit_owners: Edit Owners
-      make_collection_private: Make Collection Private
-      make_collection_public: Make Collection Public
       open_api: Open API
       private: Private
       public: Public
+      read_only: Read-only
       restrict_completed_works: Restrict Completed Works
       restrict_editing: Restrict editing
       restricted_completed_works_description: This button will restrict the %{work_count} works that are completed but not currently resticted to project owners or designated collaborators.  You may change this setting and add collaborators in each work's settings page.
@@ -239,6 +288,7 @@ en:
       review_type_restricted: Restricted
       review_type_restricted_description: All transcriptions need review, and only authorized reviewers may approve transcriptions.
     edit_tabs:
+      ai: AI
       danger_zone: Danger Zone
       general: General
       help_text: Help Text
@@ -247,7 +297,15 @@ en:
       quality_control: Quality Control
       task_configuration: Task Configuration
     edit_tasks:
+      ai_draft_disabled: Disable AI Drafts
+      ai_draft_disabled_description: Disable AI Drafts for all users except the collection owner.
       alert: Please configure fields or choose document based transcription under Transcription Type.
+      allow_transcriber_segmentation: Let transcribers split works
+      allow_transcriber_segmentation_ai_hint: Prefer to have AI flag likely first pages? Run segmentation from the work's %{link}.
+      allow_transcriber_segmentation_ai_hint_plain: Prefer to have AI flag likely first pages? Open a work's settings and run segmentation from its AI tab.
+      allow_transcriber_segmentation_ai_link: AI settings
+      allow_transcriber_segmentation_description: 'Shows a scissors control on every page. Transcribers can split a work at any page: the pages before that page move into a new work, and the rest stay in the current one.'
+      allow_transcriber_segmentation_unavailable: This setting is available for active, text-based collections on organizational plans.
       disable_ocr: Disable OCR Correction
       document_based_transcription: Document-based transcription
       document_based_transcription_description: Each page in the collection will have a single free-form text entry area for transcription. Also known as "document based transcription".
@@ -350,6 +408,7 @@ en:
       about: About
       add_a_new_work: Add a new work
       all_complete: All works are fully transcribed.
+      document_sets: Document Sets
       help_create_metadata: Help out!
       help_transcribe_or_correct: Help out!
       n_pages:
@@ -375,7 +434,6 @@ en:
       subject_categories: Subject Categories
       this_work_has_not_been_described: This work needs better metadata.
       this_work_has_pages_that_need_work: Some pages still need work.
-      time_ago_in_words: "%{time} ago"
       user_wrote_note: "%{user} wrote %{note}"
       works: Works
     start_transcribing:

@@ -21,6 +21,7 @@
                         <li><%= link_to 'Transcription for State & Provincial Archives', state_archives_path %></li>
                         <li><%= link_to 'Transcription for Digital Scholarship', digital_scholarship_path %></li>
                         <li><%= link_to 'Transcription for Public Libraries', public_libraries_path %></li>
+                        <li><%= link_to 'FromThePage for Accessibility', 'https://content.fromthepage.com/make-handwritten-collections-easier-for-everyone-to-use-accessibility-and-fromthepage/', target: '_blank' %></li>
                     </ul>
                 </div>
 
@@ -45,6 +46,7 @@
                         <li><%= link_to t('layouts.application.contact_us'), contact_path(contact_form_token) %></li>
                         <% if request.original_url.include?("fromthepage.com") %></li>
                             <li><%= link_to t('layouts.application.pricing'), pricing_path, target: '_blank' %></li>
+                            <li><%= link_to t('layouts.application.case_studies'), case_studies_path, target: '_blank' %></li>
                         <% end %>
                         <li><%= link_to 'Press', 'https://content.fromthepage.com/press/', target: '_blank' %></li>
 
@@ -76,7 +78,6 @@
     <%= javascript_include_tag 'landing/main.js' %>
 
 
-    <% if defined?(BENTO_ENABLED) && BENTO_ENABLED %>
-      <%=render :partial => '/shared/bento' %>
-      <%= render :partial => '/shared/bento_chat' %>
+    <% if defined?(BENTO_ENABLED) && BENTO_ENABLED && current_user&.privacy_preference&.marketing && !user_masquerade? %>
+      <%= render partial: '/shared/third_party/bento' %>
     <% end %>

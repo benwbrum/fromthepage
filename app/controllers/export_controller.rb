@@ -9,6 +9,8 @@ class ExportController < ApplicationController
 
   DEFAULT_WORKS_PER_PAGE = 15
 
+  before_action :require_owner, only: [:index, :work_metadata_csv]
+
   def index
     filtered_data
 
@@ -25,21 +27,55 @@ class ExportController < ApplicationController
   end
 
   def printable
-    output_file = export_printable(@work, params[:edition], params[:format], false, true, true, false)
+    result = Work::Export::Printable.new(
+      work: @work,
+      format: params[:format],
+      edition: params[:edition],
+      include_metadata: true,
+      include_contributors: true,
+      include_notes: false,
+      preserve_lb: false
+    ).call
 
-    if params[:format] == 'pdf'
-      content_type = 'application/pdf'
-    elsif params[:format] == 'doc'
-      content_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    if result.success?
+      send_data(
+        File.read(result.file),
+        filename: result.filename,
+        content_type: result.content_type
+      )
+
+      cookies['download_finished'] = 'true'
+    else
+      head :internal_server_error
     end
+  end
 
-    # spew the output to the browser
-    send_data(
-      File.read(output_file),
-      filename: File.basename(output_file),
-      content_type: content_type
-    )
-    cookies['download_finished'] = 'true'
+  def new_grover_export
+  end
+
+  def grover_printable
+    result = Work::Export::GroverPrintable.new(
+      work: @work,
+      edition: params[:edition],
+      include_metadata: true,
+      include_contributors: true,
+      include_notes: false,
+      preserve_lb: false,
+      source: params[:source]&.to_sym || :human_only,
+      prepend_ai_warnings: ActiveRecord::Type::Boolean.new.cast(params[:prepend_ai_warnings])
+    ).call
+
+    if result.success?
+      send_data(
+        result.file,
+        filename: result.filename,
+        content_type: 'application/pdf'
+      )
+
+      cookies['download_finished'] = 'true'
+    else
+      head :internal_server_error
+    end
   end
 
   def tei
@@ -97,18 +133,46 @@ class ExportController < ApplicationController
   end
 
   def table_csv
+    filename = "fromthepage_tables_export_#{@work.id}_#{Time.now.utc.iso8601}.csv"
+    collection = @work.collection
+
+    if collection.field_based?
+      result = Work::Table::ExportCsv.new(
+        collection: collection,
+        work_ids: [@work.id]
+      ).call
+
+      raise 'Failed to export csv' unless result.success?
+
+      csv_string = result.csv_string
+    else
+      csv_string = export_tables_as_csv(@work)
+    end
+
     send_data(
-      export_tables_as_csv(@work),
-      filename: "fromthepage_tables_export_#{@work.id}_#{Time.now.utc.iso8601}.csv",
+      csv_string,
+      filename: filename,
       type: 'text/csv'
     )
     cookies['download_finished'] = 'true'
   end
 
   def export_all_tables
+    filename = "fromthepage_tables_export_#{@collection.id}_#{Time.now.utc.iso8601}.csv"
+
+    if @collection.field_based?
+      result = Work::Table::ExportCsv.new(
+        collection: @collection,
+        work_ids: @collection.works.pluck(:id)
+      ).call
+
+      csv_string = result.csv_string
+    else
+      csv_string = export_tables_as_csv(@collection)
+    end
     send_data(
-      export_tables_as_csv(@collection),
-      filename: "fromthepage_tables_export_#{@collection.id}_#{Time.now.utc.iso8601}.csv",
+      csv_string,
+      filename: filename,
       type: 'application/csv'
     )
     cookies['download_finished'] = 'true'
@@ -155,9 +219,21 @@ class ExportController < ApplicationController
   end
 
   def edit_contentdm_credentials
-    # display the edit form
+    @sync_target = @collection
+    @cdm_collection = cdm_collection_for(@sync_target)
+
+    if ContentdmTranslator.collection_is_cdm?(@sync_target)
+      begin
+        field_config = ContentdmTranslator.fetch_cdm_field_config(@sync_target)
+        @cdm_fulltext_fields = field_config.select { |e| e['type'] == 'FTS' }.map { |e| [e['name'], e['nick']] }
+        @cdm_metadata_fields = field_config.map { |e| [e['name'], e['nick']] }
+      rescue => e
+        Rails.logger.error("Failed to fetch CONTENTdm field config: #{e.message}")
+      end
+    end
   end
 
+  # TODO: Add specs for this
   def update_contentdm_credentials
     # test credentials
     license_key = params[:collection][:license_key]
@@ -165,32 +241,53 @@ class ExportController < ApplicationController
     contentdm_password = params[:contentdm_password]
     error_message, _fts_field = ContentdmTranslator.fts_field_for_collection(@collection)
 
-    # persist license key so the user doesn't have to retype it
+    # persist license key and export settings so the user doesn't have to retype them
     if error_message.blank? || !error_message.match(/license.*invalid/)
-      @collection.license_key = license_key
-      @collection.save!
+      cdm_collection = cdm_collection_for(@collection)
+      cdm_collection.license_key = license_key
+      cdm_collection.save!
+
+      cdm_setting = cdm_collection.cdm_export_setting || cdm_collection.build_cdm_export_setting
+      cdm_setting.transcript_source    = params[:transcript_source].presence || CdmExportSetting::HUMAN_ONLY
+      cdm_setting.fulltext_field       = params[:cdm_fulltext_field].presence
+      cdm_setting.include_ai_provenance = params[:include_ai_provenance] == '1'
+      cdm_setting.ai_provenance_field  = params[:cdm_ai_provenance_field].presence
+      cdm_setting.prepend_ai_warning   = params[:prepend_ai_warning] == '1'
+      cdm_setting.save!
     end
 
     # redirect to or render edit screen with error
     if error_message
       flash[:error] = error_message
-      render action: :edit_contentdm_credentials, collection_id: @collection.id
+      @sync_target = @collection
+      @cdm_collection = cdm_collection_for(@sync_target)
+      render action: :edit_contentdm_credentials, collection_id: @collection.slug
       return
     end
 
     # pass credentials, FTS field, and search to background job
     log_file = ContentdmTranslator.log_file(@collection)
     FileUtils.mkdir_p(File.dirname(log_file)) unless Dir.exist? File.dirname(log_file)
-    cmd = "rake fromthepage:cdm_transcript_export[#{@collection.id}] > #{log_file} 2>&1 &"
+    cmd = "rake fromthepage:cdm_transcript_export[#{@collection.slug}] > #{log_file} 2>&1 &"
     logger.info(cmd)
     system({ 'contentdm_username' => contentdm_user_name, 'contentdm_password' => contentdm_password, 'contentdm_license' => license_key }, cmd)
 
     # display results somehow
     flash[:notice] = t('.updating_contentdm_message')
-    ajax_redirect_to action: :index, collection_id: @collection.id
+    ajax_redirect_to action: :index, collection_id: @collection.slug
   end
 
   private
+
+  def cdm_collection_for(collection_or_set)
+    collection_or_set.is_a?(DocumentSet) ? collection_or_set.collection : collection_or_set
+  end
+
+  def require_owner
+    unless user_signed_in? && current_user.like_owner?(@collection)
+      redirect_to main_app.dashboard_path
+    end
+  end
 
   def filtered_data
     @sorting = (params[:sort] || 'title').to_sym

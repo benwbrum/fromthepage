@@ -1,15 +1,20 @@
 class ApplicationController < ActionController::Base
+  include CookiesConsent
+  include NewRelicRequestAttributes
+
   DEFAULT_PER_PAGE = 200
 
   protect_from_forgery with: :exception, except: [:switch_locale, :saml]
 
   before_action do
-    if current_user && current_user.admin
-      Rack::MiniProfiler.authorize_request
-    end
+    next unless current_user&.admin
+
+    Rack::MiniProfiler.authorize_request
   end
 
   before_action :load_objects_from_params
+  before_action :authorize_article_context
+  before_action :record_new_relic_request_attributes
   before_action :store_current_location, unless: :devise_controller?
   before_action :load_html_blocks
   before_action :authorize_collection
@@ -79,12 +84,23 @@ class ApplicationController < ActionController::Base
   end
 
   def current_user
-    super || guest_user
+    return @current_user if @current_user&.present?
+
+    user = super || guest_user
+
+    if user.present?
+      ActiveRecord::Associations::Preloader.new(
+        records: [user],
+        associations: [:privacy_preference]
+      ).call
+    end
+
+    @current_user = user
   end
 
   # find the guest user account if a guest user session is currently active
   def guest_user
-    User.find_by(id: session[:guest_user_id])
+    @guest_user ||= User.find_by(id: session[:guest_user_id])
   end
 
   # when the user chooses to transcribe as guest, find guest user id or create new guest user
@@ -123,26 +139,47 @@ class ApplicationController < ActionController::Base
     bad_record_id(e)
   end
 
+  # Garbage ?page= values (e.g. SQL-injection probes from crawlers) should be a
+  # client error, not a 500 that ties up an app server process.
+  rescue_from WillPaginate::InvalidPage do |e|
+    bad_record_id(e)
+  end
+
   def load_objects_from_params
     # this needs to be ordered from the specific to the
     # general, so that parent_id will load the appropriate
     # object without being overridden by child_id.parent
     # whenever both are specified on the parameters
 
-    if params[:article_id]
-      @article = Article.find(params[:article_id])
-      if session[:col_id] != nil
-        @collection = set_friendly_collection(session[:col_id])
-        session[:col_id] = nil
-      else
-        @collection = @article.collection
+    if params[:ai_transcription_id]
+      @ai_transcription = AiTranscription.find(params[:ai_transcription_id])
+      @page = @ai_transcription.page
+      @work = @page.work
+      @collection = @work.collection
+    end
+
+    if params[:article_version_id]
+      @article_version = ArticleVersion.find(params[:article_version_id])
+      @article = @article_version.article
+    end
+    @article = Article.find(params[:article_id]) if params[:article_id]
+
+    if @article
+      @collection = @article.collection
+      session_collection_id = session.delete(:col_id)
+      if session_collection_id && !params[:collection_id] && !params[:document_set_id]
+        # Preserve document set context for legacy links only while access and membership remain valid.
+        session_collection = Collection::Lib::SetFriendlyFind.perform(id: session_collection_id)
+        if session_collection&.show_to?(current_user) && session_collection.articles.exists?(@article.id)
+          @collection = session_collection
+        end
       end
     end
     if params[:page_id]
       @page = Page.find(params[:page_id])
       @work = @page.work
       if session[:col_id] != nil
-        @collection = set_friendly_collection(session[:col_id])
+        @collection = set_friendly_collection(session[:col_id]) || @page.collection
         session[:col_id] = nil
       else
         @collection = @page.collection
@@ -154,7 +191,7 @@ class ApplicationController < ActionController::Base
     end
     if params[:document_set_id]
       @document_set = DocumentSet.friendly.find(params[:document_set_id])
-      @collection = @document_set.collection
+      @collection = @article ? @document_set : @document_set.collection
     end
     if params[:collection_id]
       @collection = set_friendly_collection(params[:collection_id])
@@ -176,11 +213,6 @@ class ApplicationController < ActionController::Base
       @work = @page.work
       @collection = @work.collection
     end
-    if params[:article_version_id]
-      @article_version = ArticleVersion.find(params[:article_version_id])
-      @article = @article_version.article
-      @collection = @article.collection
-    end
     if params[:collection_ids]
       @collection_ids = params[:collection_ids]
     end
@@ -194,29 +226,47 @@ class ApplicationController < ActionController::Base
   end
 
   def set_friendly_collection(id)
-    if Collection.friendly.exists?(id)
-      @collection = Collection.friendly.find(id)
-    elsif DocumentSet.friendly.exists?(id)
-      @collection = DocumentSet.friendly.find(id)
-    elsif !DocumentSet.find_by(slug: id).nil?
-      @collection = DocumentSet.find_by(slug: id)
-    elsif !Collection.find_by(slug: id).nil?
-      @collection = Collection.find_by(slug: id)
+    @collection = Collection::Lib::SetFriendlyFind.perform(id: id, work_reference: @work)
+  end
+
+  def article_request?
+    @article.present? || params[:article_id].present? || params[:article_version_id].present? ||
+      ['article', 'article_version'].include?(controller_name)
+  end
+
+  def authorize_article_context
+    return unless article_request?
+    return head(:not_found) if @article_version && !@article
+
+    # A work or version must not silently replace an explicit URL context.
+    if params[:collection_id]
+      requested_collection = Collection::Lib::SetFriendlyFind.perform(id: params[:collection_id])
+      return head(:not_found) unless requested_collection && requested_collection == @collection
     end
 
-    # check to make sure URLs haven't gotten scrambled
-    if @work
-      if @work.collection != @collection
-        # this could be a document set or a bad collection
-        unless @collection.is_a? DocumentSet
-          @collection = @work.collection
-        end
-      end
+    return head(:not_found) if @article && !@collection
+    return unless @collection
+
+    return head(:not_found) unless @collection.show_to?(current_user)
+    if params[:user_slug]
+      requested_owner = User.friendly.find(params[:user_slug], allow_nil: true)
+      return head(:not_found) unless requested_owner && requested_owner == @collection.owner
     end
-    @collection
+
+    return unless @article
+
+    return head(:not_found) unless @collection.articles.exists?(@article.id)
+    if @document_set
+      return head(:not_found) unless @document_set.show_to?(current_user) && @document_set.articles.exists?(@article.id)
+    end
+    if @article_version && @article_version.article_id != @article.id
+      head :not_found
+    end
   end
 
   def bad_record_id(e)
+    return head(:not_found) if article_request? && e.is_a?(ActiveRecord::RecordNotFound)
+
     logger.error("Bad record ID exception for params=#{params.inspect}")
     logger.error(e.backtrace[2])
     if @collection
@@ -246,16 +296,16 @@ class ApplicationController < ActionController::Base
   end
 
   def authorize_collection
+    return if params[:controller] == 'iiif'
+
     return unless @collection
+
     if self.class.module_parent.name == 'Thredded'
       unless @collection.messageboards_enabled
         flash[:error] = t('message_boards_are_disabled', project: @collection.title)
         redirect_to main_app.user_profile_path(@collection.owner)
       end
     end
-
-    return unless @collection.restricted
-    return if params[:controller] == 'iiif'
 
     unless @collection.show_to?(current_user)
       # second chance?
@@ -281,7 +331,7 @@ class ApplicationController < ActionController::Base
   end
 
   def configure_permitted_parameters
-    devise_parameter_sanitizer.permit(:sign_up) { |u| u.permit(:login, :email, :password, :password_confirmation, :display_name, :owner, :paid_date, :activity_email) }
+    devise_parameter_sanitizer.permit(:sign_up) { |u| u.permit(:login, :email, :password, :password_confirmation, :display_name, :activity_email) }
     devise_parameter_sanitizer.permit(:sign_in) { |u| u.permit(:login_id, :login, :email, :password, :remember_me) }
     devise_parameter_sanitizer.permit(:account_update) { |u| u.permit(:login, :email, :password, :current_password, :password_confirmation, :real_name) }
   end
@@ -401,6 +451,7 @@ def check_api_access
 end
 
 def set_api_user
+  @api_user = nil
   authenticate_with_http_token do |token, options|
     @api_user = User.find_by(api_key: token)
   end
@@ -431,9 +482,23 @@ def update_search_attempt_user(user, session_var)
   end
 end
 
+
+def require_login_for_hidden_page
+  return false if user_signed_in?
+
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
+  head :not_found
+end
+
+def require_login_for_work_queue
+  require_login_for_hidden_page
+end
+
 private
 
 def store_current_location
+  return if turbo_frame_request?
+
   store_location_for(:user, request.url)
 end
 

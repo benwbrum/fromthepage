@@ -1,30 +1,29 @@
 module Components::FiltersHelper
-  def fe_filter_table_wrapper(selector:, &block)
+  def fe_filter_table_wrapper(selector:, classes: 'dataTables_wrapper', &block)
     selector = "#{selector}-wrapper"
-    classes = 'dataTables_wrapper'
 
     render('shared/components/filter_table_wrapper', selector: selector, classes: classes) do
       capture(&block)
     end
   end
 
-  def fe_filter_form_wrapper(url:, selector:, sorting:, ordering:, static_params: {}, &block)
+  def fe_filter_form_wrapper(url:, selector:, sorting:, ordering:, static_params: {}, classes: '', data: {}, &block)
     selector = "#{selector}-form"
 
     dataset = {
       filter_table_target: 'form',
       turbo: true
-    }
+    }.merge(data)
 
     render('shared/components/filter_table_form_wrapper',
            url: url, selector: selector, dataset: dataset, sorting: sorting, ordering: ordering,
-           static_params: static_params) do
+           static_params: static_params, classes: classes) do
       capture(&block)
     end
   end
 
-  def fe_filter_table(selector:, &block)
-    render('shared/components/filter_table', selector: selector) do
+  def fe_filter_table(selector:, classes: '', &block)
+    render('shared/components/filter_table', selector: selector, classes: classes) do
       capture(&block)
     end
   end
@@ -33,22 +32,18 @@ module Components::FiltersHelper
     render('shared/components/page_size_select', page_options: page_options, selected: selected)
   end
 
-  def fe_filter_search(key:, value: nil, classes: nil, placeholder: nil)
+  def fe_filter_search(key:, value: nil, classes: nil, placeholder: nil, label: nil)
     classes = "dataTables_filter search #{classes}"
 
-    render('shared/components/filter_search', key: key, value: value, classes: classes, placeholder: placeholder)
+    render('shared/components/filter_search', key: key, value: value, classes: classes, placeholder: placeholder,
+      label: label)
   end
 
-  def fe_filter_select(key:, value: nil, options: [], classes: nil)
+  def fe_filter_select(key:, value: nil, options: [], classes: nil, label: nil)
     classes = "dataTables_filter #{classes}"
 
-    render('shared/components/filter_select', key: key, value: value, options: options, classes: classes)
-  end
-
-  def fe_filter_select(key:, value: nil, options: [], classes: nil)
-    classes = "dataTables_filter #{classes}"
-
-    render('shared/components/filter_select', key: key, value: value, options: options, classes: classes)
+    render('shared/components/filter_select', key: key, value: value, options: options, classes: classes,
+      label: label)
   end
 
   def fe_sortable_header(key:, sorting:, ordering:, classes: nil, &block)
