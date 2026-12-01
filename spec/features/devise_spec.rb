@@ -18,7 +18,6 @@ describe 'Devise' do
 
   context 'registration' do
     let(:user) { build(:unique_user) }
-    let(:owner) { build(:unique_user, :owner) }
     let(:collection_owner) { create(:unique_user, :owner) }
     let(:collection) { create(:collection, owner: collection_owner) }
     let(:coll_path) { collection_path(collection.owner, collection) }
@@ -79,44 +78,6 @@ describe 'Devise' do
       expect(src).to be_present
       visit src
       expect(ActionView::Base.full_sanitizer.sanitize(page.body)).to include(joined_deed_text)
-    end
-
-    it 'creates a new trial owner account' do
-      visit users_new_trial_path
-      complete_trial_registration(owner)
-
-      expect(page).to have_content("Signed In As#{owner.display_name}")
-    end
-
-    it 'redirects owner to dashboard/owner#freetrial after signup' do
-      visit users_new_trial_path
-      complete_trial_registration(owner)
-
-      # This is the closest I can get to testing this path.
-      # Ideally we would also test that the path includes `#freetrial`
-      # but this seems to be a limitation of Capybara-Webkit
-      expect(page.current_path).to eq dashboard_owner_path
-    end
-
-    it 'does not redirect owner to previous page after signup' do
-      # Previous page
-      visit old_path
-      visit users_new_trial_path
-      complete_trial_registration(owner)
-
-      # This is the closest I can get to testing this path.
-      # Ideally we would also test that the path includes `#freetrial`
-      # but this seems to be a limitation of Capybara-Webkit
-      expect(page.current_path).to eq dashboard_owner_path
-    end
-
-    it 'stays on trial signup form when organization name is blank' do
-      visit users_new_trial_path
-      complete_trial_registration(owner, organization_name: '')
-
-      expect(page).to have_content("Organization Name can't be blank")
-      expect(page).to have_content('Sign Up for a Trial')
-      expect(page.current_path).to eq users_new_trial_path
     end
   end
 
@@ -226,15 +187,6 @@ describe 'Devise' do
     page.fill_in 'Password', with: user.password
     page.fill_in 'Confirm Password', with: user.password
     page.fill_in 'Real Name', with: user.display_name
-    click_button('Create Account')
-  end
-
-  def complete_trial_registration(owner, organization_name: owner.display_name)
-    page.fill_in 'Login', with: owner.login
-    page.fill_in 'Email Address', with: owner.email
-    page.fill_in 'Password', with: owner.password
-    page.fill_in 'Confirm Password', with: owner.password
-    page.fill_in :user_real_name, with: organization_name
     click_button('Create Account')
   end
 
