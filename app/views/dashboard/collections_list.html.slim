@@ -9,6 +9,3 @@ h1 =t('.collections')
     h2 =t('.recent_activity')
     turbo-frame id="lazy_deeds" src=dashboard_deeds_path(all: true) loading="lazy"
       = render partial: 'shared/components/loading'
-
--unless MIXPANEL_ID.blank?
-  javascript:  mixpanel.track("Dashboard");

@@ -39,6 +39,3 @@ section.signon
     = link_to t('.sign_up_now'), new_user_registration_path, class: 'button big'
 
   hr.clearfix
-
--unless MIXPANEL_ID.blank?
-  javascript:  mixpanel.track("Sign In");
