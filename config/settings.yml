@@ -13,3 +13,8 @@ spammy_emails:
     - cf
     - gq
     - ru
+# Hosted-only features, off by default (the open-source release).
+# FTP_HOSTED=true turns them all on; a per-feature variable overrides it either way.
+features:
+  hosted: <%= ENV['FTP_HOSTED'] %>
+  trial_signup: <%= ENV['FTP_TRIAL_SIGNUP'] %>

@@ -81,42 +81,49 @@ describe 'Devise' do
       expect(ActionView::Base.full_sanitizer.sanitize(page.body)).to include(joined_deed_text)
     end
 
-    it 'creates a new trial owner account' do
-      visit users_new_trial_path
-      complete_trial_registration(owner)
+    context 'with trial signup enabled' do
+      before do
+        allow(FeatureFlags).to receive(:enabled?).and_call_original
+        allow(FeatureFlags).to receive(:enabled?).with(:trial_signup).and_return(true)
+      end
 
-      expect(page).to have_content("Signed In As#{owner.display_name}")
-    end
+      it 'creates a new trial owner account' do
+        visit users_new_trial_path
+        complete_trial_registration(owner)
 
-    it 'redirects owner to dashboard/owner#freetrial after signup' do
-      visit users_new_trial_path
-      complete_trial_registration(owner)
+        expect(page).to have_content("Signed In As#{owner.display_name}")
+      end
 
-      # This is the closest I can get to testing this path.
-      # Ideally we would also test that the path includes `#freetrial`
-      # but this seems to be a limitation of Capybara-Webkit
-      expect(page.current_path).to eq dashboard_owner_path
-    end
+      it 'redirects owner to dashboard/owner#freetrial after signup' do
+        visit users_new_trial_path
+        complete_trial_registration(owner)
 
-    it 'does not redirect owner to previous page after signup' do
-      # Previous page
-      visit old_path
-      visit users_new_trial_path
-      complete_trial_registration(owner)
+        # This is the closest I can get to testing this path.
+        # Ideally we would also test that the path includes `#freetrial`
+        # but this seems to be a limitation of Capybara-Webkit
+        expect(page.current_path).to eq dashboard_owner_path
+      end
 
-      # This is the closest I can get to testing this path.
-      # Ideally we would also test that the path includes `#freetrial`
-      # but this seems to be a limitation of Capybara-Webkit
-      expect(page.current_path).to eq dashboard_owner_path
-    end
+      it 'does not redirect owner to previous page after signup' do
+        # Previous page
+        visit old_path
+        visit users_new_trial_path
+        complete_trial_registration(owner)
 
-    it 'stays on trial signup form when organization name is blank' do
-      visit users_new_trial_path
-      complete_trial_registration(owner, organization_name: '')
+        # This is the closest I can get to testing this path.
+        # Ideally we would also test that the path includes `#freetrial`
+        # but this seems to be a limitation of Capybara-Webkit
+        expect(page.current_path).to eq dashboard_owner_path
+      end
 
-      expect(page).to have_content("Organization Name can't be blank")
-      expect(page).to have_content('Sign Up for a Trial')
-      expect(page.current_path).to eq users_new_trial_path
+      it 'stays on trial signup form when organization name is blank' do
+        visit users_new_trial_path
+        complete_trial_registration(owner, organization_name: '')
+
+        expect(page).to have_content("Organization Name can't be blank")
+        expect(page).to have_content('Sign Up for a Trial')
+        expect(page.current_path).to eq users_new_trial_path
+      end
     end
   end
 

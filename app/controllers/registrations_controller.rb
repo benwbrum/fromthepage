@@ -1,4 +1,6 @@
 class RegistrationsController < Devise::RegistrationsController
+  before_action :require_trial_signup, only: [:new_trial, :create_trial]
+
   def new
     super
   end
@@ -153,6 +155,10 @@ class RegistrationsController < Devise::RegistrationsController
   end
 
   private
+
+  def require_trial_signup
+    head :not_found unless FeatureFlags.enabled?(:trial_signup)
+  end
 
   def sign_up_params
     params.require(:user).permit(:login, :real_name, :activity_email, :display_name, :email, :password, :password_confirmation)
