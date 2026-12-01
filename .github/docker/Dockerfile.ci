@@ -12,6 +12,7 @@ RUN apt-get update -qq && \
       texlive-fonts-recommended \
       texlive-latex-extra \
       texlive-xetex \
+      texlive-luatex \
       libmagickwand-dev \
       imagemagick \
       nodejs \
@@ -21,6 +22,13 @@ RUN apt-get update -qq && \
       x11-xserver-utils \
       chromium \
       chromium-driver \
+      pdf2svg \
+      fonts-cmu \
     && rm -rf /var/lib/apt/lists/*
+
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV NODE_PATH=/usr/local/lib/node_modules
+RUN npm install -g puppeteer@24.42.0 --omit=dev
 
 WORKDIR /app

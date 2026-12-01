@@ -6,6 +6,7 @@ describe Work::Metadata::ImportCsvJob do
 
   before do
     Current.user = owner
+    allow(Settings.active_job).to receive(:attempts).and_return(1)
   end
 
   subject(:worker) { described_class.new }
@@ -28,7 +29,7 @@ describe Work::Metadata::ImportCsvJob do
       [work.title, work.collection.title, '', work.id, work.description, work.identifier]
     ]
   end
-  let(:metadata_file_path) do
+  let(:metadata_temp_file) do
     csv_data = CSV.generate(headers: true) do |csv|
       csv << headers
       rows.each do |row|
@@ -38,9 +39,10 @@ describe Work::Metadata::ImportCsvJob do
     temp_file = Tempfile.new(['metadata', '.csv'])
     temp_file.write(csv_data)
     temp_file.rewind
-
-    temp_file.path
+    temp_file
   end
+
+  let(:metadata_file_path) { metadata_temp_file.path }
 
   let(:perform_worker) do
     worker.perform(
@@ -80,9 +82,17 @@ describe Work::Metadata::ImportCsvJob do
     it 'performs job' do
       ActionMailer::Base.deliveries.clear
 
-      perform_enqueued_jobs do
-        perform_worker
-      end
+      expect do
+        perform_enqueued_jobs do
+          described_class.perform_later(
+            metadata_file_path: metadata_file_path,
+            collection_id: collection.reload.id,
+            user_id: owner.id
+          )
+        end
+      end.to raise_error(Minitest::UnexpectedError) { |error|
+          expect(error.error.message).to match(/Import metadata finished with errors/)
+        }
 
       expect(ActionMailer::Base.deliveries).not_to be_empty
       expect(ActionMailer::Base.deliveries.first.to).to include owner.email

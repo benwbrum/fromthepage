@@ -1,5 +1,7 @@
 # handles administrative tasks for the collection object
 class CollectionController < ApplicationController
+  DEEDS_DEFAULT_LIMIT = 20
+
   include ApplicationHelper
   include ContributorHelper
   include AddWorkHelper
@@ -15,7 +17,7 @@ class CollectionController < ApplicationController
 
   edit_actions = [:edit, :edit_tasks, :edit_look, :edit_privacy, :edit_help, :edit_quality_control, :edit_danger]
 
-  before_action :set_collection, only: edit_actions + [:show, :update, :contributors, :new_work, :works_list, :needs_transcription_pages, :needs_review_pages, :start_transcribing]
+  before_action :set_collection, only: edit_actions + [:show, :update, :contributors, :new_work, :works_list, :needs_transcription_pages, :needs_review_pages, :start_transcribing, :deeds]
   before_action :authorized?, only: [
     :new,
     :edit,
@@ -43,8 +45,9 @@ class CollectionController < ApplicationController
     :edit_buttons,
     :update_buttons
   ]
+
   before_action :review_authorized?, only: [:reviewer_dashboard, :works_to_review, :one_off_list, :recent_contributor_list, :user_contribution_list]
-  before_action :load_settings, only: [:upload, :edit_collaborators, :edit_owners, :block_users, :remove_owner, :remove_collaborator, :edit_reviewers, :remove_reviewer]
+  before_action :load_settings, only: [:edit_collaborators, :edit_owners, :block_users, :remove_owner, :remove_collaborator, :edit_reviewers, :remove_reviewer]
   before_action :permit_only_transcribed_works_flag, only: [:works_list]
 
   def search_users
@@ -68,7 +71,14 @@ class CollectionController < ApplicationController
                      collaborator_ids
     end
 
-    users = User.where('LOWER(real_name) LIKE :search OR LOWER(email) LIKE :search', search: query)
+    search_conditions = [
+      'LOWER(real_name) LIKE :search',
+      'LOWER(email) LIKE :search',
+      'LOWER(display_name) LIKE :search',
+      'LOWER(login) LIKE :search'
+    ].join(' OR ')
+
+    users = User.where(search_conditions, search: query)
                 .where.not(id: excluded_ids)
                 .where.not(id: @collection.owner.id)
                 .limit(100)
@@ -202,6 +212,9 @@ class CollectionController < ApplicationController
   end
 
   def show
+    # Return early if collection not found to prevent NoMethodError
+    return redirect_to(dashboard_path) if @collection.nil?
+
     if current_user && CollectionBlock.find_by(collection_id: @collection.id, user_id: current_user.id).present?
       flash[:error] = t('unauthorized_collection', project: @collection.title)
       redirect_to user_profile_path(@collection.owner)
@@ -260,7 +273,7 @@ class CollectionController < ApplicationController
           @works = @collection.works.joins(:work_statistic).reorder(order_clause).paginate(page: params[:page], per_page: 10)
         end
 
-        if @collection.facets_enabled?
+        if @collection.facets_enabled? && user_signed_in?
           # construct the search object from the parameters
           @search = WorkSearch.new(params)
           @search.filter([:work, :collection_id]).value=@collection.id
@@ -325,7 +338,7 @@ class CollectionController < ApplicationController
             @works = @collection.works.joins(:work_statistic).reorder(order_clause).paginate(page: params[:page], per_page: 10)
           end
 
-          if @collection.facets_enabled?
+          if @collection.facets_enabled? && user_signed_in?
             # construct the search object from the parameters
             @search = WorkSearch.new(params)
             @search.filter([:work, :collection_id]).value=@collection.id
@@ -464,7 +477,7 @@ class CollectionController < ApplicationController
   end
 
   def publish_collection
-    @collection.restricted = false
+    @collection.visibility = :public
     @collection.save!
     redirect_back fallback_location: edit_privacy_collection_path(@collection.owner, @collection)
   end
@@ -483,7 +496,7 @@ class CollectionController < ApplicationController
   end
 
   def restrict_collection
-    @collection.restricted = true
+    @collection.visibility = :private
     @collection.save!
     redirect_back fallback_location: edit_privacy_collection_path(@collection.owner, @collection)
   end
@@ -519,6 +532,12 @@ class CollectionController < ApplicationController
   end
 
   def edit_tasks
+    @has_finished_ai_transcription =
+      @collection.pages
+        .joins(:ai_transcriptions)
+        .where(ai_transcriptions: { status: :finished })
+        .exists?
+
     flash.now[:info] = t('.alert') if @collection.field_based && !@collection.transcription_fields.present?
   end
 
@@ -560,6 +579,11 @@ class CollectionController < ApplicationController
     respond_to do |format|
       template = case params[:scope]
       when 'edit_tasks'
+                   @has_finished_ai_transcription =
+                     @collection.pages
+                       .joins(:ai_transcriptions)
+                       .where(ai_transcriptions: { status: :finished })
+                       .exists?
                    'collection/update_tasks'
       when 'edit_look'
                    'collection/update_look'
@@ -676,6 +700,8 @@ class CollectionController < ApplicationController
   end
 
   def needs_transcription_pages
+    return if require_login_for_work_queue
+
     work_ids = @collection.works.pluck(:id)
     @review='transcription'
     @pages = Page.where(work_id: work_ids).joins(:work).merge(Work.unrestricted).needs_transcription.order(work_id: :asc, position: :asc).paginate(page: params[:page], per_page: 10)
@@ -686,6 +712,8 @@ class CollectionController < ApplicationController
   end
 
   def needs_review_pages
+    return if require_login_for_work_queue
+
     work_ids = @collection.works.pluck(:id)
     @review='review'
     @pages = Page.where(work_id: work_ids).joins(:work).merge(Work.unrestricted).review.paginate(page: params[:page], per_page: 10)
@@ -693,6 +721,8 @@ class CollectionController < ApplicationController
   end
 
   def needs_metadata_works
+    return if require_login_for_work_queue
+
     if params['need_review']
       @works = @collection.works.where(description_status: 'needsreview')
     else
@@ -738,6 +768,20 @@ class CollectionController < ApplicationController
     ajax_redirect_to(collection_path(@collection.owner, @collection))
   end
 
+  def deeds
+    deed_options = {
+      collection: @collection,
+      limit: params[:limit].present? ? params[:limit].to_i : DEEDS_DEFAULT_LIMIT
+    }
+
+    deed_options[:types] = params[:types] if params[:types].present?
+    deed_options[:long_view] = ActiveRecord::Type::Boolean.new.cast(params[:long_view]) if params[:long_view].present?
+
+    render turbo_stream: turbo_stream.replace(
+      'lazy_deeds', partial: 'deeds', locals: { collection: @collection, deed_options: deed_options }
+    )
+  end
+
   private
 
   def authorized?
@@ -765,17 +809,7 @@ class CollectionController < ApplicationController
   end
 
   def set_collection
-    unless @collection
-      if Collection.friendly.exists?(params[:id])
-        @collection = Collection.friendly.find(params[:id])
-      elsif DocumentSet.friendly.exists?(params[:id])
-        @collection = DocumentSet.friendly.find(params[:id])
-      elsif !DocumentSet.find_by(slug: params[:id]).nil?
-        @collection = DocumentSet.find_by(slug: params[:id])
-      elsif !Collection.find_by(slug: params[:id]).nil?
-        @collection = Collection.find_by(slug: params[:id])
-      end
-    end
+    @collection ||= Collection::Lib::SetFriendlyFind.perform(id: params[:id])
   end
 
   def set_collection_for_work(collection, work)
@@ -807,8 +841,11 @@ class CollectionController < ApplicationController
       :subjects_enabled,
       :review_type,
       :hide_completed,
+      :hide_notes,
+      :ai_draft_disabled,
       :text_language,
       :default_orientation,
+      :default_overview_orientation,
       :voice_recognition,
       :picture,
       :user_download,
@@ -819,10 +856,11 @@ class CollectionController < ApplicationController
       :api_access,
       :data_entry_type,
       :field_based,
+      :allow_transcriber_segmentation,
       :is_active,
       :search_attempt_id,
       :alphabetize_works,
-      :restricted,
+      :visibility,
       tags: []
     )
   end

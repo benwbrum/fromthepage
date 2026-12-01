@@ -9,6 +9,8 @@ de:
       document_set:
         slug: URL
         title: Titel
+      document_upload:
+        attachment: Datei
       page:
         base_image: Seitenbild
       work:
@@ -16,6 +18,10 @@ de:
         title: Titel
     errors:
       models:
+        article:
+          attributes:
+            bibliography:
+              invalid_xml: enthält ungültiges XML. Prüfen Sie, ob alle Tags korrekt geschlossen und Attributwerte in Anführungszeichen gesetzt sind. %{detail}
         collection:
           attributes:
             slug:
@@ -26,6 +32,10 @@ de:
             slug:
               blank: erforderlich
               invalid: muss mindestens einen Buchstaben beinhalten
+        document_upload:
+          attributes:
+            attachment:
+              content_type_invalid: 'Sie dürfen keine "%{human_content_type}"-Dateien hochladen, zulässige Typen: %{authorized_human_content_types}'
         user:
           attributes:
             email:

@@ -4,8 +4,8 @@ module ExportService
   include OwnerExporter
   include AdminExporter
   include ContributorHelper
-  require 'subject_exporter'
-  require 'subject_details_exporter'
+  require_dependency 'subject_exporter'
+  require_dependency 'subject_details_exporter'
 
   include Rails.application.routes.url_helpers
 
@@ -13,8 +13,6 @@ module ExportService
   def default_url_options
     Rails.application.config.action_mailer.default_url_options || {}
   end
-
-
 
   def path_from_work(work, original_filenames = false)
     if original_filenames && !work.uploaded_filename.blank?
@@ -26,338 +24,548 @@ module ExportService
     dirname
   end
 
-  def add_readme_to_zip(work:, out:, by_work:, original_filenames:)
-    dirname = path_from_work(work)
-    readme = "#{Rails.root}/doc/zip/README"
-    file = File.open(readme, 'r')
-    path = File.join dirname, 'README.txt'
-    out.put_next_entry path
-    out.write file.read
+  def export_owner_mailing_list_csv(path:, owner:)
+    write_artifact(
+      base: path,
+      relative: 'mailing_list.csv',
+      content: owner_mailing_list_csv(owner)
+    )
   end
 
-  def export_printable_to_zip(work, edition, output_format, out, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
+  def export_owner_detailed_activity_csv(path:, owner:, report_arguments:)
+    write_artifact(
+      base: path,
+      relative: 'all_collaborator_time.csv',
+      content: detailed_activity_csv(owner, report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime)
+    )
+  end
+
+  def export_admin_searches_csv(path:, report_arguments:)
+    write_artifact(
+      base: path,
+      relative: 'admin_searches.csv',
+      content: admin_searches_csv(report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime)
+    )
+  end
+
+  def export_grover_printable_to_zip(work, path, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes, source, prepend_ai_warnings)
     return if work.pages.count == 0
 
     dirname = path_from_work(work)
-    case edition
-    when 'facing'
-      path = File.join dirname, 'printable', 'facing_edition.pdf'
-    when 'text'
-      path = File.join dirname, 'printable', "text.#{output_format}"
-    when 'text_only'
-      path = File.join dirname, 'printable', "text_only.#{output_format}"
+    relative = File.join dirname, 'printable', 'accessible_pdf.pdf'
+
+    # NOTE: We only support text editions for grover
+    result = Work::Export::GroverPrintable.new(
+      work: work,
+      edition: 'text',
+      include_metadata: include_metadata,
+      include_contributors: include_contributors,
+      include_notes: include_notes,
+      preserve_lb: preserve_lb,
+      source: source&.to_sym || :human_only,
+      prepend_ai_warnings: prepend_ai_warnings
+    ).call
+
+    if result.success?
+      destination_path = File.join(path, relative)
+      FileUtils.mkdir_p(File.dirname(destination_path))
+      File.binwrite(destination_path, result.file)
+    else
+      raise result.full_errors
+    end
+  end
+
+  def export_collection_activity_csv(path:, collection:, report_arguments:)
+    write_artifact(
+      base: path,
+      relative: 'collection_detailed_activity.csv',
+      content: collection_activity_csv(collection, report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime)
+    )
+  end
+
+  def export_collection_contributors_csv(path:, collection:, report_arguments:)
+    write_artifact(
+      base: path,
+      relative: 'collection_contributors_activity.csv',
+      content: collection_contributors_csv(collection, report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime)
+    )
+  end
+
+  def export_subject_csv(path:, collection:, work:)
+    write_artifact(
+      base: path,
+      relative: 'subject_index.csv',
+      content: collection.export_subject_index_as_csv(work)
+    )
+  end
+
+  def export_subject_details_csv(path:, collection:)
+    write_artifact(
+      base: path,
+      relative: 'subject_details.csv',
+      content: collection.export_subject_details_as_csv
+    )
+  end
+
+  def export_table_csv_collection(path:, collection:)
+    relative = 'fields_and_tables.csv'
+
+    if collection.field_based?
+      result = Work::Table::ExportCsv.new(
+        collection: collection,
+        work_ids: collection.works.pluck(:id)
+      ).call
+
+      csv_string = result.csv_string
+    else
+      csv_string = export_tables_as_csv(collection)
     end
 
-    tempfile = export_printable(work, edition, output_format, preserve_lb, include_metadata, include_contributors, include_notes)
-    out.put_next_entry(path)
-    out.write(IO.read(tempfile))
+    write_artifact(
+      base: path,
+      relative: relative,
+      content: csv_string
+    )
   end
 
-  def export_printable(work, edition, format, preserve_lb, include_metadata, include_contributors, include_notes)
-    # render to a string
-    rendered_markdown =
-      ApplicationController.new.render_to_string(
-        template: '/export/facing_edition',
-        layout: false,
-        assigns: {
-          collection: work.collection,
-          work: work,
-          edition_type: edition,
-          output_type: format,
-          preserve_linebreaks: preserve_lb,
-          include_metadata: include_metadata,
-          include_contributors: include_contributors,
-          include_notes: include_notes
-        },
-        formats: [:html]
-      )
-
-    # write the string to a temp directory
-    temp_dir = File.join(Rails.root, 'tmp', 'printable')
-    Dir.mkdir(temp_dir) unless Dir.exist? temp_dir
-
-    time_stub = Time.now.gmtime.iso8601.gsub(/\D/, '')
-    temp_dir = File.join(temp_dir, time_stub)
-    Dir.mkdir(temp_dir) unless Dir.exist? temp_dir
-
-    file_stub = "#{@work.slug.gsub('-', '_')}_#{time_stub}"
-    md_file = File.join(temp_dir, "#{file_stub}.md")
-
-    if format == 'pdf'
-      output_file = File.join(temp_dir, "#{file_stub}.pdf")
-    elsif format == 'doc'
-      output_file = File.join(temp_dir, "#{file_stub}.docx")
-    end
-
-    File.write(md_file, rendered_markdown)
-
-    # run pandoc against the temp directory
-    log_file = File.join(temp_dir, "#{file_stub}.log")
-
-    tex_template = Rails.root.join('lib', 'pandoc', 'pdf_export_template.tex')
-    lua_filter = Rails.root.join('lib', 'pandoc', 'risky_soul_filter.lua')
-    cmd = "pandoc --template #{tex_template} --lua-filter=#{lua_filter} --from markdown+superscript+pipe_tables -o #{output_file} #{md_file} --pdf-engine=xelatex --verbose --abbreviations=/dev/null -V colorlinks=true  > #{log_file} 2>&1"
-    puts cmd
-    logger.info(cmd)
-    system(cmd)
-
-    puts File.read(log_file)
-
-    output_file
-  end
-
-  def export_owner_mailing_list_csv(out:, owner:)
-    path = 'mailing_list.csv'
-    out.put_next_entry(path)
-    out.write(owner_mailing_list_csv(owner))
-  end
-
-  def export_owner_detailed_activity_csv(out:, owner:, report_arguments:)
-    path = 'all_collaborator_time.csv'
-    out.put_next_entry(path)
-    out.write(detailed_activity_csv(owner, report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime))
-  end
-
-  def export_admin_searches_csv(out:, report_arguments:)
-    path = 'admin_searches.csv'
-    out.put_next_entry(path)
-    out.write(admin_searches_csv(report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime))
-  end
-
-  def export_collection_activity_csv(out:, collection:, report_arguments:)
-    path = 'collection_detailed_activity.csv'
-    out.put_next_entry(path)
-    out.write(collection_activity_csv(collection, report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime))
-  end
-
-  def export_collection_contributors_csv(out:, collection:, report_arguments:)
-    path = 'collection_contributors_activity.csv'
-    out.put_next_entry(path)
-    out.write(collection_contributors_csv(collection, report_arguments['start_date'].to_datetime, report_arguments['end_date'].to_datetime))
-  end
-
-  def export_work_metadata_csv(out:, collection:)
-    path = 'work_metadata.csv'
-    out.put_next_entry(path)
-
+  def export_work_metadata_csv(path:, collection:)
     result = Work::Metadata::ExportCsv.new(collection: collection, works: collection.works).call
-    out.write(result.csv_string)
+    write_artifact(
+      base: path,
+      relative: 'work_metadata.csv',
+      content: result.csv_string
+    )
   end
 
-  def export_subject_csv(out:, collection:, work:)
-    path = 'subject_index.csv'
-    out.put_next_entry(path)
-    out.write(collection.export_subject_index_as_csv(work))
+  def export_collection_notes_csv(path:, collection:)
+    write_artifact(
+      base: path,
+      relative: 'collection_notes.csv',
+      content: export_notes_as_csv(collection)
+    )
   end
 
-  def export_subject_details_csv(out:, collection:)
-    path = 'subject_details.csv'
-    out.put_next_entry(path)
-    out.write(collection.export_subject_details_as_csv)
+  def export_page_details_csv_collection(path:, collection:)
+    write_artifact(
+      base: path,
+      relative: 'page_details.csv',
+      content: export_page_details_as_csv(collection)
+    )
   end
 
-  def export_table_csv_collection(out:, collection:)
-    path = 'fields_and_tables.csv'
-    out.put_next_entry(path)
-    out.write(export_tables_as_csv(collection))
+  def add_readme_to_zip(work:, path:, by_work:, original_filenames:)
+    dirname = path_from_work(work)
+    readme_path = Rails.root.join('doc', 'zip', 'README')
+
+    write_artifact(
+      base: path,
+      relative: File.join(dirname, 'README.txt'),
+      content: File.read(readme_path)
+    )
   end
 
-  def export_table_csv_work(out:, work:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(work, original_filenames), 'csv', 'fields_and_tables.csv')
-    else
-      path = File.join('fields_and_tables', "#{path_from_work(work, original_filenames)}.csv")
-    end
-    out.put_next_entry(path)
-    out.write(export_tables_as_csv(work))
-  end
-
-  def export_collection_notes_csv(out:, collection:)
-    path = 'collection_notes.csv'
-    out.put_next_entry(path)
-    out.write(export_notes_as_csv(collection))
-  end
-
-  def export_tei(work:, out:, export_user:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(work, original_filenames), 'tei', 'tei.xml')
-    else
-      path = File.join('tei', "#{path_from_work(work, original_filenames)}.xml")
-    end
-    out.put_next_entry path
-    out.write work_to_tei(work, export_user)
-  end
-
-  def export_plaintext_transcript(work:, name:, out:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(work, original_filenames), 'plaintext', "#{name}_transcript.txt")
-    else
-      path = File.join("plaintext_transcript_#{name}", "#{path_from_work(work, original_filenames)}.txt")
-    end
-
-    case name
-    when 'verbatim'
-      out.put_next_entry path
-      out.write @work.verbatim_transcription_plaintext
-    when 'expanded'
-      if @work.collection.subjects_disabled
-        out.put_next_entry path
-        out.write @work.emended_transcription_plaintext
-      end
-    when 'searchable'
-      out.put_next_entry path
-      out.write @work.searchable_plaintext
-    end
-  end
-
-  def export_plaintext_translation(work:, name:, out:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(work, original_filenames), 'plaintext', "#{name}_translation.txt")
-    else
-      path = File.join("plaintext_translation_#{name}", "#{path_from_work(work, original_filenames)}.txt")
-    end
-
-    if @work.supports_translation?
-      case name
-      when 'verbatim'
-        out.put_next_entry path
-        out.write @work.verbatim_translation_plaintext
-      when 'expanded'
-        if @work.collection.subjects_disabled
-          out.put_next_entry path
-          out.write @work.emended_translation_plaintext
-        end
-      end
-    end
-  end
-
-  def export_plaintext_transcript_pages(name:, out:, page:, by_work:, original_filenames:, index:)
-    if by_work
-      if original_filenames == :zero_index
-        path = File.join(path_from_work(page.work, original_filenames), 'plaintext', "#{name}_transcript_pages", "#{index}.txt")
+  def export_table_csv_work(path:, work:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(work, original_filenames),
+          'csv',
+          'fields_and_tables.csv'
+        )
       else
-        path = File.join(path_from_work(page.work, original_filenames), 'plaintext', "#{name}_transcript_pages", "#{page.title}.txt")
+        File.join(
+          'fields_and_tables',
+          "#{path_from_work(work, original_filenames)}.csv"
+        )
       end
-    else
-      path = File.join("plaintext_#{name}_transcript_pages", "#{path_from_work(page.work, original_filenames)}_#{page.title}.txt")
-    end
 
-    case name
-    when 'verbatim'
-      out.put_next_entry path
-      out.write page.verbatim_transcription_plaintext unless page.status_blank?
-    when 'expanded'
-      if page.collection.subjects_disabled
-        out.put_next_entry path
-        out.write page.emended_transcription_plaintext unless page.status_blank?
+    collection = work.collection
+
+    csv_string =
+      if collection.field_based?
+        result = Work::Table::ExportCsv.new(
+          collection: collection,
+          work_ids: [work.id]
+        ).call
+
+        result.csv_string
+      else
+        export_tables_as_csv(work)
       end
-    when 'searchable'
-      out.put_next_entry path
-      out.write page.search_text unless page.status_blank?
-    end
+
+    write_artifact(
+      base: path,
+      relative: relative,
+      content: csv_string
+    )
   end
 
-  def export_plaintext_translation_pages(name:, out:, page:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(page.work, original_filenames), 'plaintext', "#{name}_translation_pages", "#{page.title}.txt")
-    else
-      path = File.join("plaintext_#{name}_translation_pages", "#{path_from_work(page.work, original_filenames)}_#{page.title}.txt")
-    end
+  def export_page_details_csv_work(path:, work:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(work, original_filenames),
+          'csv',
+          'page_details.csv'
+        )
+      else
+        File.join(
+          'page_details',
+          "#{path_from_work(work, original_filenames)}.csv"
+        )
+      end
 
-    if @work.supports_translation?
+    write_artifact(
+      base: path,
+      relative: relative,
+      content: export_page_details_as_csv(work)
+    )
+  end
+
+  def export_tei(work:, path:, export_user:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(work, original_filenames),
+          'tei',
+          'tei.xml'
+        )
+      else
+        File.join(
+          'tei',
+          "#{path_from_work(work, original_filenames)}.xml"
+        )
+      end
+
+    write_artifact(
+      base: path,
+      relative: relative,
+      content: work_to_tei(work, export_user)
+    )
+  end
+
+  def export_plaintext_transcript(work:, name:, path:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(work, original_filenames),
+          'plaintext',
+          "#{name}_transcript.txt"
+        )
+      else
+        File.join(
+          "plaintext_transcript_#{name}",
+          "#{path_from_work(work, original_filenames)}.txt"
+        )
+      end
+
+    content =
       case name
       when 'verbatim'
-        out.put_next_entry path
-        out.write page.verbatim_translation_plaintext unless page.status_blank?
+        work.verbatim_transcription_plaintext
       when 'expanded'
-        if page.collection.subjects_disabled
-          out.put_next_entry path
-          out.write page.emended_translation_plaintext unless page.status_blank?
+        if work.collection.subjects_disabled
+          work.emended_transcription_plaintext
+        else
+          nil
         end
+      when 'searchable'
+        work.searchable_plaintext
+      else
+        nil
+      end
+
+    unless content.nil?
+      write_artifact(
+        base: path,
+        relative: relative,
+        content: content
+      )
+    end
+  end
+
+  def export_plaintext_translation(work:, name:, path:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(work, original_filenames),
+          'plaintext',
+          "#{name}_translation.txt"
+        )
+      else
+        File.join(
+          "plaintext_translation_#{name}",
+          "#{path_from_work(work, original_filenames)}.txt"
+        )
+      end
+
+    if work.supports_translation?
+      content =
+        case name
+        when 'verbatim'
+          work.verbatim_translation_plaintext
+        when 'expanded'
+          if work.collection.subjects_disabled
+            work.emended_translation_plaintext
+          else
+            nil
+          end
+        else
+          nil
+        end
+
+      unless content.nil?
+        write_artifact(
+          base: path,
+          relative: relative,
+          content: content
+        )
       end
     end
   end
 
-  def export_view(work:, name:, out:, export_user:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(work, original_filenames), 'html', "#{name}.html")
-    else
-      path = File.join("html_#{name}", "#{path_from_work(work, original_filenames)}.html")
-    end
+  def export_view(work:, name:, path:, export_user:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(work, original_filenames),
+          'html',
+          "#{name}.html"
+        )
+      else
+        File.join(
+          "html_#{name}",
+          "#{path_from_work(work, original_filenames)}.html"
+        )
+      end
 
-    case name
-    when 'full'
-      full_view = ApplicationController.new.render_to_string(
-        template: 'export/show',
-        formats: [:html],
-        work_id: @work.id,
-        layout: false,
-        encoding: 'utf-8',
-        assigns: {
-          collection: @work.collection,
-          work: @work,
-          export_user: export_user
-        })
-      out.put_next_entry path
-      out.write full_view
-    when 'text'
-      text_view = ApplicationController.new.render_to_string(
-        template: 'export/text',
-        formats: [:html],
-        work_id: @work.id,
-        layout: false,
-        encoding: 'utf-8',
-        assigns: {
-          collection: @work.collection,
-          work: @work,
-          export_user: export_user
-        })
-      out.put_next_entry path
-      out.write text_view
-    when 'transcript'
-      transcript_view = ApplicationController.new.render_to_string(
-        template: 'export/transcript',
-        formats: [:html],
-        work_id: @work.id,
-        layout: false,
-        encoding: 'utf-8',
-        assigns: {
-          collection: @work.collection,
-          work: @work,
-          export_user: export_user
-        })
-      out.put_next_entry path
-      out.write transcript_view
-    when 'translation'
-      if @work.supports_translation?
-        translation_view = ApplicationController.new.render_to_string(
-          template: 'export/translation',
+    content =
+      case name
+      when 'full'
+        ApplicationController.new.render_to_string(
+          template: 'export/show',
           formats: [:html],
-          work_id: @work.id,
+          work_id: work.id,
           layout: false,
           encoding: 'utf-8',
           assigns: {
-            collection: @work.collection,
-            work: @work,
+            collection: work.collection,
+            work: work,
             export_user: export_user
           })
-        out.put_next_entry path
-        out.write translation_view
+      when 'text'
+        ApplicationController.new.render_to_string(
+          template: 'export/text',
+          formats: [:html],
+          work_id: work.id,
+          layout: false,
+          encoding: 'utf-8',
+          assigns: {
+            collection: work.collection,
+            work: work,
+            export_user: export_user
+          })
+      when 'transcript'
+        ApplicationController.new.render_to_string(
+          template: 'export/transcript',
+          formats: [:html],
+          work_id: work.id,
+          layout: false,
+          encoding: 'utf-8',
+          assigns: {
+            collection: work.collection,
+            work: work,
+            export_user: export_user
+          })
+      when 'translation'
+        if work.supports_translation?
+          ApplicationController.new.render_to_string(
+            template: 'export/translation',
+            formats: [:html],
+            work_id: work.id,
+            layout: false,
+            encoding: 'utf-8',
+            assigns: {
+              collection: work.collection,
+              work: work,
+              export_user: export_user
+            })
+        else
+          nil
+        end
+      else
+        nil
       end
+
+    unless content.nil?
+      write_artifact(
+        base: path,
+        relative: relative,
+        content: content
+      )
     end
   end
 
-  def export_html_full_pages(out:, page:, by_work:, original_filenames:)
-    if by_work
-      path = File.join(path_from_work(page.work, original_filenames), 'html', 'full_pages', "#{page.title}.html")
+  def export_printable_to_zip(work, edition, output_format, path, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
+    return if work.pages.count == 0
+
+    dirname = path_from_work(work)
+    relative =
+      case edition
+      when 'facing'
+        File.join dirname, 'printable', 'facing_edition.pdf'
+      when 'text'
+        File.join dirname, 'printable', "text.#{output_format}"
+      when 'text_only'
+        File.join dirname, 'printable', "text_only.#{output_format}"
+      end
+
+    result = Work::Export::Printable.new(
+      work: work,
+      format: output_format,
+      edition: edition,
+      include_metadata: include_metadata,
+      include_contributors: include_contributors,
+      include_notes: include_notes,
+      preserve_lb: preserve_lb
+    ).call
+
+    if result.success?
+      destination_path = File.join(path, relative)
+      FileUtils.mkdir_p(File.dirname(destination_path))
+      FileUtils.cp(result.file, destination_path)
     else
-      path = File.join('html_full_pages', "#{path_from_work(page.work, original_filenames)}_#{page.title}.html")
+      raise result.full_errors
+    end
+  end
+
+  def export_plaintext_transcript_pages(name:, path:, page:, by_work:, original_filenames:, index:)
+    relative =
+      if by_work
+        if original_filenames == :zero_index
+          File.join(
+            path_from_work(page.work, original_filenames),
+            'plaintext',
+            "#{name}_transcript_pages",
+            "#{index}.txt"
+          )
+        else
+          File.join(
+            path_from_work(page.work, original_filenames),
+            'plaintext',
+            "#{name}_transcript_pages",
+            "#{page.title}.txt"
+          )
+        end
+      else
+        File.join(
+          "plaintext_#{name}_transcript_pages",
+          "#{path_from_work(page.work, original_filenames)}_#{page.title}.txt"
+        )
+      end
+
+    content =
+      case name
+      when 'verbatim'
+        if page.status_blank?
+          nil
+        else
+          page.verbatim_transcription_plaintext
+        end
+      when 'expanded'
+        if page.collection.subjects_disabled && !page.status_blank?
+          page.emended_transcription_plaintext
+        else
+          nil
+        end
+      when 'searchable'
+        if page.status_blank?
+          nil
+        else
+          page.search_text
+        end
+      else
+        nil
+      end
+
+    unless content.nil?
+      write_artifact(
+        base: path,
+        relative: relative,
+        content: content
+      )
+    end
+  end
+
+  def export_plaintext_translation_pages(name:, path:, page:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(page.work, original_filenames),
+          'plaintext', "#{name}_translation_pages",
+          "#{page.title}.txt"
+        )
+      else
+        File.join(
+          "plaintext_#{name}_translation_pages",
+          "#{path_from_work(page.work, original_filenames)}_#{page.title}.txt"
+        )
+      end
+
+    if page.work.supports_translation?
+      content =
+        case name
+        when 'verbatim'
+          if page.status_blank?
+            nil
+          else
+            page.verbatim_translation_plaintext
+          end
+        when 'expanded'
+          if page.collection.subjects_disabled && !page.status_blank?
+            page.emended_translation_plaintext
+          else
+            nil
+          end
+        else
+          nil
+        end
     end
 
-    out.put_next_entry path
+    unless content.nil?
+      write_artifact(
+        base: path,
+        relative: relative,
+        content: content
+      )
+    end
+  end
+
+  def export_html_full_pages(path:, page:, by_work:, original_filenames:)
+    relative =
+      if by_work
+        File.join(
+          path_from_work(page.work, original_filenames),
+          'html',
+          'full_pages',
+          "#{page.title}.html"
+        )
+      else
+        File.join(
+          'html_full_pages',
+          "#{path_from_work(page.work, original_filenames)}_#{page.title}.html"
+        )
+      end
 
     page_view = xml_to_html(page.xml_text, true, false, page.work.collection)
-    out.write page_view unless page.status_blank?
+
+    unless page.status_blank?
+      write_artifact(
+        base: path,
+        relative: relative,
+        content: page_view
+      )
+    end
   end
 
   private
@@ -459,6 +667,7 @@ module ExportService
         csv = generate_csv(w, csv, col_sections, collection.transcription_fields.present?, collection)
       end
     end
+
     csv_string
   end
 
@@ -800,6 +1009,135 @@ module ExportService
       rows.each do |row|
         records << row
       end
+    end
+  end
+
+  def export_page_details_as_csv(page_source)
+    # page_source can be either a Collection or a Work
+    if page_source.is_a?(Collection)
+      collection = page_source
+      works = collection.works.includes(:work_statistic, :sc_manifest, :document_sets, pages: [:notes, { page_versions: :user }, { deeds: :user }])
+    elsif page_source.is_a?(Work)
+      collection = page_source.collection
+      works = [page_source].each { |w| w.pages.includes(:notes, { page_versions: :user }, { deeds: :user }) }
+    else
+      return ''
+    end
+
+    # Build headers - combining page info and work metadata
+    page_headers = [
+      'Page URL',
+      'Page Title',
+      'Page Position',
+      'Page Status',
+      'Page Translation Status',
+      'Page Contributors',
+      'Page Notes Count',
+      'Page Last Updated'
+    ]
+
+    work_headers = [
+      'Work Title',
+      'Work Identifier',
+      'Work FromThePage ID',
+      'Work FromThePage URL',
+      'Work Description',
+      'Work Total Pages',
+      'Work Pages Transcribed',
+      'Work Pages Corrected',
+      'Work Pages Indexed',
+      'Work Pages Translated',
+      'Work Pages Needing Review',
+      'Work Pages Marked Blank',
+      'Work Contributors',
+      'Work Document Sets',
+      'Work Uploaded Filename',
+      'Work Creation Date'
+    ]
+
+    # Get metadata headers from work original_metadata
+    raw_metadata_strings = works.pluck(:original_metadata)
+    metadata_headers = raw_metadata_strings
+                       .compact
+                       .flat_map { |raw| JSON.parse(raw).map { |element| element['label'] } }
+                       .uniq
+
+    csv_string = CSV.generate(force_quotes: true) do |csv|
+      csv << (page_headers + work_headers + metadata_headers)
+
+      works.each do |work|
+        # Get work-level data that will be repeated for each page
+        work_users = work.deeds.map { |d| "#{d.user.display_name}<#{d.user.email}>".gsub('|', '//') }.uniq.join('|')
+
+        work_data = [
+          work.title,
+          work.identifier,
+          work.id,
+          collection_read_work_url(collection.owner, collection, work),
+          work.description,
+          work.work_statistic&.total_pages || 0,
+          work.work_statistic&.transcribed_pages || 0,
+          work.work_statistic&.corrected_pages || 0,
+          work.work_statistic&.annotated_pages || 0,
+          work.work_statistic&.translated_pages || 0,
+          work.work_statistic&.needs_review || 0,
+          work.work_statistic&.blank_pages || 0,
+          work_users,
+          work.document_sets.map(&:title).join('|'),
+          work.uploaded_filename,
+          work.created_on
+        ]
+
+        # Add work metadata
+        work_metadata_values = []
+        if work.original_metadata.present?
+          metadata = {}
+          JSON.parse(work.original_metadata).each { |e| metadata[e['label']] = e['value'] }
+
+          metadata_headers.each do |header|
+            work_metadata_values << metadata[header]
+          end
+        else
+          work_metadata_values = Array.new(metadata_headers.length, nil)
+        end
+
+        # Iterate through each page in the work
+        work.pages.each do |page|
+          page_url = collection_display_page_url(collection.owner, collection, work, page)
+
+          # Get page contributors
+          page_contributors = page.deeds
+            .select { |d| DeedType.contributor_types.include?(d.deed_type) }
+            .map { |d| "#{d.user.display_name}<#{d.user.email}>".gsub('|', '//') }
+            .uniq
+            .join('|')
+
+          page_data = [
+            page_url,
+            page.title,
+            page.position,
+            I18n.t("page.edit.page_status_#{page.status}"),
+            work.supports_translation ? I18n.t("page.edit.page_status_#{page.translation_status}") : 'N/A',
+            page_contributors,
+            page.notes.count,
+            page.updated_at
+          ]
+
+          csv << (page_data + work_data + work_metadata_values)
+        end
+      end
+    end
+
+    csv_string
+  end
+
+  def write_artifact(base:, relative:, content:)
+    full = File.join(base, relative)
+
+    FileUtils.mkdir_p(File.dirname(full))
+
+    File.open(full, 'wb') do |f|
+      f.write(content)
     end
   end
 end

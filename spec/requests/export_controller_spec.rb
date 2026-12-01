@@ -6,18 +6,18 @@ describe ExportController do
   end
 
   let!(:owner) { create(:unique_user, :owner) }
+  let!(:user) { create(:unique_user) }
   let!(:collection) { create(:collection, owner_user_id: owner.id) }
   let!(:work) { create(:work, collection: collection, owner_user_id: owner.id) }
   let(:source_text) do
     File.read(Rails.root.join('test_data', 'transcripts', 'special_tags.txt'))
   end
 
-  let(:xml_text) do
-    File.read(Rails.root.join('test_data', 'transcripts', 'special_tags.xml'))
-  end
   let!(:page) do
-    create(:page, work: work, source_text: source_text, xml_text: xml_text, search_text: 'Search text',
-      status: :transcribed)
+    page = create(:page, work: work, search_text: 'Search text', status: :transcribed)
+    page.update!(source_text: source_text)
+
+    page
   end
 
   describe '#index' do
@@ -26,7 +26,20 @@ describe ExportController do
 
     let(:subject) { get action_path, params: params }
 
-    it 'renders status and template' do
+    it 'redirects when not logged in' do
+      subject
+      expect(response).to have_http_status(:redirect)
+      expect(response).to redirect_to(dashboard_path)
+    end
+
+    it 'redirects when logged in as non-owner' do
+      login_as user
+      subject
+      expect(response).to have_http_status(:redirect)
+      expect(response).to redirect_to(dashboard_path)
+    end
+
+    it 'renders when logged in as owner' do
       login_as owner
       subject
 
@@ -74,6 +87,19 @@ describe ExportController do
     end
 
     context 'sort by indexed count' do
+      let(:params) { { search: work.title, sort: 'indexed_count' } }
+      let(:subject) { get action_path, params: params, as: :turbo_stream }
+
+      it 'renders status and template' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:index)
+      end
+    end
+
+    context 'sort by indexed count desc' do
       let(:params) { { search: work.title, sort: 'indexed_count', order: 'desc' } }
       let(:subject) { get action_path, params: params, as: :turbo_stream }
 
@@ -99,8 +125,47 @@ describe ExportController do
       end
     end
 
+    context 'sort by completed count desc' do
+      let(:params) { { search: work.title, sort: 'completed_count', order: 'desc' } }
+      let(:subject) { get action_path, params: params, as: :turbo_stream }
+
+      it 'renders status and template' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:index)
+      end
+    end
+
     context 'sort by reviewed count' do
       let(:params) { { search: work.title, sort: 'reviewed_count' } }
+      let(:subject) { get action_path, params: params, as: :turbo_stream }
+
+      it 'renders status and template' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:index)
+      end
+    end
+
+    context 'sort by reviewed count desc' do
+      let(:params) { { search: work.title, sort: 'reviewed_count', order: 'desc' } }
+      let(:subject) { get action_path, params: params, as: :turbo_stream }
+
+      it 'renders status and template' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:index)
+      end
+    end
+
+    context 'ordered by invalid key' do
+      let(:params) { { search: work.title, order: 'inv', per_page: '-1' } }
       let(:subject) { get action_path, params: params, as: :turbo_stream }
 
       it 'renders status and template' do
@@ -146,6 +211,59 @@ describe ExportController do
 
     context 'as doc' do
       let(:params) { { edition: 'text', format: 'doc' } }
+
+      it 'renders status' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'unsupported type' do
+      let(:params) { { edition: 'text', format: 'tex' } }
+
+      it 'renders status' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:internal_server_error)
+      end
+    end
+  end
+
+  describe '#new_grover_export' do
+    let(:action_path) { export_new_grover_export_path(collection, work) }
+
+    let(:subject) { get action_path }
+
+    it 'renders status and template' do
+      login_as owner
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:new_grover_export)
+    end
+  end
+
+  describe '#grover_printable' do
+    let(:action_path) { export_grover_printable_path(collection, work) }
+    let(:params) { { edition: 'text' } }
+
+    let(:subject) { post action_path, params: params }
+
+    it 'renders status' do
+      login_as owner
+      subject
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    context 'with human_and_ai source' do
+      let(:params) { { edition: 'text', source: :human_and_ai } }
+
+      let!(:page_2) { create(:page, work: work) }
+      let!(:ai_transcription) { create(:ai_transcription, page_id: page_2.id, status: :finished, source_text: "Sample") }
 
       it 'renders status' do
         login_as owner
@@ -250,6 +368,406 @@ describe ExportController do
         expect(response.body).to include('<idno>O00002</idno>')
       end
     end
+
+    context 'with organization articles in descendant categories' do
+      let!(:businesses_category) { create(:category, title: 'Businesses', collection: collection, org_fields_enabled: true) }
+      let!(:companies_category) do
+        create(:category, title: 'Companies', collection: collection, parent: businesses_category)
+      end
+      let!(:military_units_category) do
+        create(:category, title: 'Military Units', collection: collection, org_fields_enabled: true)
+      end
+      let!(:regiments_category) do
+        create(:category, title: 'Regiments', collection: collection, parent: military_units_category)
+      end
+      let!(:business_article) do
+        create(:article,
+               title: 'Acme Manufacturing Company',
+               collection: collection,
+               uri: 'O00009')
+      end
+      let!(:military_unit_article) do
+        create(:article,
+               title: 'Mississippi Infantry',
+               collection: collection,
+               uri: 'O00010')
+      end
+      let!(:other_category) { create(:category, title: 'Subjects', collection: collection) }
+      let!(:nested_other_category) do
+        create(:category, title: 'Nested Subjects', collection: collection, parent: other_category)
+      end
+      let!(:deep_other_category) do
+        create(:category, title: 'Deep Subjects', collection: collection, parent: nested_other_category)
+      end
+      let!(:other_article) do
+        create(:article,
+               title: 'Unrelated Topic',
+               collection: collection)
+      end
+
+      before do
+        business_article.categories << companies_category
+        military_unit_article.categories << regiments_category
+        other_article.categories << deep_other_category
+        page.page_article_links.create!(article: business_article)
+        page.page_article_links.create!(article: military_unit_article)
+        page.page_article_links.create!(article: other_article)
+      end
+
+      it 'includes descendant org category articles in listOrg' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+
+        expect(response.body).to include("<listOrg>")
+        expect(response.body).to include("<org xml:id=\"S#{business_article.id}\">")
+        expect(response.body).to include("<org xml:id=\"S#{military_unit_article.id}\">")
+        expect(response.body).to include("<orgName>Acme Manufacturing Company</orgName>")
+        expect(response.body).to include("<orgName>Mississippi Infantry</orgName>")
+      end
+
+      it 'omits empty organization category branches from taxonomy' do
+        login_as owner
+        subject
+
+        # Articles in descendant org categories should appear exactly once in listOrg
+        expect(response.body.scan("<org xml:id=\"S#{business_article.id}\">").count).to eq(1)
+        expect(response.body.scan("<org xml:id=\"S#{military_unit_article.id}\">").count).to eq(1)
+
+        # Organization subjects and their now-empty category shells should not appear in taxonomy.
+        expect(response.body).to include('<encodingDesc>')
+        expect(response.body).not_to match(/<category xml:id=['"]C#{businesses_category.id}['"]>/)
+        expect(response.body).not_to match(/<category xml:id=['"]C#{companies_category.id}['"]>/)
+        expect(response.body).not_to match(/<category xml:id=['"]C#{military_units_category.id}['"]>/)
+        expect(response.body).not_to match(/<category xml:id=['"]C#{regiments_category.id}['"]>/)
+        expect(response.body).not_to match(/<category xml:id=['"]S#{business_article.id}['"]>/)
+        expect(response.body).not_to match(/<category xml:id=['"]S#{military_unit_article.id}['"]>/)
+      end
+
+      it 'retains parent categories when a deeper descendant has a non-organization subject' do
+        login_as owner
+        subject
+
+        expect(response.body).to match(/<category xml:id=['"]C#{other_category.id}['"]>/)
+        expect(response.body).to match(/<category xml:id=['"]C#{nested_other_category.id}['"]>/)
+        expect(response.body).to match(/<category xml:id=['"]C#{deep_other_category.id}['"]>/)
+        expect(response.body).to match(/<category xml:id=['"]S#{other_article.id}['"]>/)
+      end
+    end
+
+    context 'with AI model contributions' do
+      let!(:page1) { create(:page, work: work, position: 1) }
+      let!(:page2) { create(:page, work: work, position: 2) }
+      let!(:page3) { create(:page, work: work, position: 3) }
+      let!(:page5) { create(:page, work: work, position: 5) }
+
+      before do
+        # Create AI transcriptions for different pages with different models
+        create(:ai_transcription,
+               page: page1,
+               model: 'GPT-4o',
+               created_at: Time.zone.parse('2024-01-15 10:00:00'))
+        create(:ai_transcription,
+               page: page2,
+               model: 'GPT-4o',
+               created_at: Time.zone.parse('2024-01-20 15:30:00'))
+        create(:ai_transcription,
+               page: page3,
+               model: 'Claude-3',
+               created_at: Time.zone.parse('2024-02-01 09:00:00'))
+        create(:ai_transcription,
+               page: page5,
+               model: 'Claude-3',
+               created_at: Time.zone.parse('2024-02-01 09:00:00'))
+      end
+
+      it 'includes AI model respStmt elements in TEI export' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+
+        # Check for AI model respStmt elements
+        expect(response.body).to include('<respStmt xml:id="AI0">')
+        expect(response.body).to include('<respStmt xml:id="AI1">')
+      end
+
+      it 'includes model names in respStmt' do
+        login_as owner
+        subject
+
+        # Check that model names are present
+        expect(response.body).to include('<name>GPT-4o</name>')
+        expect(response.body).to include('<name>Claude-3</name>')
+      end
+
+      it 'includes AI transcription responsibility label' do
+        login_as owner
+        subject
+
+        # Check for the responsibility label (appears twice, once for each model)
+        expect(response.body.scan(/AI transcription by:/).count).to eq(2)
+      end
+
+      it 'includes date range for models used on multiple dates' do
+        login_as owner
+        subject
+
+        # GPT-4o was used on two different dates
+        expect(response.body).to match(/Generated between.*January.*2024.*and.*January.*2024/)
+      end
+
+      it 'includes single date for models used on one date' do
+        login_as owner
+        subject
+
+        # Claude-3 was used on one date
+        expect(response.body).to match(/Generated on.*February.*2024/)
+      end
+
+      it 'includes page ranges for AI transcriptions' do
+        login_as owner
+        subject
+
+        # Check that page ranges are included
+        # GPT-4o should have pages 1-2
+        expect(response.body).to match(/Pages:.*1-2/)
+        # Claude-3 should have pages 3, 5
+        expect(response.body).to match(/Pages:.*3, 5/)
+      end
+
+      it 'formats consecutive page numbers as ranges' do
+        login_as owner
+        subject
+
+        # Pages 1 and 2 should be formatted as "1-2"
+        expect(response.body).to include('1-2')
+      end
+
+      it 'formats non-consecutive page numbers separately' do
+        login_as owner
+        subject
+
+        # Pages 3 and 5 should be formatted as "3, 5"
+        expect(response.body).to include('3, 5')
+      end
+    end
+
+    context 'with AI transcriptions on all pages' do
+      let!(:page1) { create(:page, work: work, position: 1) }
+      let!(:page2) { create(:page, work: work, position: 2) }
+      let!(:page3) { create(:page, work: work, position: 3) }
+      let!(:page4) { create(:page, work: work, position: 4) }
+
+      before do
+        # All pages transcribed by the same model on the same day
+        same_time = Time.zone.parse('2024-03-01 12:00:00')
+        [page1, page2, page3, page4].each do |p|
+          create(:ai_transcription,
+                 page: p,
+                 model: 'Gemini-Pro',
+                 created_at: same_time)
+        end
+      end
+
+      it 'consolidates all pages into a single range' do
+        login_as owner
+        subject
+
+        # All consecutive pages should be formatted as "1-4"
+        expect(response.body).to match(/Pages:.*1-4/)
+      end
+
+      it 'uses single date format when all transcriptions are from same day' do
+        login_as owner
+        subject
+
+        # Should use "Generated on" format, not "Generated between"
+        expect(response.body).to match(/Generated on.*March.*2024/)
+        expect(response.body).not_to match(/Generated between/)
+      end
+    end
+
+    context 'without AI transcriptions' do
+      it 'does not include AI model respStmt when no AI transcriptions exist' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+
+        # Should not have any AI respStmt elements
+        expect(response.body).not_to include('<respStmt xml:id="AI')
+        expect(response.body).not_to include('AI transcription by:')
+      end
+    end
+
+    context 'with articles containing complex TEI bibliography data' do
+      # all collections have a category titled 'People' by default
+      let!(:people_category) { collection.categories.find_by(title: 'People') }
+
+      let!(:person_article_complex) do
+        create(:article,
+               title: 'Test Person',
+               collection: collection,
+               bibliography: ' (1850), Population Schedules, Mississippi, Wilkinson County, p. 295A.<lb>
+<hi rend="italic">Eighth Manuscript Census of the United States</hi> (1860), Population Schedules, Kentucky, Jefferson County, Louisville Ward 5, p. 119.<lb>
+<hi rend="italic">Eighth Manuscript Census of the United States</hi> (1860), Slave Schedules, Kentucky, Jefferson County, Louisville, p. 272B.<lb>')
+      end
+
+      before do
+        person_article_complex.categories << people_category
+        # Link the article to the work through the page
+        page.page_article_links.create!(article: person_article_complex)
+      end
+
+      it 'preserves complex TEI formatting with line breaks and italics in bibliography' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+
+        # Check that the complex TEI content is preserved
+        expect(response.body).to include('<listPerson>')
+        expect(response.body).to include('<person xml:id="S' + person_article_complex.id.to_s + '">')
+
+        # Check for preserved line breaks
+        expect(response.body).to match(/<lb\/>\s*\n/)
+
+        # Check for preserved italic formatting (allowing for single or double quotes)
+        expect(response.body).to match(/<hi rend=['"]italic['"]>Eighth Manuscript Census of the United States<\/hi>/)
+
+        # Check that both elements appear multiple times as expected
+        person_section = response.body[response.body.index('<person xml:id="S' + person_article_complex.id.to_s + '">')..response.body.index('</person>', response.body.index('<person xml:id="S' + person_article_complex.id.to_s + '">'))]
+        hi_count = person_section.scan(/<hi rend=['"]italic['"]>/).count
+        lb_count = person_section.scan(/<lb\/>/).count
+
+        expect(hi_count).to eq(2)  # Two instances of hi rend="italic"
+        expect(lb_count).to eq(3)  # Three line breaks
+      end
+    end
+
+    context 'with articles containing bibliography data' do
+      let!(:people_category) { collection.categories.find_by(title: 'People') }
+      let!(:places_category) { collection.categories.find_by(title: 'Places') }
+      let!(:organizations_category) { create(:category, title: 'Organizations', collection: collection, org_fields_enabled: true) }
+
+      let!(:person_article) do
+        create(:article,
+               title: 'John Doe',
+               collection: collection,
+               bibliography: 'Sample person bibliography entry with <hi rend="italic">italic text</hi>.')
+      end
+
+      let!(:place_article) do
+        create(:article,
+               title: 'Louisville',
+               collection: collection,
+               bibliography: 'Sample place bibliography entry.')
+      end
+
+      let!(:organization_article) do
+        create(:article,
+               title: 'Test Company',
+               collection: collection,
+               bibliography: 'Sample organization bibliography entry.')
+      end
+
+      before do
+        person_article.categories << people_category
+        place_article.categories << places_category
+        organization_article.categories << organizations_category
+        # Link the articles to the work through the page
+        page.page_article_links.create!(article: person_article)
+        page.page_article_links.create!(article: place_article)
+        page.page_article_links.create!(article: organization_article)
+      end
+
+      it 'preserves legacy malformed bibliographies as text in all entity lists and the taxonomy' do
+        invalid = '<hi>Unclosed & citation -- >'
+        [person_article, place_article, organization_article].each do |article|
+          article.update_column(:bibliography, invalid)
+        end
+        generic_category = create(:category, collection: collection, title: 'Other subjects')
+        generic_article = create(:article, collection: collection, categories: [generic_category])
+        generic_article.update_column(:bibliography, invalid)
+        page.page_article_links.create!(article: generic_article)
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        doc = Nokogiri::XML(response.body) { |config| config.strict }.remove_namespaces!
+        [person_article, place_article, organization_article, generic_article].each do |article|
+          bibl = doc.at_xpath("//*[@*[local-name()='id']='S#{article.id}']//bibl")
+          expect(bibl).to be_present
+          expect(bibl.text).to eq(invalid)
+          expect(bibl.at_xpath('comment()').text).to include('could not be parsed')
+        end
+      end
+
+      it 'includes bibl elements for all article types with bibliography data and preserves TEI formatting' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+
+        # Check that person bibliography is wrapped in bibl element
+        expect(response.body).to include('<listPerson>')
+        expect(response.body).to include('<person xml:id="S' + person_article.id.to_s + '">')
+        expect(response.body).to include('<bibl>')
+        expect(response.body).to include('Sample person bibliography entry')
+        # Check that TEI formatting is preserved in bibliography (allowing for single or double quotes)
+        expect(response.body).to match(/<hi rend=['"]italic['"]>italic text<\/hi>/)
+
+        # Check that place bibliography is wrapped in bibl element
+        expect(response.body).to include('<listPlace>')
+        expect(response.body).to include('<place xml:id="S' + place_article.id.to_s + '">')
+        expect(response.body).to include('Sample place bibliography entry')
+
+        # Check that organization bibliography is wrapped in bibl element
+        expect(response.body).to include('<listOrg>')
+        expect(response.body).to include('<org xml:id="S' + organization_article.id.to_s + '">')
+        expect(response.body).to include('Sample organization bibliography entry')
+
+        # Ensure all bibliography entries are properly wrapped in bibl tags
+        person_bibl_count = response.body.scan(/<bibl>.*Sample person bibliography entry.*<\/bibl>/m).count
+        place_bibl_count = response.body.scan(/<bibl>.*Sample place bibliography entry.*<\/bibl>/m).count
+        org_bibl_count = response.body.scan(/<bibl>.*Sample organization bibliography entry.*<\/bibl>/m).count
+
+        expect(person_bibl_count).to eq(1)
+        expect(place_bibl_count).to eq(1)
+        expect(org_bibl_count).to eq(1)
+      end
+    end
+
+    context 'without translation enabled' do
+      it 'does not include corresp attribute on paragraph elements' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+        expect(response.body).not_to include('corresp=')
+      end
+    end
+
+    context 'with translation enabled' do
+      let!(:work) { create(:work, collection: collection, owner_user_id: owner.id, supports_translation: true) }
+
+      it 'includes corresp attribute on paragraph elements in the transcription section' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:tei)
+        expect(response.body).to include('corresp=')
+      end
+    end
   end
 
   describe '#subject_details_csv' do
@@ -311,6 +829,17 @@ describe ExportController do
 
     let(:subject) { get action_path, params: params }
 
+    it 'redirects when not logged in' do
+      subject
+      expect(response).to redirect_to(dashboard_path)
+    end
+
+    it 'redirects a non-owner' do
+      login_as user
+      subject
+      expect(response).to redirect_to(dashboard_path)
+    end
+
     it 'renders status' do
       login_as owner
       subject
@@ -335,11 +864,52 @@ describe ExportController do
 
     let(:subject) { get action_path }
 
-    it 'renders status' do
-      login_as owner
-      subject
+    context 'when field_based' do
+      let!(:text_field) do
+        create(:transcription_field, :as_transcription, collection: collection, label: 'Text Field', input_type: 'text')
+      end
+      let!(:spreadsheet_field) do
+        create(:transcription_field, :as_transcription, collection: collection, label: 'Spreadsheet Field',
+          input_type: 'spreadsheet')
+      end
+      let!(:spreadsheet_column) do
+        create(:spreadsheet_column, transcription_field: spreadsheet_field, label: 'Text Column', input_type: 'text')
+      end
 
-      expect(response).to have_http_status(:ok)
+      let!(:collection) do
+        create(:collection, owner_user_id: owner.id, field_based: true)
+      end
+
+      let(:transcription_json) do
+        tj = {}
+        tj[text_field.id.to_s] = 'Text Field Value'
+        sf = {}
+        sf[spreadsheet_column.id.to_s] = 'Text Column Value'
+        tj[spreadsheet_field.id.to_s] = [sf]
+
+        tj
+      end
+      let!(:page) do
+        create(:page, :transcribed, work: work, transcription_json: transcription_json, position: 1)
+      end
+
+      it 'renders status' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'when not field_based' do
+      let!(:oprhaned_cell) { create(:table_cell, work: work, page: page, transcription_field: nil) }
+
+      it 'renders status' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+      end
     end
   end
 
@@ -353,6 +923,43 @@ describe ExportController do
       subject
 
       expect(response).to have_http_status(:ok)
+    end
+
+    context 'when field based' do
+      let!(:text_field) do
+        create(:transcription_field, :as_transcription, collection: collection, label: 'Text Field', input_type: 'text')
+      end
+      let!(:spreadsheet_field) do
+        create(:transcription_field, :as_transcription, collection: collection, label: 'Spreadsheet Field',
+                                                        input_type: 'spreadsheet')
+      end
+      let!(:spreadsheet_column) do
+        create(:spreadsheet_column, transcription_field: spreadsheet_field, label: 'Text Column', input_type: 'text')
+      end
+
+      let!(:collection) do
+        create(:collection, owner_user_id: owner.id, field_based: true)
+      end
+
+      let(:transcription_json) do
+        tj = {}
+        tj[text_field.id.to_s] = 'Text Field Value'
+        sf = {}
+        sf[spreadsheet_column.id.to_s] = 'Text Column Value'
+        tj[spreadsheet_field.id.to_s] = [sf]
+
+        tj
+      end
+      let!(:page) do
+        create(:page, :transcribed, work: work, transcription_json: transcription_json, position: 1)
+      end
+
+      it 'renders status' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+      end
     end
   end
 

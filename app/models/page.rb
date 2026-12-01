@@ -7,8 +7,10 @@
 #  base_height             :integer
 #  base_image              :string(255)
 #  base_width              :integer
+#  cached_ai_status        :string(255)      default("not_started"), not null
 #  created_on              :datetime
 #  edit_started_at         :datetime
+#  is_first_page_candidate :boolean
 #  last_note_updated_at    :datetime
 #  line_count              :integer
 #  lock_version            :integer          default(0)
@@ -20,6 +22,7 @@
 #  source_translation      :text(16777215)
 #  status                  :string(255)      default("new"), not null
 #  title                   :string(255)
+#  transcription_json      :text(4294967295)
 #  translation_status      :string(255)      default("new"), not null
 #  xml_text                :text(16777215)
 #  xml_translation         :text(16777215)
@@ -35,23 +38,29 @@
 #  index_pages_on_status_and_work_id                      (status,work_id)
 #  index_pages_on_status_and_work_id_and_edit_started_at  (status,work_id,edit_started_at)
 #  index_pages_on_work_id                                 (work_id)
+#  index_pages_on_work_id_and_position                    (work_id,position)
 #  pages_search_text_index                                (search_text)
 #
 require 'search_translator'
 require 'transkribus/page_processor'
 
 class Page < ApplicationRecord
+  AI_FULL_RESOLUTION_LIMIT = 8000
+
   ActiveRecord::Base.lock_optimistically = false
 
   include XmlSourceProcessor
   include ApplicationHelper
+  include AiAccuracyCalculator
 
+  before_create :set_default_transcription_json
   before_update :validate_blank_page
   before_update :process_source
   before_update :populate_search
   before_update :update_line_count
   before_save :calculate_last_editor
-  before_save :calculate_approval_delta
+  after_save :calculate_approval_delta
+
   validate :validate_source, :validate_source_translation
 
   belongs_to :work, optional: true
@@ -62,8 +71,17 @@ class Page < ApplicationRecord
   has_many :articles, through: :page_article_links
   has_many :page_versions, -> { order(page_version: :desc) }, dependent: :destroy
 
-  belongs_to :current_version, class_name: 'PageVersion', foreign_key: 'page_version_id', optional: true
+  has_many :ai_transcriptions, class_name: 'AiTranscription'
+  has_one :ai_transcription, -> { order(created_at: :desc) }, class_name: 'AiTranscription'
+  has_one :finished_ai_transcription, -> { status_finished.order(created_at: :desc) }, class_name: 'AiTranscription'
+  has_many :segmentation_logs, dependent: :destroy
 
+  has_many :alto_transcriptions, -> { alto }, class_name: 'AiTranscription'
+  has_one :alto_transcription, -> { alto.order(created_at: :desc) }, class_name: 'AiTranscription'
+
+  has_many :suspicious_behaviors, dependent: :destroy
+
+  belongs_to :current_version, class_name: 'PageVersion', foreign_key: 'page_version_id', optional: true
   has_and_belongs_to_many :sections
 
   has_many :notes, -> { order(:created_at) }, dependent: :destroy
@@ -89,6 +107,15 @@ class Page < ApplicationRecord
 
   serialize :metadata, type: Hash
 
+  # TODO: We need to upgrade our DB version to utilize native json column field.
+  # Right now we are technically using long-text field and serializing to JSON
+  if (col = columns_hash['transcription_json']) &&
+    !col.sql_type_metadata.sql_type.match?(/\bjson\b/i)
+    serialize :transcription_json, coder: JSON
+  end
+
+  attribute :ai_draft_used, :boolean, default: false
+
   ACCEPTED_FILE_TYPES = [
     'image/jpeg',
     'image/png',
@@ -96,6 +123,9 @@ class Page < ApplicationRecord
     'image/bmp',
     'image/tiff'
   ].freeze
+
+  validates :image, content_type: ACCEPTED_FILE_TYPES
+  has_one_attached :image
 
   enum :status, {
     new: 'new',
@@ -137,6 +167,33 @@ class Page < ApplicationRecord
 
   NOT_INCOMPLETE_STATUSES = COMPLETED_STATUSES + [Page.statuses[:needs_review]]
   NEEDS_WORK_STATUSES = [Page.statuses[:new], Page.statuses[:incomplete]].freeze
+
+  # Expected format for `transcription_json`
+  # {
+  #   "transcription_field_id" => "content",
+  #   "transcription_field_id" => "content",
+  #   ...
+  # }
+  #
+  # For spreadsheet fields, we expect array of key-value pairs for
+  # each spreadsheet_column ID PER ROW
+  # {
+  #   "transcription_field_id_of_spreadsheet_type" => [
+  #     // This is row 1
+  #     {
+  #       "spreadsheet_column_id" => "column_content",
+  #       "spreadsheet_column_id" => "column_content",
+  #       ...
+  #     },
+  #     // This is row 2
+  #     {
+  #       "spreadsheet_column_id" => "column_content",
+  #       "spreadsheet_column_id" => "column_content",
+  #       ...
+  #     },
+  #     ...
+  #   ]
+  # }
 
   update_index('pages', if: -> { ELASTIC_ENABLED && !destroyed? }) { self }
   after_destroy :handle_index_deletion
@@ -221,6 +278,22 @@ class Page < ApplicationRecord
     self.collection.field_based
   end
 
+  def field_ai_draft_available?
+    field_based &&
+      finished_ai_transcription.present?
+  end
+
+  # Latest finished, non-ALTO AiTranscription per engine (e.g. "gemini", "claude"),
+  # used to compare AI drafts field-by-field when more than one engine has transcribed the page.
+  def finished_ai_transcriptions_by_engine
+    @finished_ai_transcriptions_by_engine ||= ai_transcriptions
+      .status_finished
+      .not_alto
+      .order(created_at: :desc)
+      .group_by(&:engine)
+      .transform_values(&:first)
+  end
+
   def articles_with_text
     articles conditions: ['articles.source_text is not null']
   end
@@ -260,36 +333,10 @@ class Page < ApplicationRecord
       self.ia_leaf.facsimile_url
     elsif self.sc_canvas
       self.sc_canvas.facsimile_url
+    elsif self.image.attached?
+      Rails.application.routes.url_helpers.url_for(image)
     else
       base_image
-    end
-  end
-
-  def base_height
-    if self[:base_height].blank?
-      if self.sc_canvas
-        self.sc_canvas.height
-      elsif self.ia_leaf
-        self.ia_leaf.page_h
-      else
-        nil
-      end
-    else
-      self[:base_height]
-    end
-  end
-
-  def base_width
-    if self[:base_width].blank?
-      if self.sc_canvas
-        self.sc_canvas.width
-      elsif self.ia_leaf
-        self.ia_leaf.page_w
-      else
-        nil
-      end
-    else
-      self[:base_width]
     end
   end
 
@@ -297,27 +344,18 @@ class Page < ApplicationRecord
     self[:base_image] || ''
   end
 
-  def shrink_factor
-    self[:shrink_factor] || 0
-  end
-
-  def scaled_image(factor = 2)
-    if 0 == factor
-      self.base_image
-    else
-      self.base_image.sub(/.jpg/, "_#{factor}.jpg")
-    end
-  end
-
   # Returns the thumbnail filename
-  # creates the image if it's not present
   def thumbnail_image
-    if self.ia_leaf
-      return nil
+    return if self.ia_leaf
+    return if self.base_image.blank? && !self.image.attached?
+
+    if image.attached?
+      return Rails.application.routes.url_helpers.url_for(
+        image.variant(resize_to_limit: [nil, 400])
+      )
     end
-    if self.base_image.blank?
-      return nil
-    end
+
+    # TODO: Deprecate this in favor of image.variant
     if !File.exist?(thumbnail_filename())
       if File.exist?(modernize_absolute(self.base_image))
         generate_thumbnail
@@ -329,9 +367,18 @@ class Page < ApplicationRecord
   def thumbnail_url
     if self.ia_leaf
       self.ia_leaf.thumb_url
-    elsif self.sc_canvas
+    elsif self.sc_canvas && !self.image.attached? && self[:base_image].blank?
       self.sc_canvas.thumbnail_url
+    elsif self.image.attached? && ::ACTIVE_STORAGE_PROXY_LIST.include?(work.collection.owner.slug)
+      Rails.application.routes.url_helpers.rails_storage_proxy_url(
+        image.variant(resize_to_limit: [nil, 400])
+      )
+    elsif self.image.attached?
+      Rails.application.routes.url_helpers.url_for(
+        image.variant(resize_to_limit: [nil, 400])
+      )
     else
+      # TODO: Deprecate this in favor of image.variant
       file_to_url(self.thumbnail_image)
     end
   end
@@ -343,43 +390,35 @@ class Page < ApplicationRecord
   end
 
   def calculate_approval_delta
-    if source_text_changed?
-      if COMPLETED_STATUSES.include? self.status
-        most_recent_not_approver_version = self.page_versions.where.not(user_id: Current.user.id).first
-        if most_recent_not_approver_version
-          old_transcription = most_recent_not_approver_version.transcription || ''
-        else
-          old_transcription = ''
-        end
-        new_transcription = self.source_text
+    return Current.user.present? && saved_change_to_source_text?
 
-        if new_transcription.blank? && old_transcription.blank?
-          self.approval_delta = nil
-        else
-          self.approval_delta =
-            Text::Levenshtein.distance(old_transcription, new_transcription).to_f / (old_transcription.size + new_transcription.size).to_f
-        end
-      else # zero out deltas if the page is not complete
-        self.approval_delta = nil
-      end
-    end
+    Page::CalculateApprovalDeltaJob.perform_later(
+      page_id: self.id,
+      user_id: Current.user.id
+    )
   end
 
   def create_version
     return unless self.saved_change_to_source_text? ||
                   self.saved_change_to_title? ||
-                  self.saved_changes.present? ||
+                  self.saved_change_to_xml_text? ||
+                  self.saved_change_to_source_translation? ||
+                  self.saved_change_to_xml_translation? ||
+                  self.saved_change_to_transcription_json? ||
                   self.saved_change_to_status? ||
                   self.saved_change_to_translation_status?
 
-    version = PageVersion.new
-    version.page = self
-    version.title = self.title
-    version.transcription = self.source_text
-    version.xml_transcription = self.xml_text
-    version.source_translation = self.source_translation
-    version.xml_translation = self.xml_translation
-    version.status = self.status
+    version = PageVersion.new(
+      page: self,
+      title: self.title,
+      transcription: self.source_text,
+      xml_transcription: self.xml_text,
+      source_translation: self.source_translation,
+      xml_translation: self.xml_translation,
+      status: self.status,
+      transcription_json: self.transcription_json,
+      ai_draft_used: self.ai_draft_used? && self.saved_change_to_source_text?
+    )
 
     # Add other attributes as needed
 
@@ -390,7 +429,7 @@ class Page < ApplicationRecord
     self.work.increment!(:transcription_version)
 
     previous_version = PageVersion.where('page_id = ?', self.id).order('page_version DESC').first
-    version.page_version = previous_version.page_version + 1 if previous_version
+    version.page_version = previous_version.page_version.to_i + 1 if previous_version
     version.save!
 
     self.update_column(:page_version_id, version.id)
@@ -472,8 +511,11 @@ class Page < ApplicationRecord
   # once to reset the previous links, once to reset new links
   def clear_article_graphs
     article_ids = self.page_article_links.pluck(:article_id)
-    Article.where(id: article_ids).update_all(graph_image: nil)
-    Article.where(id: article_ids).each { |article| article.clear_relationship_graph }
+
+    Article.where(id: article_ids).each do |article|
+      article.graph_attachment.purge
+      article.d3js_attachment.purge
+    end
   end
 
   def populate_search
@@ -482,6 +524,11 @@ class Page < ApplicationRecord
 
   def verbatim_transcription_plaintext
     formatted_plaintext(self.xml_text)
+  end
+
+  def ground_truth_for_comparison
+    return verbatim_transcription_plaintext unless collection.field_based && transcription_json.present?
+    field_values_for_comparison(transcription_json)
   end
 
   def verbatim_translation_plaintext
@@ -496,107 +543,12 @@ class Page < ApplicationRecord
     emended_plaintext(self.xml_translation)
   end
 
-
-  def process_spreadsheet(field, cell_data)
-    # returns a formatted string
-    formatted = String.new
-    new_table_cells = []
-
-    # read spreadsheet-wide data like table heading
-    formatted << '<table class="tabular"><thead>'
-
-    # read column-specific data like column heading
-    column_configs = field.spreadsheet_columns.to_a
-    column_configs.each do |column|
-      formatted << "<th>#{column.label}</th>"
-    end
-    checkbox_headers = column_configs.select { |cc| cc.input_type == 'checkbox' }.map { |cc| cc.label }.flatten
-
-    formatted << '</thead><tbody>'
-    # write out
-    parsed_cell_data = JSON.parse(cell_data.values.first)
-    parsed_cell_data.each_with_index do |row, rownum|
-      unless this_and_following_rows_empty?(parsed_cell_data, rownum)
-        # row = parsed_cell_data[row_key]
-        formatted_row = '<tr>'
-        row.each_with_index do |cell, colnum|
-          column = column_configs[colnum]
-          # save the table cell object
-          tc = TableCell.new(row: rownum+1)
-          tc.work = self.work
-          tc.page = self
-          tc.transcription_field_id = field.id
-          tc.header = column.label
-          if cell.blank?
-            cell = ''
-          elsif cell.to_s.scan('<').count != cell.to_s.scan('>').count # broken tags or actual < / > signs
-            cell = ERB::Util.html_escape(cell)
-          end
-          if checkbox_headers.include? tc.header
-            tc.content = (cell == 'true' || cell == true).to_s
-          else
-            tc.content = cell
-          end
-          new_table_cells << tc
-
-          # format the cell
-          formatted_row << "<td>#{cell}</td>"
-        end
-        formatted_row << '</tr>'
-        formatted << formatted_row
-      end
-    end
-    formatted << '</tbody></table>'
-
-    [formatted, new_table_cells]
-  end
-
   def this_and_following_rows_empty?(cell_data, rownum)
     remaining_rows = cell_data[rownum..(cell_data.count - 1)]
 
     row_with_value = remaining_rows.detect { |row|  row.detect { |cell| !cell.blank? } }
 
     row_with_value.nil?
-  end
-
-  def replace_table_cells(new_table_cells)
-    self.table_cells.insert_all(new_table_cells.map { |obj| obj.attributes.merge({ created_at: Time.now, updated_at: Time.now }) })
-  end
-
-  # create table cells if the collection is field based
-  def process_fields(field_cells)
-    new_table_cells = []
-    string = String.new
-    unless field_cells.blank?
-      field_cells.each do |id, cell_data|
-        field = TranscriptionField.find(id.to_i)
-        input_type = field.input_type
-        if input_type == 'spreadsheet'
-          spreadsheet_string, spreadsheet_cells = process_spreadsheet(field, cell_data)
-          string << spreadsheet_string
-          new_table_cells += spreadsheet_cells
-        else
-          tc = TableCell.new(row: 1)
-          tc.work = self.work
-          tc.page = self
-          tc.transcription_field_id = id.to_i
-
-          cell_data.each do |key, value|
-            if value.scan('<').count != value.scan('>').count # broken tags or actual < / > signs
-              value = ERB::Util.html_escape(value)
-            end
-            tc.header = key
-            tc.content = value
-            key = (input_type == 'description') ? (key + ' ') : (key + ': ')
-            string << '<span class="field__label">' + key + '</span>' + value + "\n\n"
-          end
-
-          new_table_cells << tc
-        end
-      end
-    end
-    self.source_text = string
-    new_table_cells
   end
 
   #######################
@@ -608,7 +560,7 @@ class Page < ApplicationRecord
     if self.page_article_links.present?
       self.clear_article_graphs
       # clear out the existing links to this page
-      PageArticleLink.where("page_id = #{self.id} and text_type = '#{text_type}'").destroy_all
+      PageArticleLink.where("page_id = #{self.id} and text_type = '#{text_type}'").delete_all
     end
   end
 
@@ -619,6 +571,7 @@ class Page < ApplicationRecord
     link.id
   end
 
+  # TODO: Deprecate in favor of active_storage
   def thumbnail_filename
     filename=modernize_absolute(self.base_image)
     ext=File.extname(filename)
@@ -667,38 +620,50 @@ class Page < ApplicationRecord
     users
   end
 
-  def has_ai_plaintext?
-    File.exist?(ai_plaintext_path)
+  # TODO: Remove this on different PR after running migration
+  def has_ai_plaintext?(ai_transcription_to_use: nil)
+    ai_transcription_to_use ||= self.finished_ai_transcription
+
+    (ai_transcription_to_use.present? && ai_plaintext(ai_transcription_to_use: ai_transcription_to_use).present?) || File.exist?(self.ai_plaintext_path)
   end
 
-  def ai_plaintext
-    if has_ai_plaintext?
-      File.read(ai_plaintext_path)
+  # TODO: Remove this on different PR after running migration
+  def ai_plaintext(ai_transcription_to_use: nil)
+    ai_transcription_to_use ||= self.finished_ai_transcription
+
+    if self.alto_transcription.present?
+      self.alto_transcription.source_text
+    elsif ai_transcription_to_use.present?
+      text = ai_transcription_to_use.source_text
+      if text.blank? && ai_transcription_to_use.transcription_json.present?
+        text = field_transcription_json_to_plaintext(ai_transcription_to_use.transcription_json)
+      end
+      text
+    elsif File.exist?(self.ai_plaintext_path)
+      File.read(self.ai_plaintext_path)
     else
       ''
     end
   end
 
-  def ai_plaintext=(text)
-    FileUtils.mkdir_p(File.dirname(ai_plaintext_path)) unless Dir.exist? File.dirname(ai_plaintext_path)
-    File.write(ai_plaintext_path, text)
+  def ai_plaintext_has_emoji_placeholders?
+    self.ai_plaintext.include?('🤔')
   end
 
+  # TODO: Remove this on different PR after running migration
   def has_alto?
-    File.exist?(alto_path)
+    self.alto_transcription.present? || File.exist?(self.alto_path)
   end
 
+  # TODO: Remove this on different PR after running migration
   def alto_xml
-    if has_alto?
-      File.read(alto_path)
+    if self.alto_transcription.present?
+      self.alto_transcription.prompt
+    elsif self.has_alto?
+      File.read(self.alto_path)
     else
       ''
     end
-  end
-
-  def alto_xml=(xml)
-    FileUtils.mkdir_p(File.dirname(alto_path)) unless Dir.exist? File.dirname(alto_path)
-    File.write(alto_path, xml)
   end
 
   def image_url_for_download
@@ -706,23 +671,122 @@ class Page < ApplicationRecord
       self.sc_canvas.sc_resource_id
     elsif self.ia_leaf
       self.ia_leaf.facsimile_url
+    elsif self.image.attached?
+      Rails.application.routes.url_helpers.url_for(image)
     else
-      # Convert file path to web URL path using the helper
-      web_path = file_to_url(self.canonical_facsimile_url)
-      encoded_path = URI::DEFAULT_PARSER.escape(web_path, /[^A-Za-z0-9\-._~\/]/)
-      uri = URI.parse(encoded_path)
-      # if we are in test, we will be http://localhost:3000 and need to separate out the port from the host
-      raw_host = Rails.application.config.action_mailer.default_url_options[:host]
-      host = raw_host.split(':')[0]
-      uri.host = host
-      port = raw_host.split(':')[1]
-      if port
-        uri.scheme = 'http'
-        uri.port = port
+      image_url_from_web_path(self.canonical_facsimile_url)
+    end
+  end
+
+  def image_url_for_ai(max_dim: 7900)
+    size = "!#{max_dim},#{max_dim}"
+    if sc_canvas
+      if sc_canvas.sc_service_id.present?
+        service_id = sc_canvas.sc_service_id.sub(/\/$/, '')
+        begin
+          info = JSON.parse(URI.parse("#{service_id}/info.json").open.read)
+          advertised_sizes = [info, *Array(info['sizes'])].filter_map do |image_info|
+            width, height = image_info.values_at('width', 'height').map(&:to_i)
+            [width, height] if width.positive? && height.positive?
+          end
+          maximum_width = advertised_sizes.map(&:first).max
+          maximum_height = advertised_sizes.map(&:last).max
+          dimensions_are_small = maximum_width.present? && maximum_height.present? &&
+                                 maximum_width < AI_FULL_RESOLUTION_LIMIT &&
+                                 maximum_height < AI_FULL_RESOLUTION_LIMIT
+          size = 'full' if dimensions_are_small
+        rescue StandardError => e
+          Rails.logger.warn("Unable to read IIIF image dimensions from #{service_id}/info.json: #{e.message}")
+        end
+
+        "#{service_id}/full/#{size}/0/default.jpg"
       else
-        uri.scheme = 'https'
+        sc_canvas.sc_resource_id
       end
-      uri.to_s
+    elsif ia_leaf
+      "https://iiif.archive.org/iiif/#{work.ia_work.book_id}$#{ia_leaf.leaf_number}/full/#{size}/0/default.jpg"
+    elsif image.attached?
+      Rails.application.routes.url_helpers.url_for(image)
+      # CarrierWave local files: return nil — callers use local_image_path for disk read
+    end
+  end
+
+  def local_image_path
+    return nil if ia_leaf || sc_canvas
+    return nil if self[:base_image].blank?
+    path = modernize_absolute(self[:base_image])
+    File.exist?(path) ? path : nil
+  end
+
+  def normalized_image_url_for_download
+    return image_url_for_download if image.attached?
+
+    # TODO: Deprecate once move to active storage is completed
+    return unless image_url_for_download.present?
+
+    normalized_dir = "#{Rails.root}/public/images/working/upload"
+    FileUtils.mkdir_p(normalized_dir)
+
+    filename = "#{normalized_dir}/#{id}_normalized.jpg"
+
+    original_url = image_url_for_download
+    begin
+      img = Magick::Image.from_blob(URI.parse(original_url).open.read).first
+    rescue => e
+      Rails.logger.error("Failed to load image for normalization: #{original_url} – #{e.message}")
+
+      return image_url_for_download
+    end
+
+    img = img.auto_orient
+    img.write(filename)
+
+    image_url_from_web_path(filename)
+  end
+
+  # TODO: Deprecate once move to active storage is completed
+  def image_url_from_web_path(raw_path)
+    web_path = file_to_url(raw_path)
+    uri = URI.parse(web_path)
+
+    # if we are in test, we will be http://localhost:3000 and need to separate out the port from the host
+    raw_host = Rails.application.config.action_mailer.default_url_options[:host]
+    host = raw_host.split(':')[0]
+    uri.host = host
+    port = raw_host.split(':')[1]
+    if port
+      uri.scheme = 'http'
+      uri.port = port
+    else
+      uri.scheme = 'https'
+    end
+
+    uri.to_s
+  end
+
+  def base_width
+    if self.sc_canvas
+      self.sc_canvas.width
+    elsif self.ia_leaf
+      self.ia_leaf.page_w
+    elsif image.attached?
+      image.analyze unless image.analyzed?
+      image.metadata[:width]
+    else
+      self[:base_width]
+    end
+  end
+
+  def base_height
+    if self.sc_canvas
+      self.sc_canvas.height
+    elsif self.ia_leaf
+      self.ia_leaf.page_h
+    elsif image.attached?
+      image.analyze unless image.analyzed?
+      image.metadata[:height]
+    else
+      self[:base_height]
     end
   end
 
@@ -732,10 +796,12 @@ class Page < ApplicationRecord
 
   private
 
+  # TODO: Remove this on different PR after running migration
   def ai_plaintext_path
     File.join(Rails.root, 'public', 'text', self.work_id.to_s, "#{self.id}_ai_plaintext.txt")
   end
 
+  # TODO: Remove this on different PR after running migration
   def alto_path
     File.join(Rails.root, 'public', 'text', self.work_id.to_s, "#{self.id}_alto.xml")
   end
@@ -788,6 +854,54 @@ class Page < ApplicationRecord
     table_element.replace(text_table)
   end
 
+  def field_values_for_comparison(json)
+    fields = collection.transcription_fields
+                       .includes(:spreadsheet_columns)
+                       .order(:line_number, :position)
+    values = []
+    fields.each do |field|
+      next if %w[description instruction].include?(field.input_type)
+      value = json[field.id.to_s]
+      next if value.blank?
+      if field.input_type == 'spreadsheet' && value.is_a?(Array)
+        cols = field.spreadsheet_columns
+        value.each do |row|
+          row_text = cols.map { |c| row[c.id.to_s].to_s }.reject(&:blank?).join(' ')
+          values << row_text if row_text.present?
+        end
+      else
+        values << value.to_s
+      end
+    end
+    values.join(' ')
+  end
+
+  def field_transcription_json_to_plaintext(transcription_json)
+    fields = collection.transcription_fields
+                       .includes(:spreadsheet_columns)
+                       .order(:line_number, :position)
+    lines = []
+
+    fields.each do |field|
+      next if %w[description instruction].include?(field.input_type)
+
+      value = transcription_json[field.id.to_s]
+      next if value.blank?
+
+      if field.input_type == 'spreadsheet' && value.is_a?(Array)
+        cols = field.spreadsheet_columns
+        value.each do |row|
+          row_text = cols.map { |c| row[c.id.to_s].to_s }.reject(&:blank?).join(' ')
+          lines << "#{field.label}: #{row_text}" if row_text.present?
+        end
+      else
+        lines << "#{field.label}: #{value}"
+      end
+    end
+
+    lines.join("\n\n")
+  end
+
   def modernize_absolute(filename)
     if filename
       File.join(Rails.root, 'public', filename.sub(/.*public/, ''))
@@ -796,6 +910,7 @@ class Page < ApplicationRecord
     end
   end
 
+  # TODO: Deprecate once move to active storage is completed
   def generate_thumbnail
     image = Magick::ImageList.new(modernize_absolute(self[:base_image]))
     factor = 400.to_f / self[:base_height].to_f
@@ -811,6 +926,10 @@ class Page < ApplicationRecord
     self.work.update_columns(featured_page: nil)
   end
 
+  def set_default_transcription_json
+    self.transcription_json ||= {}
+  end
+
   def handle_index_deletion
     return unless ELASTIC_ENABLED
 
@@ -821,4 +940,6 @@ class Page < ApplicationRecord
   rescue StandardError => _e
     # Make sure it does not fail
   end
+
+  public :handle_index_deletion
 end

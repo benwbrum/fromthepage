@@ -2,12 +2,12 @@
 
 .article-columns.columns
   article.maincol
-    -description = xml_to_html(@article.xml_text)
+    -description = cached_article_xml_to_html(@article, collection: @collection)
     h3= t('.description')
     -if description.present?
       .big[*language_attrs(@collection)] ==description
     -else
-      -if user_signed_in? && !current_user.guest
+      -if user_signed_in? && !current_user.guest && notes_visible?(@collection, current_user)
         i =link_to t('.edit_description_description'), collection_article_edit_path(@collection.owner, @collection, @article)
 
     -if @article.uri && @article.uri.include?("http")
@@ -21,13 +21,20 @@
         b =t(".#{field}") + ": "
         =@article.send(field)
 
-    h3= t('.related_subjects')
-    -if !params['rsg'].blank?
-      =render :partial => 'subject_graph_d3'
-    .article-graph
-      =image_tag(file_to_url(@article.graph_image), :usemap => '#G', alt: t('.related_subjects_1'))
-      ==@map
-    p.fglight ==t('.related_subjects_description', article: @article.title)
+    -if @article.bibliography.present?
+      h3= t('.bibliography')
+      -bibliography_html = bibliography_to_html(@article.bibliography, true, false, @collection)
+      .big[*language_attrs(@collection)] ==bibliography_html
+
+    -if notes_visible?(@collection, current_user)
+      -if @article.graph_attachment.attached? && @article.map_attachment.attached?
+        h3= t('.related_subjects')
+        -if !params['rsg'].blank?
+          =render :partial => 'subject_graph_d3'
+        .article-graph
+          =image_tag(@article.graph_attachment, usemap: '#G', alt: t('.related_subjects_1'))
+          ==@article.map_attachment.download.force_encoding(Encoding::UTF_8)
+        p.fglight ==t('.related_subjects_description', article: @article.title)
 
   aside.sidecol
     -if user_signed_in? && @article.possible_duplicates.present?
@@ -40,7 +47,7 @@
       p.fglight
         =t('.no_category_message')
         br
-        =link_to t('.all_uncategorized_subjects'), article_list_path(collection_id: @collection.slug, anchor: "category-none")
+        =link_to t('.all_uncategorized_subjects'), article_list_path(collection_id: @collection.slug, selected_category_id: 'uncategorized')
     -else
       ul.article-category-list.big
         -@article.categories.each do |cat|

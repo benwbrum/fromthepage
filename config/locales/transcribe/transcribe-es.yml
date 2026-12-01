@@ -31,6 +31,18 @@ es:
       more_help: Más ayuda....
       needs_review: Necesita Revisión
       notes_and_questions: Notas y Preguntas
+      previous_work_title: Título para las páginas 1–%{n}
+      segmentation_cancel: Cancelar
+      segmentation_candidate: Esto parece un documento nuevo. ¿Separarlo en una obra nueva?
+      segmentation_confirm: Dividir
+      segmentation_dismiss: Descartar
+      segmentation_edit_work_metadata: Editar metadatos de la nueva obra
+      segmentation_no: 'No'
+      segmentation_split_confirm_message: "¿Dividir esto en una obra nueva a partir de aquí?"
+      segmentation_success: Se creó "%{title}" con %{count} páginas.
+      segmentation_view_work: Ver la nueva obra
+      segmentation_yes: Sí, dividir aquí
+      split_into_new_work: Dividir en una obra nueva
       this_page_marked_blank: Esta página está en blanco
       this_page_marked_needs_review: Esta página ha sido marcada como "necesita revisión". Puedes mejorar esta página corrigiéndola con el original y agregando o corrigiendo texto. Cuando hayas terminado, desmarca "necesita revisión" y guarda la página.
       this_page_marked_needs_review_workflow_version: Esta página necesita revisión. Puedes mejorar esta página revisándola con el original y añadiendo o corrigiendo el texto y. Después, aprueba el texto.
@@ -49,11 +61,13 @@ es:
       saved_and_next_notice: Guardado. Pasando a la siguiente página.
       saved_notice: Guardado
     save_buttons:
+      ai_draft_fields: Borrador de IA
+      ai_draft_fields_tooltip: Copie el texto generado por IA en los campos
       approve: Aprobar
       approve_to_transcribed_tooltip: Guardar y aprobar esta página
       autolink: Enlace automático
       autolink_tooltip: Sugerir etiquetas de asunto automáticamente
-      copy_ai_plaintext: Texto de IA
+      copy_ai_plaintext: Borrador de IA
       copy_ai_plaintext_tooltip: Copie el texto generado por IA al editor
       done: Terminado
       edit: Editar
@@ -67,6 +81,19 @@ es:
       save_to_incomplete_tooltip: Guardar una página incompleta
       save_to_needs_review_tooltip: Guardar tus cambios
       save_to_transcribed_tooltip: Guardar tus cambios
+    save_session_recovery:
+      explanation: No pudimos verificar su sesión. Copie el contenido enviado que aparece abajo antes de volver a iniciar sesión y abrir el editor. Mantenga esta página abierta hasta que sus cambios estén a salvo.
+      manual_recovery: No pudimos restaurar estos cambios automáticamente. Copie el contenido de abajo antes de volver a abrir el editor. Sus cambios no se han guardado.
+      open_editor: Continuar editando
+      restored: Su sesión cambió mientras editaba. Su borrador se ha restaurado, pero no se ha guardado. Revíselo y vuelva a pulsar Guardar.
+      resume_explanation: Su sesión terminó antes de que se pudieran guardar estos cambios. Conservamos una copia temporal de su borrador para que pueda continuar después de iniciar sesión. Mantenga esta página abierta hasta que haya guardado sus cambios.
+      return_here: Después de iniciar sesión, vuelva a esta pestaña para continuar.
+      sign_in: Iniciar sesión en una pestaña nueva
+      submitted_fields: Campos enviados (JSON)
+      submitted_text: Texto enviado
+      title: Sus cambios no se han guardado
+      unavailable: El borrador temporal ya no está disponible. Se muestra la versión guardada. Vuelva a la página o pestaña anterior para recuperar el contenido sin guardar antes de continuar.
+      view_draft: Ver el borrador conservado
     save_transcription:
       error_message: 'Se produjo un error al analizar el formato en la transcripción. Este tipo de error a menudo ocurre si falta un corchete angular o si se deja una etiqueta de HTML abierta. Verifica cualquier instancia de < or=""> símbolos en el texto. (El error del analizador fue: %{error_message})'
       saved_and_next_notice: Guardado. Pasando a la siguiente página.

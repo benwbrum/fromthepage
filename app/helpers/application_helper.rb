@@ -36,7 +36,13 @@ module ApplicationHelper
 
   def file_to_url(filename)
     if filename
-      filename.sub(/.*public/, '')
+      # Strip the path before 'public'
+      web_path = filename.sub(/.*public/, '')
+      # Split the path into directory and filename components, URL encode each part
+      # to handle special characters like # in filenames
+      path_parts = web_path.split('/')
+      encoded_parts = path_parts.map { |part| ERB::Util.url_encode(part) }
+      encoded_parts.join('/')
     else
       ''
     end
@@ -176,30 +182,36 @@ module ApplicationHelper
 
   def value_to_html(value)
     if value.is_a? String
-      value # scalar value
+      safe_text(value)
     elsif value.is_a? Array
       if value.first.is_a? String
-        value.join('; ') # simple array
+        value.map { |v| safe_text(v) }.join('; ')
       else
-        # array of language pairs
-        value.map { |e| e['@value'] }.join('; ')
+        value.map { |e| safe_text(e['@value']) }.join('; ')
       end
     elsif value.is_a? Hash
-      # is this a pre-IIIF-v3 multi-language value?
       if value.keys.include?('@language') && value.keys.include?('@value')
-        value['@value']
+        safe_text(value['@value'])
       else
-        value.values.map { |value_array| value_array.first }.join('<br/>')
+        value.values.map { |value_array| safe_text(value_array.first) }.join('<br/>')
       end
     end
   end
 
+  def safe_text(text)
+    doc = Nokogiri::HTML::DocumentFragment.parse(
+      text.to_s.tr('“”', '"')
+    )
+
+    doc.css('script').remove
+
+    doc.to_html.html_safe
+  end
+
   def html_metadata_from_work(work)
-    if work.original_metadata.blank?
-      ''
-    else
-      html_metadata(JSON.parse(work.original_metadata))
-    end
+    return '' unless work.original_metadata.present?
+
+    html_metadata(JSON.parse(work.original_metadata))
   end
 
   def html_metadata(metadata_hash)
@@ -242,6 +254,14 @@ module ApplicationHelper
     session[:features] && session[:features][feature.to_s]
   end
 
+  def ai_work_metadata_available?(collection)
+    feature_enabled?(:ai_work_metadata) || collection.ai_work_metadata_enabled?
+  end
+
+  def ai_work_metadata_form_available?(collection)
+    feature_enabled?(:ai_work_metadata) && collection.metadata_entry? && collection.metadata_fields.exists?
+  end
+
   # makes an intro block into a snippet by removing style tag, stripping tags, and truncating
   def to_snippet(intro_block)
     return '' if intro_block.blank?
@@ -274,5 +294,17 @@ module ApplicationHelper
       ['200', 200],
       [I18n.t('will_paginate.all'), -1]
     ]
+  end
+
+  def default_split_title(work)
+    first_page = work.pages.order(:position).first
+    if first_page&.title.present? &&
+       first_page.title !~ /\A(Untitled Page )?\d+\z/ &&
+       first_page.title != work.title
+      return first_page.title
+    end
+    base = work.title
+    existing_count = work.collection.works.where('title LIKE ?', "#{ActiveRecord::Base.sanitize_sql_like(base)} %").count
+    "#{base} #{existing_count + 1}"
   end
 end
