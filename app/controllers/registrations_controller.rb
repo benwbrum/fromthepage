@@ -8,10 +8,6 @@ class RegistrationsController < Devise::RegistrationsController
     new
   end
 
-  def new_trial
-    new
-  end
-
   def destroy
     resource.soft_delete
     Devise.sign_out_all_scopes ? sign_out : sign_out(resource_name)
@@ -21,15 +17,6 @@ class RegistrationsController < Devise::RegistrationsController
   end
 
   def create
-    create_registration(trial: false)
-  end
-
-  def create_trial
-    create_registration(trial: true)
-  end
-
-  def create_registration(trial:)
-    @trial_registration = trial
     @owner = User.find_by(slug: params[:owner_slug]) if params[:owner_slug].present?
 
     # Merge the new user information into the guest user id to change into normal user
@@ -71,10 +58,6 @@ class RegistrationsController < Devise::RegistrationsController
         session[:guest_user_id] = nil
       end
 
-      if @trial_registration
-        alert_bento
-      end
-
     else
       clean_up_passwords resource
       @validatable = devise_mapping.validatable?
@@ -112,26 +95,15 @@ class RegistrationsController < Devise::RegistrationsController
   def choose_saml
   end
 
-  def alert_bento
-    if defined?(BENTO_ENABLED) && BENTO_ENABLED
-      $bento.track(identity: { email: @user.email }, event: '$action', details: { action_information: 'signed_up_for_trial' })
-    end
-  end
-
   # redirect new sign up back to starting page
   def after_sign_up_path_for(resource)
-    if @user.owner
-      # Always send new owners to their dashboard for analytics purposes
-      "#{dashboard_owner_path}#freetrial"
+    # New users should be returned to where they were or to their dashboard/watchlist
+    if session[:user_return_to] && !landing_pages.include?(session[:user_return_to])
+      session[:user_return_to]
+    elsif @owner
+      user_profile_path(@owner)
     else
-      # New users should be returned to where they were or to their dashboard/watchlist
-      if session[:user_return_to] && !landing_pages.include?(session[:user_return_to])
-        session[:user_return_to]
-      elsif @owner
-        user_profile_path(@owner)
-      else
-        dashboard_watchlist_path
-      end
+      dashboard_watchlist_path
     end
   end
 
@@ -140,11 +112,7 @@ class RegistrationsController < Devise::RegistrationsController
   end
 
   def after_failed_sign_up_action
-    if @trial_registration
-      render :new_trial
-    else
-      render :new
-    end
+    render :new
   end
 
   def check_recaptcha(options)
@@ -159,15 +127,10 @@ class RegistrationsController < Devise::RegistrationsController
   end
 
   def set_registration_account_type
-    if @trial_registration
-      @user.owner = true
-      @user.account_type = 'Trial'
-      @user.paid_date = 2.weeks.from_now
-    else
-      @user.owner = false
-      @user.account_type = nil
-      @user.paid_date = nil
-    end
+    # Self-registration never creates a project owner; an admin grants that.
+    @user.owner = false
+    @user.account_type = nil
+    @user.paid_date = nil
   end
 
   def saml_provider_param
