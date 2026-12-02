@@ -30,12 +30,7 @@ class Collection::Update < ApplicationInteractor
       set_featured_at
 
       @collection.save!
-      saved_change_to_restricted = @collection.saved_change_to_visibility?
     end
-
-    return unless saved_change_to_restricted
-
-    Elasticsearch::Collection::SyncJob.perform_later(user_id: @user.id, collection_id: @collection.id)
   end
 
   private

@@ -88,10 +88,6 @@ fr:
       institutions: Institutions
       more: plus
       new_projects: Nouveaux projets
-      search: Recherche
-      search_for_collections: Rechercher des collections
-      search_org: Recherche au sein de l'organisation
-      search_org_label: Rechercher du contenu publié par cette organisation...
     new_work:
       acceptable_formats: Les fichiers PNG, GIF et JPG sont tous acceptables.
       images_should_be_named: 'Les images doivent être nommées de manière à ce qu''un tri alphabétique aboutisse à l''ordre correct des pages.<br> (Cela peut nécessiter un "zéro remplissage" pour tous les numéros de page : <code>page_09.jpg, page_10.jpg</code> triera correctement, mais <code>page_9.jpg, page_10.jpg</code> ne le sera pas.)'

@@ -50,28 +50,6 @@ class WorkController < ApplicationController
     @bulk_export.report_arguments['preserve_linebreaks'] = false
   end
 
-  def search
-    @search_string = search_params[:term]
-
-    @es_query = Elasticsearch::MultiQuery.new(
-      query: @search_string,
-      query_params: {
-        mode: 'work',
-        slug: @work.slug
-      },
-      page: params[:page] || 1,
-      scope: search_params[:filter],
-      user: current_user
-    ).call
-
-    @breadcrumb_scope = { work: true }
-    @work_filter = @es_query.work_filter
-
-    @search_results = @es_query.results
-    @full_count = @es_query.total_count
-    @type_counts = @es_query.type_counts
-  end
-
   def describe
     @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
     @metadata_array = JSON.parse(@work.metadata_description || '[]')
@@ -455,10 +433,6 @@ class WorkController < ApplicationController
     base = @work.title
     existing_count = @work.collection.works.where('title LIKE ?', "#{ActiveRecord::Base.sanitize_sql_like(base)} %").count
     "#{base} #{existing_count + 1}"
-  end
-
-  def search_params
-    params.permit(:term, :page, :filter, :work_id, :collection_id, :user_id)
   end
 
   def work_params

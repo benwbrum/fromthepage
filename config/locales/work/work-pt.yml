@@ -219,8 +219,6 @@ pt:
       version_not_found: Versão dos metadados não encontrada.
     save_description:
       work_described: Sua descrição foi salva
-    search:
-      search_in_work: Pesquisar no documento
     show:
       author_name: Nome do Autor
       description: Descrição

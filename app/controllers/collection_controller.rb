@@ -149,31 +149,6 @@ class CollectionController < ApplicationController
     ajax_redirect_to(edit_tasks_collection_path(@collection.owner, @collection))
   end
 
-  def search
-    @search_string = search_params[:term]
-    @es_query = Elasticsearch::MultiQuery.new(
-      query: @search_string,
-      query_params: {
-        mode: @collection.is_a?(DocumentSet) ? 'docset' : 'collection',
-        slug: @collection.slug
-      },
-      page: params[:page] || 1,
-      scope: search_params[:filter],
-      user: current_user
-    ).call
-
-    @breadcrumb_scope = { collection: true }
-    if @collection.is_a?(DocumentSet)
-      @docset_filter = @es_query.docset_filter
-    else
-      @collection_filter = @es_query.collection_filter
-    end
-
-    @search_results = @es_query.results
-    @full_count = @es_query.total_count
-    @type_counts = @es_query.type_counts
-  end
-
   def facets
     collection = Collection.find(params[:collection_id])
     @metadata_coverages = collection.metadata_coverages
@@ -919,10 +894,6 @@ class CollectionController < ApplicationController
     works_scope = works_scope.distinct.paginate(page: params[:page], per_page: per_page) unless per_page == -1
 
     @works = works_scope
-  end
-
-  def search_params
-    params.permit(:term, :page, :filter, :collection_id, :user_id)
   end
 
   def works_to_restrict_count

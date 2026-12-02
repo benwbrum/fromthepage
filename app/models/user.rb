@@ -160,27 +160,6 @@ class User < ApplicationRecord
   update_index('users', if: -> { ELASTIC_ENABLED && !destroyed? }) { self }
   after_destroy :handle_index_deletion
 
-  def self.es_search(query:, extra_fields: [])
-    fields = [
-      'about',
-      'real_name',
-      'website'
-    ]
-    fields += extra_fields
-
-    UsersIndex.query(
-      bool: {
-        must: {
-          simple_query_string: {
-            query: query,
-            fields: fields
-          }
-        },
-        filter: []
-      }
-    )
-  end
-
   def email_does_not_match_denylist
     raw = PageBlock.where(view: 'email_denylist').first
     if raw

@@ -23,10 +23,6 @@ class DocumentSet::Update < ApplicationInteractor
 
       @document_set.save!
     end
-
-    return unless @document_set.saved_change_to_visibility?
-
-    Elasticsearch::Collection::SyncJob.perform_later(user_id: @user.id, collection_id: @document_set.id, type: :document_set)
   end
 
   private
