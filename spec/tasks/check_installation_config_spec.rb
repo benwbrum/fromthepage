@@ -1,8 +1,21 @@
 require 'spec_helper'
 require 'rake'
-require 'installation_check'
 
-RSpec.describe InstallationCheck do
+describe 'fromthepage:check_installation_config' do
+  before(:all) do
+    Rake.application = Rake::Application.new
+    Rails.application.load_tasks
+  end
+
+  let(:task) { Rake::Task['fromthepage:check_installation_config'] }
+  let(:working_directory) { Rails.root.join('public', 'images', 'working') }
+  let(:linode_vars) { ['LINODE_ENDPOINT', 'LINODE_BUCKET', 'LINODE_ACCESS_KEY_ID', 'LINODE_SECRET_ACCESS_KEY'] }
+  # Every variable the task reads; the real ENV's values are hidden so each example controls them.
+  let(:checked_vars) do
+    linode_vars + [
+      'TRANSKRIBUS_USERNAME', 'TRANSKRIBUS_PASSWORD', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_ACCESS_TOKEN'
+    ]
+  end
   let(:env) do
     {
       'TRANSKRIBUS_USERNAME' => 'transkribus-user',
@@ -12,11 +25,52 @@ RSpec.describe InstallationCheck do
       'OPENAI_ACCESS_TOKEN' => 'openai-token'
     }
   end
-  let(:check) { described_class.new(env: env) }
-  let(:messages) { check.call.findings.map(&:message) }
+
+  # Runs the task and returns what it printed and its exit status.
+  def run_task
+    stub_const('ENV', ENV.to_h.except(*checked_vars).merge(env))
+    task.reenable
+
+    stdout = StringIO.new
+    stderr = StringIO.new
+    original_stdout = $stdout
+    original_stderr = $stderr
+    $stdout = stdout
+    $stderr = stderr
+    status = 0
+    begin
+      task.invoke
+    rescue SystemExit => e
+      status = e.status
+    ensure
+      $stdout = original_stdout
+      $stderr = original_stderr
+    end
+
+    { stdout: stdout.string, stderr: stderr.string, status: status }
+  end
+
+  def finding_lines
+    run_task[:stdout].lines.map(&:chomp).grep(/\A(ERROR|WARNING|NOTICE) /)
+  end
+
+  def messages
+    finding_lines.map { |line| line.split(/\s+/, 2).last }
+  end
 
   def findings_at(level)
-    check.call.findings.select { |finding| finding.level == level }.map(&:message)
+    finding_lines.select { |line| line.start_with?("#{level.to_s.upcase} ") }
+                 .map { |line| line.split(/\s+/, 2).last }
+  end
+
+  def stub_command(command, succeeds:)
+    allow(Kernel).to receive(:system).with("#{command} > /dev/null 2>&1").and_return(succeeds)
+  end
+
+  def stub_installed_gems(installed)
+    specs = Gem.loaded_specs
+    specs = installed ? specs.merge('gemini-ai' => double, 'anthropic' => double, 'ruby-openai' => double) : specs.except('gemini-ai', 'anthropic', 'ruby-openai')
+    allow(Gem).to receive(:loaded_specs).and_return(specs)
   end
 
   # A fully configured install; each example breaks one thing.
@@ -26,9 +80,9 @@ RSpec.describe InstallationCheck do
     stub_const('TEX_PATH', '/usr/bin/')
     stub_const('SMTP_ENABLED', true)
     stub_const('ELASTIC_ENABLED', false)
-    allow(check).to receive(:run).and_return(true)
+    allow(Kernel).to receive(:system).and_return(true)
     allow(File).to receive(:writable?).and_call_original
-    allow(File).to receive(:writable?).with(Rails.root.join(InstallationCheck::WORKING_DIRECTORY)).and_return(true)
+    allow(File).to receive(:writable?).with(working_directory).and_return(true)
     allow(ActionMailer::Base).to receive(:default_url_options).and_return(host: 'transcribe.example.org')
     allow(ActionMailer::Base).to receive(:delivery_method).and_return(:smtp)
     allow(ActionMailer::Base).to receive(:smtp_settings).and_return(address: 'mail.example.org')
@@ -37,8 +91,11 @@ RSpec.describe InstallationCheck do
   end
 
   it 'reports only the search notice for a fully configured install' do
+    result = run_task
+
     expect(messages).to eq(['Elasticsearch is not enabled; the database will be used for searches'])
-    expect(check).not_to be_errors
+    expect(result[:status]).to eq(0)
+    expect(result[:stdout]).to include('Configuration check completed')
   end
 
   it 'reports every problem in one run instead of stopping at the first' do
@@ -49,6 +106,17 @@ RSpec.describe InstallationCheck do
     expect(findings_at(:error).size).to eq(3)
   end
 
+  it 'exits with a failure status when there are errors' do
+    hide_const('RAKE')
+
+    result = run_task
+
+    expect(result[:status]).to eq(1)
+    expect(result[:stdout]).to include('RAKE is not set')
+    expect(result[:stderr]).to include('Configuration check found errors.')
+    expect(result[:stdout]).not_to include('Configuration check completed')
+  end
+
   describe 'commands' do
     it 'errors when RAKE is not set' do
       hide_const('RAKE')
@@ -57,7 +125,7 @@ RSpec.describe InstallationCheck do
     end
 
     it 'errors when the RAKE command fails' do
-      allow(check).to receive(:run).with('/usr/bin/env rake -T').and_return(false)
+      stub_command('/usr/bin/env rake -T', succeeds: false)
 
       expect(findings_at(:error)).to include(a_string_starting_with('/usr/bin/env rake -T failed'))
     end
@@ -69,7 +137,7 @@ RSpec.describe InstallationCheck do
     end
 
     it 'errors when the NEATO command fails' do
-      allow(check).to receive(:run).with('/usr/bin/neato -V').and_return(false)
+      stub_command('/usr/bin/neato -V', succeeds: false)
 
       expect(findings_at(:error)).to include(a_string_including('install the graphviz package'))
     end
@@ -81,8 +149,8 @@ RSpec.describe InstallationCheck do
     end
 
     it 'warns about each missing LaTeX tool with the package that provides it' do
-      allow(check).to receive(:run).with('command -v pdfcrop').and_return(false)
-      allow(check).to receive(:run).with('command -v pdf2svg').and_return(false)
+      stub_command('command -v pdfcrop', succeeds: false)
+      stub_command('command -v pdf2svg', succeeds: false)
 
       expect(findings_at(:warning)).to eq([
         'pdfcrop is not installed; LaTeX mark-up will not render. On Debian and Ubuntu: sudo apt-get install texlive-extra-utils',
@@ -91,16 +159,14 @@ RSpec.describe InstallationCheck do
     end
 
     it 'runs commands quietly through the shell' do
-      allow(check).to receive(:run).and_call_original
-      allow(check).to receive(:system).and_return(true)
-      check.call
+      run_task
 
-      expect(check).to have_received(:system).with('command -v xelatex > /dev/null 2>&1')
+      expect(Kernel).to have_received(:system).with('command -v xelatex > /dev/null 2>&1')
     end
   end
 
   it 'errors when the image working directory is not writable' do
-    allow(File).to receive(:writable?).with(Rails.root.join(InstallationCheck::WORKING_DIRECTORY)).and_return(false)
+    allow(File).to receive(:writable?).with(working_directory).and_return(false)
 
     expect(findings_at(:error)).to include('public/images/working is not writable; image uploads and processing will fail')
   end
@@ -137,7 +203,7 @@ RSpec.describe InstallationCheck do
       allow(ActionMailer::Base).to receive(:delivery_method).and_return(:postmark)
       allow(ActionMailer::Base).to receive(:postmark_settings).and_return(api_token: 'token')
 
-      expect(check.call).not_to be_errors
+      expect(findings_at(:error)).to be_empty
     end
 
     it 'errors when SMTP is enabled but mail is only written locally' do
@@ -161,9 +227,9 @@ RSpec.describe InstallationCheck do
     end
 
     it 'accepts Linode storage with every setting present' do
-      InstallationCheck::LINODE_VARS.each { |name| env[name] = 'value' }
+      linode_vars.each { |name| env[name] = 'value' }
 
-      expect(check.call).not_to be_errors
+      expect(findings_at(:error)).to be_empty
     end
   end
 
@@ -217,7 +283,7 @@ RSpec.describe InstallationCheck do
   describe 'AI providers' do
     it 'notes a blank key for an installed provider' do
       env.delete('GEMINI_API_KEY')
-      allow(check).to receive(:gem_installed?).and_return(true)
+      stub_installed_gems(true)
 
       expect(findings_at(:notice)).to include('GEMINI_API_KEY is blank; Gemini support will not be available')
     end
@@ -226,7 +292,7 @@ RSpec.describe InstallationCheck do
       env.delete('GEMINI_API_KEY')
       env.delete('ANTHROPIC_API_KEY')
       env.delete('OPENAI_ACCESS_TOKEN')
-      allow(check).to receive(:gem_installed?).and_return(false)
+      stub_installed_gems(false)
 
       expect(messages).not_to include(a_string_including('support will not be available'))
     end
@@ -248,42 +314,19 @@ RSpec.describe InstallationCheck do
     end
   end
 
-  describe '#report' do
+  describe 'report' do
     it 'lists errors first, then warnings, then notices' do
       hide_const('TEX_PATH')
       hide_const('NEATO')
 
-      expect(check.call.report.lines.map { |line| line.split.first }).to eq(['ERROR', 'WARNING', 'NOTICE'])
+      expect(finding_lines.map { |line| line.split.first }).to eq(['ERROR', 'WARNING', 'NOTICE'])
     end
 
     it 'says so when nothing was found' do
-      expect(described_class.new.report).to eq('No problems found.')
-    end
-  end
+      stub_const('ELASTIC_ENABLED', true)
+      allow(Settings).to receive(:elasticsearch).and_return(Config::Options.new(host: 'http://localhost:9200'))
 
-  describe 'rake fromthepage:check_installation_config' do
-    before(:all) do
-      Rake.application = Rake::Application.new
-      Rails.application.load_tasks
-    end
-
-    let(:task) { Rake::Task['fromthepage:check_installation_config'] }
-
-    before do
-      task.reenable
-      allow(described_class).to receive(:new).and_return(check)
-    end
-
-    it 'prints the report and finishes when there are no errors' do
-      expect { task.invoke }.to output(/Elasticsearch is not enabled.*Configuration check completed/m).to_stdout
-    end
-
-    it 'exits with a failure status when there are errors' do
-      hide_const('RAKE')
-
-      expect do
-        expect { task.invoke }.to raise_error(SystemExit) { |exit| expect(exit.status).to eq(1) }
-      end.to output(/RAKE is not set/).to_stdout.and output(/Configuration check found errors/).to_stderr
+      expect(run_task[:stdout]).to include('No problems found.')
     end
   end
 end
