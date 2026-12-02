@@ -161,16 +161,17 @@ const ResizableSplitter = {
     // Function to handle mouse move
     const onMouseMove = function(e) {
       const deltaX = e.clientX - startX;
-      const totalWidth = panel1.offsetWidth + panel2.offsetWidth;
-      const newWidthPanel1 = startWidthPanel1 + deltaX;
-      const newWidthPanel2 = startWidthPanel2 - deltaX;
+      const totalWidth = startWidthPanel1 + startWidthPanel2;
+      const newWidthPanel1 = Math.max(0, Math.min(totalWidth, startWidthPanel1 + deltaX));
+      const newWidthPanel2 = totalWidth - newWidthPanel1;
+      const panel1Ratio = newWidthPanel1 / totalWidth;
 
-      panel1.style.flex = `${newWidthPanel1}px`;
-      panel2.style.flex = `${newWidthPanel2}px`;
+      // Keep the dragged split proportional as the container changes width.
+      panel1.style.flex = `${panel1Ratio}`;
+      panel2.style.flex = `${1 - panel1Ratio}`;
 
       if (typeof onPositionChange === 'function') {
-        const currentPosition = (newWidthPanel1 / totalWidth) * 100;
-        onPositionChange(currentPosition);
+        onPositionChange(panel1Ratio * 100);
       }
 
       if (typeof onDrag === 'function') {
