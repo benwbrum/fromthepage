@@ -2,6 +2,13 @@
 // APPLICATION LAYOUT
 // ---------------------------
 
+@mixin page-gutter {
+  padding-left: 48px;
+  padding-right: 48px;
+  padding-left: clamp(20px, 3vw, 64px);
+  padding-right: clamp(20px, 3vw, 64px);
+}
+
 .header {
   text-align: left;
   padding: 0 $gapSize;
@@ -46,6 +53,20 @@
       vertical-align: middle;
     }
   }
+}
+
+.layout-tiered {
+  // Keep the header aligned when switching between short and scrolling pages.
+  overflow-y: scroll;
+
+  @supports (scrollbar-gutter: stable) {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+
+.layout-tiered > body > .header {
+  @include page-gutter;
 }
 
 .footer {
@@ -107,6 +128,23 @@
   text-align: left;
   max-width: $widthMax;
   box-sizing: border-box;
+}
+
+.wrapper.page-area {
+  @include page-gutter;
+  margin: 0;
+  max-width: none;
+}
+
+.page-area .page-body {
+  // The old wrapper cap included 3rem of padding on each side.
+  max-width: $widthMax - 6 * $remSize;
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.layout-wide .page-area .page-body {
+  max-width: none;
 }
 
 .columns {
