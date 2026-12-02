@@ -11,7 +11,6 @@
 #  updated_at  :datetime         not null
 #
 class Tag < ApplicationRecord
-  require 'openai/description_tagger'
   has_and_belongs_to_many :collections
 
   # scope for only tags that are canonical
@@ -38,16 +37,6 @@ class Tag < ApplicationRecord
     TagType::TASK
   ]
 
-
-  def self.tag_by_subject(description, title)
-    # get the subject tags
-    subject_tags = Tag.where(tag_type: TagType::SUBJECT, canonical: true).pluck(:ai_text)
-    suggested_tags = DescriptionTagger.tag_description_by_subject(description, subject_tags, title)
-    # now find the tag records
-    canonical_tags = find_from_string_list(suggested_tags, TagType::SUBJECT)
-
-    canonical_tags
-  end
 
 
 

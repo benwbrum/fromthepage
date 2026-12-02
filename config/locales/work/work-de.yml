@@ -8,55 +8,6 @@ de:
       reasoning: Begründung
       select_model: KI-Modell auswählen
       source_material: Quellmaterial
-    ai_transcriptions:
-      create:
-        success: KI-Transkriptionsauftrag gestartet.
-      form:
-        ai_transcription: KI-Transkription
-        contact_us: Wenden Sie sich an %{email}, um auf einen Tarif mit KI-Entwürfen aufzurüsten.
-        description: Starten Sie einen KI-Transkriptionsauftrag für die Seiten dieses Werkes.
-        description_complete: Alle Seiten dieses Werkes enthalten KI-Transkriptionen.
-        edit_metadata_after_split: Metadaten nach dem Teilen bearbeiten
-        edit_metadata_after_split_description: Gehen Sie nach der Inline-Bestätigung der Teilung direkt zum Metadatenformular des neuen Werkes.
-        edit_metadata_after_split_disabled: Bitte aktivieren und konfigurieren Sie die Metadatenerstellung unter %{link}.
-        edit_metadata_after_split_disabled_link: Aufgabenkonfiguration
-        failed: Fehlgeschlagen
-        failed_transcription_errors: Fehlgeschlagene Transkriptionsfehler
-        failed_transcription_errors_hidden: "%{count} zusätzliche Transkriptionsfehler werden nicht angezeigt."
-        finished: Fertig
-        generate: Erstelle KI-Entwürfe für Seiten ohne Inhalt.
-        in_progress: Im Gange
-        not_started: Nicht gestartet
-        pages: Seiten
-        queued: In der Warteschlange
-        retry: Fehlgeschlagene Aufträge erneut versuchen
-        segment_collection: Sammlung segmentieren
-        segmentation: Sammlung segmentieren
-        segmentation_description: Wenn Sie eine Reihe von Bildern (z. B. einen Ordner) hochladen und anschließend segmentieren, schlagen wir Stellen vor, an denen die Dokumente in einzelne Werke aufgeteilt werden sollten.
-        segmentation_tokens_used: Für die Segmentierung verwendete Token
-        total_tokens_used: Insgesamt verwendete Token
-      segment:
-        success: Der Segmentierungsauftrag wurde gestartet. Sie erhalten eine E-Mail, sobald er abgeschlossen ist.
-      segmentation_setting:
-        success: Segmentierungseinstellung gespeichert.
-      update:
-        success: KI-Transkriptionsauftrag wird wiederholt.
-    ai_work_metadata:
-      create:
-        success: KI-Metadaten-Entwurfsauftrag gestartet.
-      form:
-        description: Erstellen Sie KI-Entwürfe der Metadaten dieses Werks mit Gemini.
-        drafts_heading: Entwürfe
-        generate: KI-Metadatenentwurf erstellen
-        heading: KI-Metadatenentwurf
-        no_metadata_fields: Bitte konfigurieren Sie Metadatenfelder unter Aufgabenkonfiguration, bevor Sie KI-Metadatenentwürfe erstellen.
-      show:
-        back: Zurück zu KI-Einstellungen
-        fields_heading: Entwurfsfelder
-        heading: KI-Metadatenentwurf (%{model})
-        reasoning_heading: Begründung
-        status: 'Status: %{status}'
-        tokens_used: 'Verwendete Token: %{count}'
     configurable_printout:
       description: Exportieren Sie diese Werk in einem druckbaren Format
       export: Export
@@ -221,7 +172,6 @@ de:
       work_collaborators: Arbeitskollaborateure
       work_collaborators_description: Mitarbeiter können private Werke transkribieren und bearbeiten.
     edit_tabs:
-      ai: KI
       danger_zone: Gefahrenzone
       general: Allgemein
       metadata: Metadaten

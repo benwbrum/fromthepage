@@ -355,8 +355,7 @@ class DashboardController < ApplicationController
       :attachment,
       :preserve_titles,
       :ocr,
-      :collection_id,
-      :generate_ai_draft
+      :collection_id
     )
   end
 

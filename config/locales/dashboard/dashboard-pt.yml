@@ -152,17 +152,14 @@ pt:
       click_to_browse_a_file: Clique para navegar num arquivo...
       click_to_browse_files: Clique para navegar nos arquivos
       document_uploaded: O documento foi subido e será processado em breve. Vamos enviar um e-mail para você em %{email} quando estiver pronto.
-      document_uploaded_with_ai: O documento foi carregado e será processado em breve. Enviaremos um e-mail para %{email} assim que estiver pronto. O texto gerado por IA pelo Gemini pode demorar um pouco; pedimos sua paciência, mas entre em contato conosco pelo e-mail support@fromthepage.com caso não veja a aba de IA em uma página dentro de uma hora.
       each_folder_will_be_treated: Cada pasta será tratada como um documento diferente, por isso não misture páginas de documentos diferentes na mesma pasta.
       each_pdf_will_be_treated: Cada PDF será tratado como seu próprio documento, por isso não divida páginas do mesmo documento entre mais de um PDF.
       for_example_a_zip_file: 'Por exemplo, um arquivo ZIP com 3 imagens, 2 PDFs, e uma pasta contendo 5 imagens adicionais criaria 4 obras: as imagens de nível superior em um, cada PDF em sua própria obra, e uma última obra contendo as 5 imagens adicionais da pasta.'
-      generate_ai_draft_text: Gere rascunhos de texto com IA usando o Gemini AI.
       image_naming_guidelines: 'As imagens devem ser nomeadas para que uma classificação alfabética resulte na ordem correta das páginas.<br> (Isso pode exigir "preenchimento zero" para qualquer número de página: <code>page_09.jpg, page_10.jpg</code> classificará corretamente, mas <code>page_9.jpg, page_10.jpg</code> não.)'
       image_orientation_guidelines: As imagens devem ser orientadas para que fiquem com o lado certo para cima.
       import_form_message: Usando este formulário, você pode importar as suas imagens de página para FromThePage. Você deve selecionar uma coleção de destino para importar e anexar um arquivo ZIP ou PDF contendo imagens de página para o seu projeto.
       page_image_guidelines: Diretrizes de imagem da página
       reload_this_page: O documento foi subido e será processado em breve. Recarregue esta página em alguns minutos para vê-lo.
-      reload_this_page_with_ai: O documento foi carregado e será processado em breve. Recarregue esta página em alguns minutos para visualizá-lo. O texto gerado por IA do Gemini pode demorar um pouco; pedimos sua paciência, mas entre em contato conosco pelo e-mail support@fromthepage.com caso não veja a aba de IA em uma página dentro de uma hora.
       select_a_collection: "- Selecione uma coleção -"
       to_specify_metadata: Para especificar metadados você pode fazer upload de uma planilha após o upload das imagens ou pode incluir um arquivo %{link} em cada pasta especificando os campos para a obra.
       trial_accounts_are_limited: As contas de teste estão limitadas a 200 páginas. Por favor entre em contato com support@fromthepage.com para fazer upgrade da sua conta.

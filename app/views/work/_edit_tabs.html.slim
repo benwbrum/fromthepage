@@ -26,17 +26,6 @@ ruby:
     },
   ]
 
-  if current_user.admin? || current_user.like_owner?(@collection)
-    tabs += [
-      {
-        icon: '#icon-robot',
-        name: t('.ai'),
-        selected: 5,
-        path: "#{main_app.edit_collection_work_ai_transcriptions_path(@collection.owner, @collection, @work)}",
-      }
-    ]
-  end
-
   tabs += [
     {
       icon: '#icon-warning-sign',

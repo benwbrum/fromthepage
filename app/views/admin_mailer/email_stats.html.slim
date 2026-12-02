@@ -41,13 +41,3 @@ p This is the activity from the last #{@hours} hours.
       =bulk_export.collection.title
     <br>
 
--unless @failed_ai_transcriptions.empty?
-  h2.nomargin Failed AI Transcriptions
-  -@failed_ai_transcriptions.each do |ai_transcription|
-    =link_to ai_transcription.page.title, admin_ai_error_url(ai_transcription, only_path: false)
-    |
-    =link_to ai_transcription.short_error_message, admin_ai_error_url(ai_transcription, only_path: false)
-    -if ai_transcription.collection.present?
-      |
-      =ai_transcription.collection.title
-    <br>
