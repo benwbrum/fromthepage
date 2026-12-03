@@ -96,6 +96,33 @@ describe AiWorkMetadata::BulkCreate do
       end
     end
 
+    context 'when status is finished with values' do
+      let!(:ai_work_metadata) do
+        create(:ai_work_metadata, work_id: work_1.id, status: :finished,
+                                  metadata_json: { text_field.id.to_s => 'A title' })
+      end
+
+      it 'leaves the finished record untouched' do
+        expect(result.success?).to be_truthy
+        expect(ai_work_metadata.reload).to be_status_finished
+        expect(ai_work_metadata.metadata_json).to eq({ text_field.id.to_s => 'A title' })
+      end
+    end
+
+    context 'when status is finished but every field came back null' do
+      let!(:ai_work_metadata) do
+        create(:ai_work_metadata, work_id: work_1.id, status: :finished, prompt: 'Old prompt',
+                                  metadata_json: { text_field.id.to_s => nil })
+      end
+
+      it 'requeues the existing record with a rebuilt prompt' do
+        expect(result.success?).to be_truthy
+        expect(work_1.ai_work_metadata.count).to eq(1)
+        expect(ai_work_metadata.reload).to be_status_processing
+        expect(ai_work_metadata.prompt).to include(text_field.id.to_s)
+      end
+    end
+
     context 'when status is processing' do
       let!(:ai_work_metadata) { create(:ai_work_metadata, work_id: work_1.id, status: :processing) }
 

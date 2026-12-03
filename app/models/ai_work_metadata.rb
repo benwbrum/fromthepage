@@ -130,6 +130,19 @@ class AiWorkMetadata < ApplicationRecord
     )
   end
 
+  # A finished draft where the model returned no values for any field (e.g. it was given a blank
+  # document). It isn't an error, but it should be re-runnable like one.
+  def blank_result?
+    return false unless status_finished?
+    return true unless metadata_json.is_a?(Hash)
+
+    metadata_json.values.all?(&:blank?)
+  end
+
+  def regenerable?
+    status_new? || status_error? || blank_result?
+  end
+
   def error_message
     return if metadata.blank? || !metadata.is_a?(Hash)
 

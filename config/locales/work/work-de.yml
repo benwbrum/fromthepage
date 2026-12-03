@@ -2,7 +2,7 @@
 de:
   work:
     ai_metadata:
-      generated_with: Erstellt mit %{model}
+      generated_with: Erstellt mit %{model} am %{date}
       heading: KI-Metadatenentwurf
       imported_metadata: Importierte Metadaten
       reasoning: Begründung

@@ -2,7 +2,7 @@
 fr:
   work:
     ai_metadata:
-      generated_with: Généré avec %{model}
+      generated_with: Généré avec %{model} le %{date}
       heading: Brouillon de métadonnées par IA
       imported_metadata: Métadonnées importées
       reasoning: Raisonnement
