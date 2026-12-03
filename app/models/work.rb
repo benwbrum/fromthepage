@@ -141,8 +141,6 @@ class Work < ApplicationRecord
   after_save :update_statistic
   after_save :update_next_untranscribed_pages
 
-  after_create :alert_bento
-
   validates :title, presence: true, length: { minimum: 3, maximum: 1028 }
   validates :slug,
             uniqueness: {
@@ -592,22 +590,6 @@ class Work < ApplicationRecord
         version.version_number = 1
       end
       version.save!
-    end
-  end
-
-  def alert_bento
-    if defined?(BENTO_ENABLED) && BENTO_ENABLED
-      if self.owner.owner_works.count == 1
-        $bento.track(
-          identity: {
-            email: self.owner.email
-          },
-          event: '$action',
-          details: {
-            action_information: 'first-upload'
-          }
-        )
-      end
     end
   end
 

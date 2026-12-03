@@ -112,9 +112,6 @@
   .page-notes
     =render :partial => "notes/notes"
 
--unless MIXPANEL_ID.blank?
-  javascript:  mixpanel.track("Display Page");
-
 -content_for :javascript
   javascript:
     $(function() {
