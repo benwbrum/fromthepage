@@ -72,29 +72,6 @@ describe 'collection field-based transcription settings' do
 
     within '#collection-tabs .tabs' do
       expect(page).to have_selector('a.active', text: 'Fields')
-      expect(page).to have_no_selector('a.active', text: 'Suspicious Behaviors')
-    end
-  end
-
-  it 'highlights only the suspicious behaviors tab on suspicious behaviors page' do
-    visit collection_suspicious_behaviors_path(owner, collection)
-
-    within '#collection-tabs .tabs' do
-      expect(page).to have_selector('a.active', text: 'Suspicious Behaviors')
-      expect(page).to have_no_selector('a.active', text: 'Fields')
-    end
-  end
-
-  it 'does not show the suspicious behaviors tab to a collaborator' do
-    collaborator = create(:unique_user)
-    collection.collaborators << collaborator
-    logout(:user)
-    login_as(collaborator, scope: :user)
-
-    visit collection_path(owner, collection)
-
-    within '#collection-tabs .tabs' do
-      expect(page).to have_no_link('Suspicious Behaviors')
     end
   end
 

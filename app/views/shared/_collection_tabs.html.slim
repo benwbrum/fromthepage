@@ -99,13 +99,6 @@
     :path => "#{main_app.collection_works_list_path(@collection.owner, @collection)}",
   }]
 
--if current_user&.like_owner?(@collection)
-  -tabs += [{\
-      :name => t('.suspicious_behaviors'),
-      :selected => 15,
-      :path => "#{main_app.collection_suspicious_behaviors_path(@collection.owner, @collection)}",
-    }]
-
 -selected_tab = tabs.find { |tab| tab[:selected] == selected }[:name] rescue ""
 -content_for :page_title, selected == 1 ? @collection.title : "#{selected_tab} - #{@collection.title}"
 -content_for :meta_description, "#{@collection.title} - #{t('.collection')} #{selected_tab.downcase}. #{strip_tags(@collection.intro_block)}"

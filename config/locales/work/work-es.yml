@@ -8,55 +8,6 @@ es:
       reasoning: Razonamiento
       select_model: Seleccionar modelo de IA
       source_material: Material de origen
-    ai_transcriptions:
-      create:
-        success: Se ha lanzado un servicio de transcripción con IA.
-      form:
-        ai_transcription: Transcripción por IA
-        contact_us: Contacta con %{email} para actualizar a un plan que incluya borradores de IA.
-        description: Iniciar la transcripción mediante IA para las páginas de esta obra.
-        description_complete: Todas las páginas de esta obra cuentan con transcripciones mediante IA.
-        edit_metadata_after_split: Editar metadatos después de dividir
-        edit_metadata_after_split_description: Después de la confirmación en línea de la división, ir directamente al formulario de metadatos de la nueva obra.
-        edit_metadata_after_split_disabled: Habilite y configure la creación de metadatos en %{link}.
-        edit_metadata_after_split_disabled_link: Configuración de tareas
-        failed: Fallido
-        failed_transcription_errors: Errores de transcripción fallidos
-        failed_transcription_errors_hidden: No se muestran los errores de transcripción adicionales %{count}.
-        finished: Finalizado
-        generate: Crea borradores de IA para páginas que no los tengan.
-        in_progress: En curso
-        not_started: No ha comenzado
-        pages: Páginas
-        queued: En cola
-        retry: Reintentar trabajos fallidos
-        segment_collection: Segmentar Colección
-        segmentation: Segmentar Colección
-        segmentation_description: Al subir un conjunto de imágenes (por ejemplo, una carpeta) y luego segmentarlo, sugeriremos los lugares donde los documentos deben dividirse en obras individuales.
-        segmentation_tokens_used: Tokens utilizados para la segmentación
-        total_tokens_used: Total de tokens utilizados
-      segment:
-        success: Se inició el trabajo de segmentación. Recibirá un correo electrónico cuando haya finalizado.
-      segmentation_setting:
-        success: Configuración de segmentación guardada.
-      update:
-        success: Reintentando la tarea de transcripción de IA.
-    ai_work_metadata:
-      create:
-        success: Se ha lanzado un trabajo de borrador de metadatos con IA.
-      form:
-        description: Genera borradores de IA de los metadatos de esta obra usando Gemini.
-        drafts_heading: Borradores
-        generate: Generar borrador de metadatos con IA
-        heading: Borrador de metadatos con IA
-        no_metadata_fields: Configure los campos de metadatos en Configuración de tareas antes de generar borradores de metadatos con IA.
-      show:
-        back: Volver a la configuración de IA
-        fields_heading: Campos del borrador
-        heading: Borrador de metadatos con IA (%{model})
-        reasoning_heading: Razonamiento
-        status: 'Estado: %{status}'
-        tokens_used: 'Tokens utilizados: %{count}'
     configurable_printout:
       description: Exportar esta obra en un formato imprimible
       export: Exportar
@@ -221,7 +172,6 @@ es:
       work_collaborators: Colaboradores de obra
       work_collaborators_description: Los colaboradores podrán transcribir y editar obras privadas.
     edit_tabs:
-      ai: AI
       danger_zone: Zona de peligro
       general: General
       metadata: Metadatos

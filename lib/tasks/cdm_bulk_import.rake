@@ -44,49 +44,6 @@ namespace :fromthepage do
       end
     end
 
-    # Trigger AI Draft generation if requested
-    if bulk_import.generate_ai_draft && !imported_work_ids.empty?
-      puts "\n\n=== Starting AI Draft Text Generation ==="
-      imported_work_ids.each do |work_id|
-        work = Work.find(work_id)
-        puts "Generating AI Draft text for work: #{work.title} (ID: #{work.id})"
-
-        success_count = 0
-        error_count = 0
-
-        work.pages.each_with_index do |page, page_index|
-          print "[#{page_index + 1}/#{work.pages.count}] Page #{page.id} (#{page.title}): "
-
-          begin
-            create_result = AiTranscription::Create.new(
-              page: page,
-              user: bulk_import.user,
-              retranscribe: true
-            ).call
-
-            raise create_result.full_errors unless create_result.success?
-
-            AiTranscription::GenerateJob.perform_now(
-              user_id: bulk_import.user.id,
-              ai_transcription_id: create_result.ai_transcription.id
-            )
-
-            print "SUCCESS\n"
-            success_count += 1
-          rescue StandardError => e
-            print "ERROR - #{e}\n#{e.message}"
-            error_count += 1
-          end
-
-          # Small delay to avoid rate limiting
-          sleep(0.5)
-        end
-
-        puts "AI Draft generation completed for #{work.title}: #{success_count} successful, #{error_count} errors"
-      end
-      puts "=== AI Draft Text Generation Complete ===\n\n"
-    end
-
     if SMTP_ENABLED
       begin
         if errors.blank?

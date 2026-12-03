@@ -81,12 +81,6 @@ Fromthepage::Application.routes.draw do
       get ':source_tag_id/:target_tag_id/merge', to: 'admin#merge_tag', as: 'merge'
       post 'manual_merge', to: 'admin#merge_tag', as: 'manual_merge'
     end
-
-    scope 'ai', as: 'ai', module: 'admin/ai' do
-      get '/', to: 'dashboard#index', as: ''
-      resources :suspicious_behaviors, only: [:index, :show]
-      resources :errors, only: [:index, :show]
-    end
   end
 
   scope 'facets', as: 'facets' do
@@ -155,7 +149,6 @@ Fromthepage::Application.routes.draw do
   resources :page, except: [:index, :show, :edit], param: :page_id do
     post :reorder, on: :collection
     post :rotate, on: :collection
-    post :create_ai_transcription, on: :member
   end
 
   scope 'article', as: 'article' do
@@ -241,10 +234,6 @@ Fromthepage::Application.routes.draw do
     get 'translate', to: 'transcribe#translate'
     patch 'save_transcription', to: 'transcribe#save_transcription'
     patch 'save_translation', to: 'transcribe#save_translation'
-  end
-
-  namespace :transcribe do
-    resources :suspicious_behaviors, only: [:create]
   end
 
   scope 'deed', as: 'deed' do
@@ -516,13 +505,6 @@ Fromthepage::Application.routes.draw do
       get 'edit/help', on: :member, to: 'collection#edit_help'
       get 'edit/quality_control', on: :member, to: 'collection#edit_quality_control'
 
-      scope module: :collection do
-        resource :ai_transcriptions, only: [:edit, :create, :update]
-        resources :ai_transcriptions, only: [:show], controller: 'ai_transcriptions'
-        resource :ai_work_metadata, only: [:create], controller: 'ai_work_metadata'
-        resources :ai_work_metadata, only: [:show], controller: 'ai_work_metadata'
-      end
-
       get 'edit/danger', on: :member, to: 'collection#edit_danger'
 
       get 'new_work', on: :member
@@ -532,8 +514,6 @@ Fromthepage::Application.routes.draw do
       get 'needs_review', as: :needs_review, to: 'collection#needs_review_pages'
       get 'needs_metadata', as: :needs_metadata, to: 'collection#needs_metadata_works'
       get 'start_transcribing', as: :start_transcribing, to: 'collection#start_transcribing'
-
-      resources :suspicious_behaviors, except: [:new, :create, :edit]
 
       # work related routes
       # have to use match because it must be both get and post
@@ -569,16 +549,6 @@ Fromthepage::Application.routes.draw do
         patch 'dismiss_segmentation', on: :member, to: 'work#dismiss_segmentation'
       end
 
-      resources :work, path: '', only: [] do
-        resource :ai_transcriptions, only: [:edit, :create, :update], controller: 'work/ai_transcriptions' do
-          post 'segment', on: :member
-          patch 'segmentation_setting', on: :member
-        end
-        resources :ai_transcriptions, only: [:show], controller: 'work/ai_transcriptions'
-        resource :ai_work_metadata, only: [:create], controller: 'work/ai_work_metadata'
-        resources :ai_work_metadata, only: [:show], controller: 'work/ai_work_metadata'
-      end
-
       get ':work_id/about', param: :work_id, as: :work_about, to: 'work#show'
       get ':work_id/contents', param: :work_id, as: :work_contents, to: 'display#list_pages'
       get ':work_id/help', param: :work_id, as: :work_help, to: 'static#transcribe_help'
@@ -596,7 +566,6 @@ Fromthepage::Application.routes.draw do
       get ':work_id/guest/:page_id', as: 'guest_page', to: 'transcribe#guest'
       get ':work_id/ai_text/:page_id', as: 'ai_text_page', to: 'display#ai_text'
       get ':work_id/ai_stats/:page_id', as: 'ai_stats_page', to: 'display#ai_stats'
-      post ':work_id/generate_ai_text/:page_id', as: 'generate_ai_text_page', to: 'display#generate_ai_text'
       get ':work_id/translate/:page_id', as: 'translate_page', to: 'transcribe#translate'
       get ':work_id/help/:page_id', as: 'help_page', to: 'transcribe#help'
       get ':work_id/still_editing/:page_id', to: 'transcribe#still_editing', as: 'transcribe_still_editing'

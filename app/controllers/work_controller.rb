@@ -437,12 +437,6 @@ class WorkController < ApplicationController
     redirect_to metadata_overview_collection_work_path(@collection.owner, @collection, @work)
   end
 
-  def require_segmentation_feature
-    return if @collection&.segmentation_feature_enabled?
-
-    redirect_to dashboard_path, alert: t('work.split_page.unauthorized')
-  end
-
   def authorized?
     if !user_signed_in? || !current_user.owner
       ajax_redirect_to dashboard_path

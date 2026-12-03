@@ -1,52 +1,6 @@
 ---
 pt:
   collection:
-    ai_transcriptions:
-      create:
-        success: Vaga de transcrição por IA aberta.
-      form:
-        ai_transcription: Transcrição por IA
-        contact_us: Entre em contato com %{email} para atualizar para um plano que inclua rascunhos de IA.
-        description: Inicie um trabalho de transcrição por IA para páginas desta coleção.
-        description_complete: Todas as páginas desta coleção possuem transcrições por IA.
-        failed: Fracassado
-        failed_transcription_errors: Erros de transcrição
-        failed_transcription_errors_hidden: "%{count} erros adicionais de transcrição não são exibidos."
-        finished: Finalizado
-        generate: Crie rascunhos com IA para páginas que não os possuem.
-        in_progress: Em andamento
-        not_started: Não iniciado
-        pages: Páginas
-        queued: Em fila
-        retry: Tentar novamente trabalhos com falha
-        total_tokens_used: Total de tokens utilizados
-      update:
-        success: Tentando novamente a tarefa de transcrição por IA.
-    ai_work_metadata:
-      create:
-        success: Trabalho de rascunho de metadados por IA iniciado.
-      form:
-        description: Inicie trabalhos de rascunho de metadados com IA para obras que não os possuem.
-        description_complete: Todas as obras desta coleção possuem rascunhos de metadados com IA.
-        failed: Fracassado
-        failed_work_metadata_errors: Erros de rascunho de metadados
-        failed_work_metadata_errors_hidden: "%{count} erros adicionais de rascunho de metadados não são exibidos."
-        finished: Finalizado
-        generate: Crie rascunhos de metadados com IA para obras que não os possuem.
-        heading: Rascunho de metadados com IA
-        in_progress: Em andamento
-        no_metadata_fields: Configure os campos de metadados em Configuração de tarefas antes de gerar rascunhos de metadados com IA.
-        not_started: Não iniciado
-        queued: Em fila
-        total_tokens_used: Total de tokens utilizados
-        works: Obras
-      show:
-        back: Voltar às configurações de IA
-        fields_heading: Campos do rascunho
-        heading: 'Rascunho de metadados com IA (%{model}): %{work}'
-        reasoning_heading: Raciocínio
-        status: 'Status: %{status}'
-        tokens_used: 'Fichas utilizadas: %{count}'
     approve_all:
       approved_n_pages: Páginas %{page_count} aprovadas.
     blank_collection:
@@ -288,7 +242,6 @@ pt:
       review_type_restricted: " Restrito: Todas as transcrições precisam de revisão e apenas revisores autorizados podem aprovar transcrições."
       review_type_restricted_description: Todas as transcrições precisam de revisão e somente revisores autorizados podem aprová-las.
     edit_tabs:
-      ai: IA
       danger_zone: Zona de perigo
       general: Em geral
       help_text: Texto de ajuda
@@ -301,9 +254,6 @@ pt:
       ai_draft_disabled_description: Desative os rascunhos de IA para todos os usuários, exceto o proprietário da coleção.
       alert: Configure os campos ou escolha a transcrição baseada em documento em Tipo de transcrição.
       allow_transcriber_segmentation: Permitir que transcritores dividam obras
-      allow_transcriber_segmentation_ai_hint: Prefere que a IA sinalize as prováveis primeiras páginas? Execute a segmentação a partir de %{link} da obra.
-      allow_transcriber_segmentation_ai_hint_plain: Prefere que a IA sinalize as prováveis primeiras páginas? Abra as configurações de uma obra e execute a segmentação a partir da aba de IA dela.
-      allow_transcriber_segmentation_ai_link: configurações de IA
       allow_transcriber_segmentation_description: 'Mostra um controle de tesoura em todas as páginas. Os transcritores podem dividir uma obra em qualquer página: as páginas anteriores a essa página passam para uma nova obra e o restante permanece na obra atual.'
       allow_transcriber_segmentation_unavailable: Esta configuração está disponível para coleções ativas baseadas em texto em planos organizacionais.
       disable_ocr: Desativar OCR

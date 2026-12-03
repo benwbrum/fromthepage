@@ -15,8 +15,9 @@ RSpec.describe AddWorkHelper, type: :helper do
 
       expect(permitted.to_h).to include(
         'document_upload' => 'upload', 'file' => 'file', 'attachment' => 'attachment',
-        'collection_id' => '1', 'ocr' => '1', 'preserve_titles' => '0', 'generate_ai_draft' => '1'
+        'collection_id' => '1', 'ocr' => '1', 'preserve_titles' => '0'
       )
+      expect(permitted.to_h).not_to have_key('generate_ai_draft')
       expect(permitted.to_h).not_to have_key('unexpected')
     end
   end

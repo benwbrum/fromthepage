@@ -1,52 +1,6 @@
 ---
 fr:
   collection:
-    ai_transcriptions:
-      create:
-        success: Lancement d'un projet de transcription par IA.
-      form:
-        ai_transcription: Transcription par IA
-        contact_us: Contactez %{email} pour passer à un forfait incluant les brouillons IA.
-        description: Lancer une tâche de transcription IA pour les pages de cette collection.
-        description_complete: Toutes les pages de cette collection comportent des transcriptions IA.
-        failed: Échoué
-        failed_transcription_errors: Erreurs de transcription échouées
-        failed_transcription_errors_hidden: Les erreurs de transcription supplémentaires %{count} ne sont pas affichées.
-        finished: Fini
-        generate: Créer des brouillons IA pour les pages qui en sont dépourvues.
-        in_progress: En cours
-        not_started: Pas encore commencé
-        pages: Pages
-        queued: File d'attente
-        retry: Réessayer les tâches ayant échoué
-        total_tokens_used: Total de tokens utilisés
-      update:
-        success: Nouvelle tentative de transcription par IA.
-    ai_work_metadata:
-      create:
-        success: Tâche de brouillon de métadonnées par IA lancée.
-      form:
-        description: Lancer des tâches de brouillon de métadonnées par IA pour les œuvres qui en sont dépourvues.
-        description_complete: Toutes les œuvres de cette collection comportent des brouillons de métadonnées par IA.
-        failed: Échoué
-        failed_work_metadata_errors: Erreurs de brouillon de métadonnées échouées
-        failed_work_metadata_errors_hidden: Les erreurs de brouillon de métadonnées supplémentaires %{count} ne sont pas affichées.
-        finished: Fini
-        generate: Créer des brouillons de métadonnées par IA pour les œuvres qui en sont dépourvues.
-        heading: Brouillon de métadonnées par IA
-        in_progress: En cours
-        no_metadata_fields: Veuillez configurer les champs de métadonnées dans la configuration des tâches avant de générer des brouillons de métadonnées par IA.
-        not_started: Pas encore commencé
-        queued: File d'attente
-        total_tokens_used: Total de tokens utilisés
-        works: Œuvres
-      show:
-        back: Retour aux paramètres IA
-        fields_heading: Champs du brouillon
-        heading: 'Brouillon de métadonnées par IA (%{model}) : %{work}'
-        reasoning_heading: Raisonnement
-        status: 'Statut : %{status}'
-        tokens_used: 'Jetons utilisés : %{count}'
     approve_all:
       approved_n_pages: "%{page_count} pages approuvées."
     blank_collection:
@@ -288,7 +242,6 @@ fr:
       review_type_restricted: " Restreint : toutes les transcriptions doivent être révisées, et seuls les réviseurs autorisés peuvent approuver les transcriptions."
       review_type_restricted_description: Toutes les transcriptions doivent être révisées et seuls les réviseurs autorisés peuvent approuver les transcriptions.
     edit_tabs:
-      ai: IA
       danger_zone: Zone dangereuse
       general: Général
       help_text: Texte d'aide
@@ -301,9 +254,6 @@ fr:
       ai_draft_disabled_description: Désactiver les brouillons IA pour tous les utilisateurs, sauf le propriétaire de la collection.
       alert: Veuillez configurer les champs ou choisir la transcription basée sur le document sous Type de transcription.
       allow_transcriber_segmentation: Autoriser les transcripteurs à diviser les œuvres
-      allow_transcriber_segmentation_ai_hint: Vous préférez que l'IA repère les premières pages probables ? Lancez la segmentation depuis %{link} de l'œuvre.
-      allow_transcriber_segmentation_ai_hint_plain: Vous préférez que l'IA repère les premières pages probables ? Ouvrez les paramètres d'une œuvre et lancez la segmentation depuis son onglet IA.
-      allow_transcriber_segmentation_ai_link: les paramètres d'IA
       allow_transcriber_segmentation_description: 'Affiche un outil ciseaux sur chaque page. Les transcripteurs peuvent diviser une œuvre à n''importe quelle page : les pages situées avant cette page sont déplacées dans une nouvelle œuvre, et les autres restent dans l''œuvre actuelle.'
       allow_transcriber_segmentation_unavailable: Ce paramètre est disponible pour les collections actives basées sur du texte dans les forfaits organisationnels.
       disable_ocr: Désactiver la OCR

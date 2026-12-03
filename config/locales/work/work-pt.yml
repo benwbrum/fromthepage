@@ -8,55 +8,6 @@ pt:
       reasoning: Raciocínio
       select_model: Selecionar modelo de IA
       source_material: Material de origem
-    ai_transcriptions:
-      create:
-        success: Vaga de transcrição por IA aberta.
-      form:
-        ai_transcription: Transcrição por IA
-        contact_us: Entre em contato com %{email} para atualizar para um plano que inclua rascunhos de IA.
-        description: Inicie uma transcrição por IA para páginas nesta obra.
-        description_complete: Todas as páginas desta obra possuem transcrições feitas por IA.
-        edit_metadata_after_split: Editar metadados após dividir
-        edit_metadata_after_split_description: Após a confirmação em linha da divisão, ir direto para o formulário de metadados da nova obra.
-        edit_metadata_after_split_disabled: Habilite e configure a criação de metadados em %{link}.
-        edit_metadata_after_split_disabled_link: Configuração da tarefa
-        failed: Fracassado
-        failed_transcription_errors: Erros de transcrição
-        failed_transcription_errors_hidden: "%{count} erros adicionais de transcrição não são exibidos."
-        finished: Finalizado
-        generate: Crie rascunhos com IA para páginas que não os possuem.
-        in_progress: Em andamento
-        not_started: Não iniciado
-        pages: Páginas
-        queued: Em fila
-        retry: Tentar novamente trabalhos com falha
-        segment_collection: Segmentar Coleção
-        segmentation: Segmentar Coleção
-        segmentation_description: Ao enviar um conjunto de imagens (por exemplo, uma pasta) e depois segmentá-lo, sugeriremos os locais onde os documentos devem ser divididos em obras individuais.
-        segmentation_tokens_used: Fichas utilizadas para a segmentação
-        total_tokens_used: Total de fichas utilizadas
-      segment:
-        success: O trabalho de segmentação foi iniciado. Você receberá um e-mail quando ele for concluído.
-      segmentation_setting:
-        success: Configuração de segmentação salva.
-      update:
-        success: Tentando novamente a tarefa de transcrição por IA.
-    ai_work_metadata:
-      create:
-        success: Trabalho de rascunho de metadados por IA iniciado.
-      form:
-        description: Gere rascunhos de metadados desta obra usando IA com Gemini.
-        drafts_heading: Rascunhos
-        generate: Gerar rascunho de metadados com IA
-        heading: Rascunho de metadados com IA
-        no_metadata_fields: Configure os campos de metadados em Configuração de tarefas antes de gerar rascunhos de metadados com IA.
-      show:
-        back: Voltar às configurações de IA
-        fields_heading: Campos do rascunho
-        heading: Rascunho de metadados com IA (%{model})
-        reasoning_heading: Raciocínio
-        status: 'Status: %{status}'
-        tokens_used: 'Fichas utilizadas: %{count}'
     configurable_printout:
       description: Exporte esta obra em um formato para impressão
       export: Exportar
@@ -221,7 +172,6 @@ pt:
       work_collaborators: Colaboradores de obra
       work_collaborators_description: Os colaboradores podem transcrever e editar obras privadas.
     edit_tabs:
-      ai: IA
       danger_zone: Zona de Perigo
       general: Em geral
       metadata: Metadados

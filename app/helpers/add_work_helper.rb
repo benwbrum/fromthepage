@@ -26,8 +26,7 @@ module AddWorkHelper
       :attachment,
       :collection_id,
       :ocr,
-      :preserve_titles,
-      :generate_ai_draft
+      :preserve_titles
     )
   end
 

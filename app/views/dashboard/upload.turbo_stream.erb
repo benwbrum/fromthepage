@@ -1,16 +1,8 @@
 <% if @result.success? %>
   <% if SMTP_ENABLED %>
-    <% if @document_upload.generate_ai_draft %>
-      <% flash_msg = t('.document_uploaded_with_ai', email: @document_upload.user.email) %>
-    <% else %>
-      <% flash_msg = t('.document_uploaded', email: @document_upload.user.email) %>
-    <% end %>
+    <% flash_msg = t('.document_uploaded', email: @document_upload.user.email) %>
   <% else %>
-    <% if @document_upload.generate_ai_draft %>
-      <% flash_msg = t('.reload_this_page_with_ai') %>
-    <% else %>
-      <% flash_msg = t('.reload_this_page') %>
-    <% end %>
+    <% flash_msg = t('.reload_this_page') %>
   <% end %>
 
   <% if @document_upload.document_set_id.present? %>

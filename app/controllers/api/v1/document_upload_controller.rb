@@ -43,7 +43,6 @@ module Api::V1
       document_upload.user = @api_user
       document_upload.ocr = ActiveModel::Type::Boolean.new.cast(params[:ocr])
       document_upload.preserve_titles = ActiveModel::Type::Boolean.new.cast(params[:preserve_titles])
-      document_upload.generate_ai_draft = ActiveModel::Type::Boolean.new.cast(params[:generate_ai_draft])
       document_upload.attachment = params[:file]
       document_upload.upload_file_size = params[:file].size
 
