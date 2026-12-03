@@ -52,7 +52,7 @@ class AiWorkMetadata::Create < ApplicationInteractor
         model: @sanitized_model,
         prompt: @sanitized_prompt
       )
-    elsif ai_work_metadata.status_new? || ai_work_metadata.status_error?
+    elsif ai_work_metadata.regenerable?
       ai_work_metadata.update!(
         status: :processing,
         model: @sanitized_model,
