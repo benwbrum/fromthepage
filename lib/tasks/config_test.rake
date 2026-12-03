@@ -98,15 +98,6 @@ namespace :fromthepage do
                   'To send it, set SMTP_ENABLED = true in config/initializers/01fromthepage.rb and configure a mail server')
     end
 
-    # Storage
-    if Rails.application.config.active_storage.service.to_s == 'linode'
-      missing = blank_vars.call(['LINODE_ENDPOINT', 'LINODE_BUCKET', 'LINODE_ACCESS_KEY_ID', 'LINODE_SECRET_ACCESS_KEY'])
-      unless missing.empty?
-        error.call("ACTIVE_STORAGE_SERVICE is linode but #{missing.join(', ')} #{missing.one? ? 'is' : 'are'} blank; " \
-                   'set them in .env or use ACTIVE_STORAGE_SERVICE=local')
-      end
-    end
-
     # Search
     if Object.const_defined?(:ELASTIC_ENABLED) && ELASTIC_ENABLED
       settings = Settings.elasticsearch

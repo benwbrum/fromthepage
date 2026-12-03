@@ -9,12 +9,9 @@ describe 'fromthepage:check_installation_config' do
 
   let(:task) { Rake::Task['fromthepage:check_installation_config'] }
   let(:working_directory) { Rails.root.join('public', 'images', 'working') }
-  let(:linode_vars) { ['LINODE_ENDPOINT', 'LINODE_BUCKET', 'LINODE_ACCESS_KEY_ID', 'LINODE_SECRET_ACCESS_KEY'] }
   # Every variable the task reads; the real ENV's values are hidden so each example controls them.
   let(:checked_vars) do
-    linode_vars + [
-      'TRANSKRIBUS_USERNAME', 'TRANSKRIBUS_PASSWORD', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_ACCESS_TOKEN'
-    ]
+    ['TRANSKRIBUS_USERNAME', 'TRANSKRIBUS_PASSWORD', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_ACCESS_TOKEN']
   end
   let(:env) do
     {
@@ -210,26 +207,6 @@ describe 'fromthepage:check_installation_config' do
       allow(ActionMailer::Base).to receive(:delivery_method).and_return(:test)
 
       expect(findings_at(:error)).to include(a_string_including('the mail delivery method is :test'))
-    end
-  end
-
-  describe 'storage' do
-    before { allow(Rails.application.config.active_storage).to receive(:service).and_return(:linode) }
-
-    it 'errors when Linode storage is selected but its settings are blank' do
-      env['LINODE_ENDPOINT'] = 'https://linode.example.org'
-      env['LINODE_BUCKET'] = 'bucket'
-
-      expect(findings_at(:error)).to include(
-        'ACTIVE_STORAGE_SERVICE is linode but LINODE_ACCESS_KEY_ID, LINODE_SECRET_ACCESS_KEY are blank; ' \
-        'set them in .env or use ACTIVE_STORAGE_SERVICE=local'
-      )
-    end
-
-    it 'accepts Linode storage with every setting present' do
-      linode_vars.each { |name| env[name] = 'value' }
-
-      expect(findings_at(:error)).to be_empty
     end
   end
 
