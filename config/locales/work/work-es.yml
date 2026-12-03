@@ -2,7 +2,7 @@
 es:
   work:
     ai_metadata:
-      generated_with: Generado con %{model}
+      generated_with: Generado con %{model} el %{date}
       heading: Borrador de Metadatos de IA
       imported_metadata: Metadatos importados
       reasoning: Razonamiento

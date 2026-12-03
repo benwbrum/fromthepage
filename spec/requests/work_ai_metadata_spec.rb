@@ -87,6 +87,25 @@ describe WorkController, '#ai_metadata' do
     expect(response.body).not_to include('data-view-set="ai"')
   end
 
+  it 'shows when the draft was generated' do
+    draft = create(
+      :ai_work_metadata,
+      work_id: work.id,
+      model: 'gemini-3.7-flash',
+      status: :finished,
+      metadata_json: {}
+    )
+    draft.update_column(:updated_at, Time.zone.local(2026, 11, 5, 14, 30))
+    login_as owner
+
+    get collection_work_ai_metadata_path(owner, collection, work)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(
+      "Generated with gemini-3.7-flash on #{I18n.l(draft.reload.updated_at, format: :long)}"
+    )
+  end
+
   it 'redirects a non-owner visitor when the collection has ai drafts disabled' do
     collection.update!(ai_draft_disabled: true)
     create(

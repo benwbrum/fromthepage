@@ -32,7 +32,7 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
           prompt: sanitized_prompt,
           status: :processing
         )
-      elsif existing.status_new? || existing.status_error?
+      elsif existing.regenerable?
         existing.status = :processing
         existing.model = @sanitized_model
         existing.prompt = sanitized_prompt

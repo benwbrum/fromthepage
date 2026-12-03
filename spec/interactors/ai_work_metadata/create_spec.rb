@@ -114,11 +114,29 @@ describe AiWorkMetadata::Create do
     end
 
     context 'when status is finished' do
-      let!(:ai_work_metadata) { create(:ai_work_metadata, work_id: work.id, status: :finished) }
+      let!(:ai_work_metadata) do
+        create(:ai_work_metadata, work_id: work.id, status: :finished,
+                                  metadata_json: { text_field.id.to_s => 'A title' })
+      end
 
       it 'blocks the user from creating a duplicate' do
         expect(result.success?).to be_falsey
         expect(result.full_errors.message).to eq('AI Work Metadata generation is either in progress or completed!')
+      end
+    end
+
+    context 'when status is finished but every field came back null' do
+      let!(:ai_work_metadata) do
+        create(:ai_work_metadata, work_id: work.id, status: :finished, prompt: 'Old prompt',
+                                  metadata_json: { text_field.id.to_s => nil })
+      end
+
+      it 'requeues the existing record with a rebuilt prompt' do
+        expect { result }.not_to change(AiWorkMetadata, :count)
+        expect(result.success?).to be_truthy
+        expect(result.ai_work_metadata.id).to eq(ai_work_metadata.id)
+        expect(ai_work_metadata.reload).to be_status_processing
+        expect(ai_work_metadata.prompt).to include(text_field.id.to_s)
       end
     end
   end

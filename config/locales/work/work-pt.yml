@@ -2,7 +2,7 @@
 pt:
   work:
     ai_metadata:
-      generated_with: Gerado com %{model}
+      generated_with: Gerado com %{model} em %{date}
       heading: Rascunho de Metadados de IA
       imported_metadata: Metadados importados
       reasoning: Raciocínio
