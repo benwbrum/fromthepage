@@ -76,7 +76,6 @@ describe 'fromthepage:check_installation_config' do
     stub_const('NEATO', '/usr/bin/neato')
     stub_const('TEX_PATH', '/usr/bin/')
     stub_const('SMTP_ENABLED', true)
-    stub_const('ELASTIC_ENABLED', false)
     allow(Kernel).to receive(:system).and_return(true)
     allow(File).to receive(:writable?).and_call_original
     allow(File).to receive(:writable?).with(working_directory).and_return(true)
@@ -87,11 +86,12 @@ describe 'fromthepage:check_installation_config' do
     allow(User).to receive(:where).with(admin: true).and_return(double(exists?: true))
   end
 
-  it 'reports only the search notice for a fully configured install' do
+  it 'reports no problems for a fully configured install' do
     result = run_task
 
-    expect(messages).to eq(['Elasticsearch is not enabled; the database will be used for searches'])
+    expect(messages).to be_empty
     expect(result[:status]).to eq(0)
+    expect(result[:stdout]).to include('No problems found.')
     expect(result[:stdout]).to include('Configuration check completed')
   end
 
@@ -210,34 +210,6 @@ describe 'fromthepage:check_installation_config' do
     end
   end
 
-  describe 'search' do
-    before { stub_const('ELASTIC_ENABLED', true) }
-
-    it 'accepts Elastic Cloud with an API key' do
-      allow(Settings).to receive(:elasticsearch).and_return(Config::Options.new(cloud_id: 'cloud', api_key: 'key'))
-
-      expect(messages).to be_empty
-    end
-
-    it 'errors when Elastic Cloud has no API key' do
-      allow(Settings).to receive(:elasticsearch).and_return(Config::Options.new(cloud_id: 'cloud', api_key: ''))
-
-      expect(findings_at(:error)).to include(a_string_starting_with('ELASTIC_CLOUD_ID is set but ELASTIC_API_KEY is blank'))
-    end
-
-    it 'accepts a self-hosted Elasticsearch server' do
-      allow(Settings).to receive(:elasticsearch).and_return(Config::Options.new(host: 'http://localhost:9200'))
-
-      expect(messages).to be_empty
-    end
-
-    it 'errors when Elasticsearch is enabled with no server configured' do
-      allow(Settings).to receive(:elasticsearch).and_return(nil)
-
-      expect(findings_at(:error)).to include(a_string_starting_with('Elasticsearch is enabled but no server is configured'))
-    end
-  end
-
   describe 'Transkribus' do
     it 'notes when both credentials are blank' do
       env.delete('TRANSKRIBUS_USERNAME')
@@ -295,15 +267,9 @@ describe 'fromthepage:check_installation_config' do
     it 'lists errors first, then warnings, then notices' do
       hide_const('TEX_PATH')
       hide_const('NEATO')
+      env.delete('TRANSKRIBUS_USERNAME')
 
       expect(finding_lines.map { |line| line.split.first }).to eq(['ERROR', 'WARNING', 'NOTICE'])
-    end
-
-    it 'says so when nothing was found' do
-      stub_const('ELASTIC_ENABLED', true)
-      allow(Settings).to receive(:elasticsearch).and_return(Config::Options.new(host: 'http://localhost:9200'))
-
-      expect(run_task[:stdout]).to include('No problems found.')
     end
   end
 end

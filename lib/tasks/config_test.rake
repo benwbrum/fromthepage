@@ -23,9 +23,11 @@ namespace :fromthepage do
   # and reports every problem it finds, each with how to fix it.
   #
   # The same task ships on the hosted site and on the F/OSS release (`main`),
-  # which leaves out AI, Elasticsearch and tracking. Optional features are
-  # therefore checked by what is actually installed or enabled, never by which
-  # release this is, so `main` needs no copy of its own.
+  # so it checks only what a self-hosted install needs. Hosted-only services
+  # (Elasticsearch, Linode storage) are watched on fromthepage.com by
+  # Workers::EnvCheck instead. Optional features are checked by what is
+  # actually installed, never by which release this is, so `main` needs no
+  # copy of its own.
   desc 'Check installation configuration and report every problem found'
   task check_installation_config: :environment do
     findings = []
@@ -96,21 +98,6 @@ namespace :fromthepage do
     else
       notice.call('SMTP_ENABLED is false; notification email will not be sent. ' \
                   'To send it, set SMTP_ENABLED = true in config/initializers/01fromthepage.rb and configure a mail server')
-    end
-
-    # Search
-    if Object.const_defined?(:ELASTIC_ENABLED) && ELASTIC_ENABLED
-      settings = Settings.elasticsearch
-      if settings&.cloud_id.present?
-        if settings.api_key.blank?
-          error.call('ELASTIC_CLOUD_ID is set but ELASTIC_API_KEY is blank; set it in .env or turn off ELASTIC_ENABLED')
-        end
-      elsif settings&.host.blank?
-        error.call('Elasticsearch is enabled but no server is configured; set ELASTIC_CLOUD_ID and ELASTIC_API_KEY ' \
-                   '(or ELASTIC_HOST_URL in development) in .env, or turn off ELASTIC_ENABLED')
-      end
-    else
-      notice.call('Elasticsearch is not enabled; the database will be used for searches')
     end
 
     # Transkribus
