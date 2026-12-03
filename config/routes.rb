@@ -92,8 +92,8 @@ Fromthepage::Application.routes.draw do
   end
 
   scope 'facets', as: 'facets' do
-    get 'enable', to: 'facets#enable'
-    get 'disable', to: 'facets#disable'
+    patch 'enable', to: 'facets#enable'
+    patch 'disable', to: 'facets#disable'
     post 'update', to: 'facets#update'
     get ':collection_id/localize', to: 'facets#localize', as: 'localize'
     post 'update_localization', to: 'facets#update_localization'
@@ -131,8 +131,8 @@ Fromthepage::Application.routes.draw do
     scope 'metadata', as: 'metadata' do
       get ':collection_id/example', to: 'metadata#example', as: :example
       get ':collection_id/upload', to: 'metadata#upload', as: :upload
-      post 'create', to: 'metadata#create'
-      post ':id/refresh', to: 'metadata#refresh', as: :refresh
+      post ':collection_id/create', to: 'metadata#create', as: :create
+      post ':collection_id/refresh', to: 'metadata#refresh', as: :refresh
     end
 
     scope 'editor_button', as: 'editor_button' do
@@ -223,13 +223,13 @@ Fromthepage::Application.routes.draw do
   scope 'category', as: 'category' do
     get 'edit', to: 'category#edit'
     get 'add_new', to: 'category#add_new'
-    get 'enable_bio_fields', to: 'category#enable_bio_fields'
-    get 'disable_bio_fields', to: 'category#disable_bio_fields'
-    get 'enable_gis', to: 'category#enable_gis'
-    get 'disable_gis', to: 'category#disable_gis'
-    get 'enable_org_fields', to: 'category#enable_org_fields'
-    get 'disable_org_fields', to: 'category#disable_org_fields'
-    get 'delete', to: 'category#delete'
+    patch 'enable_bio_fields', to: 'category#enable_bio_fields'
+    patch 'disable_bio_fields', to: 'category#disable_bio_fields'
+    patch 'enable_gis', to: 'category#enable_gis'
+    patch 'disable_gis', to: 'category#disable_gis'
+    patch 'enable_org_fields', to: 'category#enable_org_fields'
+    patch 'disable_org_fields', to: 'category#disable_org_fields'
+    delete 'delete', to: 'category#delete'
     post 'create', to: 'category#create'
     patch 'update', to: 'category#update'
   end
@@ -330,7 +330,7 @@ Fromthepage::Application.routes.draw do
 
   scope 'transcription_field', as: 'transcription_field' do
     patch 'reorder', to: 'transcription_field#reorder_fields'
-    get 'delete', to: 'transcription_field#delete'
+    delete 'delete', to: 'transcription_field#delete'
     get 'edit_fields', to: 'transcription_field#edit_fields'
     get 'edit_metadata_fields', to: 'transcription_field#edit_metadata_fields'
     get 'line_form', to: 'transcription_field#line_form'
@@ -340,12 +340,12 @@ Fromthepage::Application.routes.draw do
 
     scope 'spreadsheet_column', as: 'spreadsheet_column' do
       patch 'reorder', to: 'transcription_field#reorder_columns'
-      get 'delete', to: 'transcription_field#delete_column'
+      delete 'delete', to: 'transcription_field#delete_column'
       get ':transcription_field_id/edit_columns', to: 'transcription_field#edit_columns'
       get ':transcription_field_id/column_form', to: 'transcription_field#column_form'
       post 'add_columns', to: 'transcription_field#add_columns'
-      get ':transcription_field_id/disable_ruler', to: 'transcription_field#disable_ruler', as: 'disable_ruler'
-      get ':transcription_field_id/enable_ruler', to: 'transcription_field#enable_ruler', as: 'enable_ruler'
+      patch ':transcription_field_id/disable_ruler', to: 'transcription_field#disable_ruler', as: 'disable_ruler'
+      patch ':transcription_field_id/enable_ruler', to: 'transcription_field#enable_ruler', as: 'enable_ruler'
       get ':transcription_field_id/choose_offset', to: 'transcription_field#choose_offset', as: 'choose_offset'
       post ':transcription_field_id/:page_id/save_offset', to: 'transcription_field#save_offset', as: 'save_offset'
     end
