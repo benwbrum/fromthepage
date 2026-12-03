@@ -131,8 +131,8 @@ Fromthepage::Application.routes.draw do
     scope 'metadata', as: 'metadata' do
       get ':collection_id/example', to: 'metadata#example', as: :example
       get ':collection_id/upload', to: 'metadata#upload', as: :upload
-      post 'create', to: 'metadata#create'
-      post ':id/refresh', to: 'metadata#refresh', as: :refresh
+      post ':collection_id/create', to: 'metadata#create', as: :create
+      post ':collection_id/refresh', to: 'metadata#refresh', as: :refresh
     end
 
     scope 'editor_button', as: 'editor_button' do
