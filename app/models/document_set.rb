@@ -94,52 +94,6 @@ class DocumentSet < ApplicationRecord
   update_index('document_sets', if: -> { ELASTIC_ENABLED && !destroyed? }) { self }
   after_destroy :handle_index_deletion
 
-  def self.es_search(query:, user: nil, is_public: true)
-    blocked_collections = []
-    collection_collabs = []
-    docset_collabs = []
-
-    if user.present?
-      blocked_collections = user.blocked_collections.pluck(:id)
-      collection_collabs  = user.collection_collaborations.pluck(:id)
-      collection_collabs += user.owned_collections.pluck(:id)
-      docset_collabs      = user.document_set_collaborations.pluck(:id).map { |x| "docset-#{x}" }
-    end
-
-    DocumentSetsIndex.query(
-      bool: {
-        must: {
-          simple_query_string: {
-            query: query,
-            fields: [
-              'title^2',
-              'title.no_underscores^1.3',
-              'intro_block',
-              'slug'
-            ]
-          }
-        },
-        filter: [
-          { term: { is_docset: true } },
-          {
-            bool: {
-              must_not: [
-                { terms: { collection_id: blocked_collections } }
-              ],
-              should: [
-                { term: { is_public: is_public } },
-                { term: { owner_user_id: user&.id || -1 } },
-                { terms: { collection_id: collection_collabs } },
-                { terms: { _id: docset_collabs } }
-              ],
-              minimum_should_match: 1
-            }
-          }
-        ]
-      }
-    )
-  end
-
   def show_to?(user)
     is_public? || visibility_read_only? || user&.like_owner?(self) || user&.collaborator?(self)
   end

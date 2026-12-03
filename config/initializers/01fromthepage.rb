@@ -4,9 +4,6 @@ SMTP_ENABLED = false
 USE_PNG_LOGO = false
 GUEST_DEED_COUNT = 3
 GUEST_TRANSCRIPTION_ENABLED = false
-MIXPANEL_ID = ''
-GA_ACCOUNT = ''
-CLARITY=''
 # single sign on options below
 ENABLE_GOOGLEOAUTH = false
 GOOGLE_CLIENT_ID = ENV['GOOGLE_CLIENT_ID']
@@ -22,25 +19,13 @@ IDP_CERT = ENV['IDP_CERT']
 RECAPTCHA_SITE_KEY = ENV['RECAPTCHA_SITE_KEY']
 RECAPTCHA_SECRET_KEY = ENV['RECAPTCHA_SECRET_KEY']
 
-BENTO_ENABLED = false
-BENTO_ACCESS_TOKEN = ENV['BENTO_ACCESS_TOKEN']
-
 # Nice Levels for Rake Import. See `nice_rake.rb`
 NICE_RAKE_ENABLED = true
 NICE_RAKE_LEVEL = 10 # Values values -20 to 19 (only root can set less than 0)
 
-ENABLE_OPENAI = true
-OPENAI_ACCESS_TOKEN=ENV['OPENAI_ACCESS_TOKEN']
-
 ENABLE_TRANSKRIBUS=true
 TRANSKRIBUS_ACCESS_TOKEN=ENV['TRANSKRIBUS_ACCESS_TOKEN']
 
-GCV_ENABLED = true
-GCV_CREDENTIAL_FILE='/home/benwbrum/dev/products/fromthepage/integration/gcv/fromthepage-e2932d0557ba.json'
-OCR_TRANSFORM_COMMAND='docker run --rm -i ubma/ocr-fileformat ocr-transform gcv hocr | docker run --rm -i ubma/ocr-fileformat ocr-transform hocr alto4.0'
-
-# Elasticsearch settings
-ELASTIC_ENABLED = ENV['ELASTIC_ENABLED'] && ENV['ELASTIC_ENABLED'].downcase == 'true'
-ELASTIC_CLOUD_ID = ENV['ELASTIC_CLOUD_ID']
-ELASTIC_API_KEY = ENV['ELASTIC_API_KEY']
-ELASTIC_SUFFIX = ENV['ELASTIC_SUFFIX']
+# Elasticsearch search is not part of the open-source release. The constant stays
+# (always false) because models still guard their index callbacks with it.
+ELASTIC_ENABLED = false

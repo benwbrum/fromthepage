@@ -229,54 +229,6 @@ class Work < ApplicationRecord
   update_index('works', if: -> { ELASTIC_ENABLED && collection.present? && !destroyed? }) { self }
   after_destroy :handle_index_deletion
 
-  def self.es_search(query:, user: nil, is_public: true)
-    blocked_collections = []
-    collection_collabs = []
-    docset_collabs = []
-
-    if user.present?
-      blocked_collections = user.blocked_collections.pluck(:id)
-      collection_collabs  = user.collection_collaborations.pluck(:id)
-      collection_collabs += user.owned_collections.pluck(:id)
-      docset_collabs      = user.document_set_collaborations.pluck(:id)
-    end
-
-    search_fields = [
-      'title^2',
-      'title.no_underscores^1.3',
-      'searchable_metadata.identifier_whitespace^1.5',
-      'searchable_metadata'
-    ]
-
-    WorksIndex.query(
-      bool: {
-        must: {
-          simple_query_string: {
-            query: query,
-            fields: search_fields
-          }
-        },
-        filter: [
-          {
-            bool: {
-              must_not: [
-                { terms: { collection_id: blocked_collections } }
-              ],
-              # At least one of the following must be true
-              should: [
-                { term: { is_public: is_public } },
-                { term: { owner_user_id: user&.id || -1 } },
-                { terms: { collection_id: collection_collabs } },
-                { terms: { docset_id: docset_collabs } }
-              ],
-              minimum_should_match: 1
-            }
-          }
-        ]
-      }
-    )
-  end
-
   def update_derivatives
     # searchable_metadata is currently the only derivative
     metadata_hash = self.merge_metadata(true)

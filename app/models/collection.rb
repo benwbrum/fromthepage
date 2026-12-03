@@ -161,56 +161,6 @@ class Collection < ApplicationRecord
     TEXT_AND_METADATA = 'text_and_metadata'
   end
 
-  def self.es_search(query:, user: nil, is_public: true, admin_user: nil)
-    blocked_collections = []
-    collection_collabs = []
-
-    if user.present?
-      blocked_collections = user.blocked_collections.pluck(:id)
-      collection_collabs  = user.collection_collaborations.pluck(:id)
-      collection_collabs += user.owned_collections.pluck(:id)
-    end
-
-    if admin_user&.admin?
-      filter = []
-    else
-      filter = [
-        { term: { is_docset: false } },
-        {
-          bool: {
-            must_not: [
-              { terms: { _id: blocked_collections } }
-            ],
-            should: [
-              { term: { is_public: is_public } },
-              { term: { owner_user_id: user&.id || -1 } },
-              { terms: { _id: collection_collabs } },
-              { terms: { collection_id: collection_collabs } }
-            ],
-            minimum_should_match: 1
-          }
-        }
-      ]
-    end
-
-    CollectionsIndex.query(
-      bool: {
-        must: {
-          simple_query_string: {
-            query: query,
-            fields: [
-              'title^2',
-              'title.no_underscores^1.3',
-              'intro_block',
-              'slug'
-            ]
-          }
-        },
-        filter: filter
-      }
-    )
-  end
-
   def created_at
     created_on
   end

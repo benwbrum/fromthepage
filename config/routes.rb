@@ -462,7 +462,6 @@ Fromthepage::Application.routes.draw do
 
   scope ':user_slug' do
     get 'update_profile', to: 'user#update_profile', as: :update_profile
-    get 'search', to: 'user#search', as: :owner_search
 
     resources :collection, path: '', only: [:show] do
       get 'page-notes', to: 'notes#discussions', as: 'page_discussions'
@@ -495,7 +494,6 @@ Fromthepage::Application.routes.draw do
       get 'edit_metadata_fields', as: :edit_metadata_fields, to: 'transcription_field#edit_metadata_fields'
       get 'facets'
       post 'search', to: 'collection#facet_search', as: 'facet_search'
-      get 'search', to: 'collection#search', as: 'search'
       get :deeds
 
       get 'edit', on: :member
@@ -558,7 +556,6 @@ Fromthepage::Application.routes.draw do
       get ':work_id/export/plaintext/emended', as: 'work_export_plaintext_emended', to: 'export#work_plaintext_emended'
       get ':work_id/export/plaintext/translation/verbatim', as: 'work_export_plaintext_translation_verbatim', to: 'export#work_plaintext_translation_verbatim'
       get ':work_id/export/plaintext/translation/emended', as: 'work_export_plaintext_translation_emended', to: 'export#work_plaintext_translation_emended'
-      get ':work_id/search', to: 'work#search', as: 'work_search'
       # page related routes
       get ':work_id/display/:page_id', as: 'display_page', to: 'display#display_page'
       get ':work_id/transcribe/:page_id', as: 'transcribe_page', to: 'transcribe#display_page'

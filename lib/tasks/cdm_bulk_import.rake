@@ -56,14 +56,6 @@ namespace :fromthepage do
       end
     end
 
-    # TODO: This patches CDM imports. It would be good to refactor it into interactor to make testing easier
-    Elasticsearch::Collection::SyncJob.perform_now(
-      user_id: nil,
-      collection_id: collection_or_set.id,
-      type: collection_or_set.is_a?(DocumentSet) ? :document_set : :collection,
-      skip_collection: false
-    )
-
     puts "CONTENTdm bulk import has completed with these errors: \n#{errors.flatten.join("\n")}"
   end
 end

@@ -179,29 +179,7 @@ class DashboardController < ApplicationController
   end
 
   def landing_page
-    if ELASTIC_ENABLED && params[:search].present?
-      @es_query = Elasticsearch::MultiQuery.new(
-        query: params[:search],
-        query_params: {
-          org: params[:org],
-          mode: params[:mode],
-          slug: params[:slug]
-        },
-        page: params[:page] || 1,
-        scope: params[:filter],
-        user: current_user
-      ).call
-
-      @breadcrumb_scope = { site: true }
-      @org_filter = @es_query.org_filter
-      @collection_filter = @es_query.collection_filter
-      @docset_filter = @es_query.docset_filter
-      @work_filter = @es_query.work_filter
-
-      @search_results = @es_query.results
-      @full_count = @es_query.total_count
-      @type_counts = @es_query.type_counts
-    elsif params[:search].present?
+    if params[:search].present?
       @search_results = search_results(params[:search])&.paginate(page: params[:page], per_page: PAGES_PER_SCREEN)
       @search_results_map = {}
       @search_results.each do |result|

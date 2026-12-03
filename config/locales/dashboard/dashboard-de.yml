@@ -88,10 +88,6 @@ de:
       institutions: Institutionen
       more: mehr
       new_projects: Neue Projekte
-      search: Suchen
-      search_for_collections: Suche nach Sammlungen
-      search_org: Organisation durchsuchen
-      search_org_label: Suchen Sie nach von dieser Organisation veröffentlichten Inhalten ...
     new_work:
       acceptable_formats: 'Zulässige Formate: PNG-, GIF- und JPG.'
       images_should_be_named: 'Bilder sollten so benannt werden, dass eine alphabetische Sortierung zu einer korrekten Seitenreihenfolge führt.<br> (Dies erfordert möglicherweise "Zero Padding" - also das voranstellen von Nullen für alle Seitenzahlen: <code>page_09.jpg, page_10.jpg</code> führt zu einer korrekten Sortierung, <code>page_9.jpg, page_10.jpg</code> jedoch nicht.)'

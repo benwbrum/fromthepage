@@ -30,26 +30,10 @@ jobs:
           --health-timeout=5s
           --health-retries=5
 
-      elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
-        env:
-          discovery.type: single-node
-          xpack.security.enabled: "false"
-        ports:
-          - 9200:9200
-        options: >-
-          --health-cmd="curl -s http://localhost:9200/_cluster/health || exit 1"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-
     env:
       RAILS_ENV: test
       MYSQL_ROOT_PASSWORD: password
       MYSQL_HOST: mysql
-      ELASTIC_HOST_URL: http://elasticsearch:9200
-      ELASTIC_SUFFIX: ci
-      GEMINI_API_KEY: redacted
 
     steps:
       - name: Checkout code
@@ -70,27 +54,11 @@ jobs:
       - name: Load fixtures
         run: bundle exec rake db:fixtures:load FIXTURES_PATH=spec/fixtures
 
-      - name: Elasticsearch Initialize
-        run: bundle exec rake fromthepage:es:setup:init
-        env:
-          ELASTIC_ENABLED: true
-
-      - name: Elasticsearch Build Indices
-        run: bundle exec rake fromthepage:es:data:build
-        env:
-          ELASTIC_ENABLED: true
-
-      - name: Elasticsearch Reindex
-        run: bundle exec rake fromthepage:es:data:reindex
-        env:
-          ELASTIC_ENABLED: true
-
       - name: Run tests
         run: xvfb-run -a bin/ci
         env:
           COVERAGE: true
           CI: true
-          ELASTIC_ENABLED: false
           CI_NODE_INDEX: ${{ matrix.ci_node_index }}
           CI_NODE_TOTAL: ${{ matrix.ci_node_total }}
 
