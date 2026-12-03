@@ -11,6 +11,7 @@ describe Work::AiTranscriptionsController do
   let!(:user) { create(:unique_user) }
   let!(:collection) { create(:collection, owner_user_id: owner.id, works: []) }
   let!(:work) { create(:work, owner_user_id: owner.id, pages: [], collection: collection) }
+  let(:document_set) { create(:document_set, collection_id: collection.id, owner_user_id: owner.id, works: [work]) }
 
   let!(:page) { create(:page, work: work) }
   let!(:ai_transcription) { create(:ai_transcription, page_id: page.id, status: :processing, source_text: nil, reasoning: nil) }
@@ -96,6 +97,31 @@ describe Work::AiTranscriptionsController do
         subject
 
         expect(response.body).to include('name="work[edit_metadata_after_split]"')
+      end
+
+      context 'through a document set' do
+        let(:action_path) { edit_collection_work_ai_transcriptions_path(owner, document_set, work) }
+
+        it 'renders segmentation controls with set-scoped actions and a collection settings link' do
+          login_as owner
+          subject
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include(
+            %(href="#{segment_collection_work_ai_transcriptions_path(owner, document_set, work)}"),
+            %(action="#{segmentation_setting_collection_work_ai_transcriptions_path(owner, document_set, work)}"),
+            %(href="#{edit_tasks_collection_path(owner, collection)}">Task Configuration</a>)
+          )
+        end
+
+        it 'renders without segmentation controls when the collection owner has not opted in' do
+          owner.update!(segmentation_enabled: false)
+          login_as owner
+          subject
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).not_to include('name="work[edit_metadata_after_split]"')
+        end
       end
 
       it 'does not show a token count when the work has no segmentation logs' do
@@ -264,6 +290,18 @@ describe Work::AiTranscriptionsController do
       expect { subject }.to change { work.reload.edit_metadata_after_split? }.from(false).to(true)
     end
 
+    context 'through a document set' do
+      let(:action_path) { segmentation_setting_collection_work_ai_transcriptions_path(owner, document_set, work) }
+
+      it 'persists the setting and renders the updated form' do
+        login_as owner
+
+        expect { subject }.to change { work.reload.edit_metadata_after_split? }.from(false).to(true)
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:segmentation_setting)
+      end
+    end
+
     context 'when unchecking the setting' do
       let(:subject) { patch action_path, params: { work: { edit_metadata_after_split: '0' } }, as: :turbo_stream }
 
@@ -307,6 +345,21 @@ describe Work::AiTranscriptionsController do
 
       expect(Segmentation::BulkSegmentJob).to receive(:perform_later).with(hash_including(work_id: work.id))
       subject
+    end
+
+    context 'through a document set' do
+      let(:action_path) { segment_collection_work_ai_transcriptions_path(owner, document_set, work) }
+
+      it 'enqueues the job with the work collection and redirects back to the set' do
+        login_as owner
+
+        expect(Segmentation::BulkSegmentJob).to receive(:perform_later).with(
+          work_id: work.id, collection_id: collection.id, user_id: owner.id
+        )
+        subject
+
+        expect(response).to redirect_to(edit_collection_work_ai_transcriptions_path(owner, document_set, work))
+      end
     end
 
     context 'when the owner account is not opted into segmentation' do
