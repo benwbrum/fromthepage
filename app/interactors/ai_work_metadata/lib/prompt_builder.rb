@@ -30,11 +30,29 @@ class AiWorkMetadata::Lib::PromptBuilder
       #{example_json}
 
       Document text:
-      #{@work.verbatim_transcription_plaintext}
+      #{document_text}
     PROMPT
   end
 
   private
+
+  # Uses each page's human transcription when present, otherwise its latest finished
+  # AI draft, so works that have only been AI-transcribed still send text to the model.
+  def document_text
+    @work.pages
+         .includes(:finished_ai_transcription, :alto_transcription)
+         .reject(&:status_blank?)
+         .map { |page| page_text(page) }
+         .compact_blank
+         .join("\n\n\n")
+  end
+
+  def page_text(page)
+    human_text = page.verbatim_transcription_plaintext
+    return human_text if human_text.strip.present?
+
+    page.ai_plaintext.to_s.strip
+  end
 
   def instructions
     return '' if @collection.description_instructions.blank?
