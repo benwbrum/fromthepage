@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_10_28_180728) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_04_211700) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -404,6 +404,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_10_28_180728) do
     t.integer "next_untranscribed_page_id"
     t.integer "visibility", default: 0, null: false
     t.datetime "featured_at", precision: nil
+    t.boolean "public_relationship_graph", default: false, null: false
     t.index ["collection_id"], name: "index_document_sets_on_collection_id"
     t.index ["owner_user_id"], name: "index_document_sets_on_owner_user_id"
     t.index ["slug"], name: "index_document_sets_on_slug", unique: true

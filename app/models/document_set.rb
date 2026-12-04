@@ -8,6 +8,7 @@
 #  featured_at                :datetime
 #  pct_completed              :integer
 #  picture                    :string(255)
+#  public_relationship_graph  :boolean          default(FALSE), not null
 #  slug                       :string(255)
 #  title                      :string(255)
 #  visibility                 :integer          default("private"), not null
