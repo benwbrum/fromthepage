@@ -32,6 +32,10 @@ RSpec.describe SystemMailer, type: :mailer do
         collection_without_owner.owners << staff
       end
 
+      # The test DB isn't reset between examples, and a public collection with no owner
+      # breaks later specs that build owner URLs (e.g. the works sitemap).
+      after { collection_without_owner.destroy! }
+
       it 'does not raise an error' do
         expect { SystemMailer.cdm_sync_finished(collection_without_owner) }.not_to raise_error
       end
