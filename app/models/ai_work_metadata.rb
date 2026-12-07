@@ -68,6 +68,13 @@ class AiWorkMetadata < ApplicationRecord
     error: 'error'
   }, prefix: :status
 
+  def self.validate_generation_model!(model)
+    raise ArgumentError, 'AI Draft Metadata generation only supports Gemini models' unless model.to_s.start_with?('gemini-')
+
+    model
+  end
+
+  # Retain provider attribution for historical drafts; generation only supports Gemini.
   def engine
     self.class.engine_for_model(model)
   end
@@ -154,6 +161,17 @@ class AiWorkMetadata < ApplicationRecord
     return 'queued' if status_new?
 
     'drafting'
+  end
+
+  # A finished draft where the model returned no values for any field (e.g. it was given a blank
+  # document). It isn't an error, but it should be re-runnable like one.
+  def blank_result?
+    return false unless status_finished?
+    draft_values.values.all?(&:blank?)
+  end
+
+  def regenerable?
+    status_new? || status_error? || blank_result?
   end
 
   def error_message

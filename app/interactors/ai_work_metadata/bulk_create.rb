@@ -37,7 +37,7 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
           status: @initial_status,
           ai_work_metadata_run_id: @run&.id
         )
-      elsif existing.status_new? || existing.status_error? || (@run && existing.status_finished? && existing.ai_work_metadata_run_id != @run.id)
+      elsif existing.regenerable? || (@run && existing.status_finished? && existing.ai_work_metadata_run_id != @run.id)
         existing.status = @initial_status
         existing.model = @sanitized_model
         existing.prompt = sanitized_prompt

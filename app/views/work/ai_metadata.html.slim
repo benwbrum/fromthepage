@@ -18,9 +18,9 @@
       .page_info
         -if @finished_ai_work_metadata_by_engine.size > 1
           =form_tag collection_work_ai_metadata_path(@collection.owner, @collection, @work), method: :get do
-            =select_tag :engine, options_for_select(@finished_ai_work_metadata_by_engine.map { |engine, draft| [draft.model, engine] }, @selected_ai_engine), onchange: 'this.form.submit()', 'aria-label': t('.select_model')
+            =select_tag :engine, options_for_select(@finished_ai_work_metadata_by_engine.map { |engine, draft| ["#{draft.model} (#{l(draft.updated_at, format: :short)})", engine] }, @selected_ai_engine), onchange: 'this.form.submit()', 'aria-label': t('.select_model')
         -else
-          =t('.generated_with', model: @ai_work_metadata.model)
+          =t('.generated_with', model: @ai_work_metadata.model, date: l(@ai_work_metadata.updated_at, format: :long))
 
   #work-ai-metadata.page-columns(data-layout-mode="ltr")
     .page-column.page-imagescan

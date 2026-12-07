@@ -439,7 +439,7 @@ class WorkController < ApplicationController
   end
 
   def require_segmentation_feature
-    return if @collection&.segmentation_feature_enabled?
+    return if @work.collection&.segmentation_feature_enabled?
 
     redirect_to dashboard_path, alert: t('work.split_page.unauthorized')
   end

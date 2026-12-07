@@ -34,7 +34,7 @@ class Work::AiTranscriptionsController < WorkController
   def segment
     Segmentation::BulkSegmentJob.perform_later(
       work_id: @work.id,
-      collection_id: @collection.id,
+      collection_id: @work.collection_id,
       user_id: current_user.id
     )
 

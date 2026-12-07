@@ -2,7 +2,7 @@
 pt:
   work:
     ai_metadata:
-      generated_with: Gerado com %{model}
+      generated_with: Gerado com %{model} em %{date}
       heading: Rascunho de Metadados de IA
       imported_metadata: Metadados importados
       reasoning: Raciocínio
@@ -45,7 +45,7 @@ pt:
       create:
         success: Trabalho de rascunho de metadados por IA iniciado.
       form:
-        description: Gere rascunhos de metadados desta obra usando IA com Gemini e Claude.
+        description: Gere rascunhos de metadados desta obra usando IA com Gemini.
         drafts_heading: Rascunhos
         generate: Gerar rascunho de metadados com IA
         heading: Rascunho de metadados com IA
