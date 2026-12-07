@@ -8,6 +8,27 @@ RSpec.describe RegistrationsController, type: :request do
   end
 
   describe 'POST /users' do
+    it 'keeps the last HTML page as the return location through cookie consent' do
+      get about_us_path
+
+      get new_cooky_path, params: { expand: true }, as: :turbo_stream
+
+      post cookies_path, params: {
+        privacy_preference: {
+          analytics: true,
+          marketing: true
+        }
+      }, as: :turbo_stream
+
+      post user_registration_path, params: { user: user_attributes }
+
+      expect(response).to redirect_to(about_us_path)
+
+      follow_redirect!
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'does not allow registration parameters to create an owner account' do
       attacker_selected_paid_date = 10.years.from_now
 
