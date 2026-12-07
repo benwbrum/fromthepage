@@ -1,6 +1,6 @@
 require 'spec_helper'
 
-# SEC-07: accounts lock after 10 failed sign-ins and unlock after an hour or via the emailed link.
+# SEC-07: accounts lock after 5 failed sign-ins and unlock after 30 minutes or via the emailed link.
 # Devise runs in paranoid mode, so sign-in, unlock and password reset never reveal whether an
 # account exists or is locked. Requests come from localhost, which Rack::Attack safelists in test.
 describe 'Account locking' do
@@ -39,8 +39,8 @@ describe 'Account locking' do
     ActionMailer::Base.deliveries.select { |mail| mail.subject == I18n.t('devise.mailer.unlock_instructions.subject') }
   end
 
-  it 'locks the account after 10 failed attempts and emails an unlock link' do
-    fail_sign_in(9)
+  it 'locks the account after 5 failed attempts and emails an unlock link' do
+    fail_sign_in(4)
     expect(user.reload.access_locked?).to be(false)
 
     fail_sign_in(1)
@@ -49,7 +49,7 @@ describe 'Account locking' do
   end
 
   it 'rejects the right password while locked, with the same message as an unknown account' do
-    fail_sign_in(10)
+    fail_sign_in(5)
 
     sign_in_with(user.login, 'password')
     locked_error = sign_in_error
@@ -61,17 +61,17 @@ describe 'Account locking' do
   end
 
   it 'resets the count after a successful sign-in' do
-    fail_sign_in(9)
+    fail_sign_in(4)
     sign_in_with(user.login, 'password')
 
     expect(signed_in?).to be(true)
     expect(user.reload.failed_attempts).to eq(0)
   end
 
-  it 'unlocks on its own after an hour' do
-    fail_sign_in(10)
+  it 'unlocks on its own after 30 minutes' do
+    fail_sign_in(5)
 
-    travel_to(61.minutes.from_now) do
+    travel_to(31.minutes.from_now) do
       sign_in_with(user.login, 'password')
       expect(signed_in?).to be(true)
       expect(user.reload.access_locked?).to be(false)
@@ -79,7 +79,7 @@ describe 'Account locking' do
   end
 
   it 'unlocks from the emailed link' do
-    fail_sign_in(10)
+    fail_sign_in(5)
     link = unlock_emails.last.body.encoded[/unlock_token=([^"&\s]+)/, 1]
 
     get user_unlock_path(unlock_token: link)
@@ -90,7 +90,7 @@ describe 'Account locking' do
   end
 
   it 'also blocks sign-in by email address, the other login_id form' do
-    fail_sign_in(10)
+    fail_sign_in(5)
 
     sign_in_with(user.email, 'password')
     expect(signed_in?).to be(false)
@@ -98,7 +98,7 @@ describe 'Account locking' do
 
   describe 'requesting unlock instructions' do
     it 'gives the same answer for a locked account and an unknown email, and only emails the locked one' do
-      fail_sign_in(10)
+      fail_sign_in(5)
       ActionMailer::Base.deliveries.clear
 
       post user_unlock_path, params: { user: { email: user.email } }
@@ -128,7 +128,7 @@ describe 'Account locking' do
   end
 
   it 'keeps a locked account from signing in any other way (OAuth, SAML, masquerade)' do
-    fail_sign_in(10)
+    fail_sign_in(5)
 
     expect(user.reload.active_for_authentication?).to be(false)
     expect(user.inactive_message).to eq(:locked)
