@@ -36,7 +36,7 @@ RSpec.describe 'Subject access', type: :request do
     expect(response.body).not_to include(article.title, article.source_text)
   end
 
-  shared_examples 'an authorized subject endpoint' do
+  shared_examples 'an authorized subject endpoint' do |public_graph: false|
     it 'allows anonymous access to a public subject' do
       get subject_path
 
@@ -60,13 +60,15 @@ RSpec.describe 'Subject access', type: :request do
       expect_subject_not_found
     end
 
-    it 'returns 404 for a user blocked from a public collection' do
-      collection.blocked_users << visitor
-      login_as visitor
+    unless public_graph
+      it 'returns 404 for a user blocked from a public collection' do
+        collection.blocked_users << visitor
+        login_as visitor
 
-      get subject_path
+        get subject_path
 
-      expect_subject_not_found
+        expect_subject_not_found
+      end
     end
 
     it 'allows the private collection owner' do
@@ -150,7 +152,7 @@ RSpec.describe 'Subject access', type: :request do
     context "for #{action}" do
       let(:endpoint) { action }
 
-      include_examples 'an authorized subject endpoint'
+      include_examples 'an authorized subject endpoint', public_graph: action == :relationship_graph
 
       if action == :relationship_graph
         it 'allows a subject through a public set whose parent collection is private' do
@@ -187,11 +189,58 @@ RSpec.describe 'Subject access', type: :request do
     end
   end
 
-  context 'when a private document set shares its relationship graph' do
+  context 'for relationship graph access through a collection' do
     let(:endpoint) { :relationship_graph }
-    let(:set) do
-      create(:document_set, :private, collection: collection, owner: owner, works: [work], public_relationship_graph: true)
+
+    it 'serves public graph data even when the visitor signs in with a blocked account' do
+      collection.blocked_users << visitor
+      login_as visitor
+
+      get subject_path
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['nodes']).to include(a_hash_including('id' => "S#{article.id}"))
     end
+
+    context 'when the private collection has API access enabled' do
+      before { collection.update!(visibility: :private, api_access: true) }
+
+      it 'serves graph data to a signed-out visitor' do
+        get subject_path
+
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)['nodes']).to include(a_hash_including('id' => "S#{article.id}"))
+      end
+
+      it 'serves graph data to a signed-in visitor without collection access' do
+        login_as visitor
+
+        get subject_path
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'keeps the subject page private' do
+        get collection_article_show_path(owner, collection, article)
+
+        expect_subject_not_found
+      end
+
+      it 'returns 404 after API access is disabled' do
+        get subject_path
+        expect(response).to have_http_status(:ok)
+
+        collection.update!(api_access: false)
+        get subject_path
+
+        expect_subject_not_found
+      end
+    end
+  end
+
+  context 'for relationship graph access through a document set' do
+    let(:endpoint) { :relationship_graph }
+    let(:set) { create(:document_set, :public, collection: collection, owner: owner, works: [work]) }
 
     before { collection.update!(visibility: :private, supports_document_sets: true) }
 
@@ -231,10 +280,48 @@ RSpec.describe 'Subject access', type: :request do
       expect(JSON.parse(response.body)['nodes']).to include(a_hash_including('id' => "D#{work.id}", 'identifier' => 'KYR-0001'))
     end
 
-    it 'keeps the subject page private' do
-      get collection_article_show_path(owner, set, article)
+    it 'uses the public set when explicitly selected under the parent collection URL' do
+      outside_work = create(:work, collection: collection, owner: owner)
+      outside_page = create(:page, work: outside_work)
+      article.pages << outside_page
+      login_as visitor
+
+      get subject_path, params: { document_set_id: set.slug }
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['nodes'].pluck('id')).to contain_exactly("S#{article.id}", "D#{page.id}")
+      expect(response.body).to include(collection_article_show_path(owner, set, article))
+    end
+
+    it 'rejects conflicting set contexts' do
+      other_set = create(:document_set, :public, collection: collection, owner: owner, works: [work])
+
+      get subject_path(context: set), params: { document_set_id: other_set.slug }
 
       expect_subject_not_found
+    end
+
+    it 'requires access to a private set even when its parent collection allows API access' do
+      collection.update!(api_access: true)
+      set.update!(visibility: :private)
+
+      get subject_path(context: set)
+      expect_subject_not_found
+
+      login_as visitor
+      get subject_path, params: { document_set_id: set.slug }
+
+      expect_subject_not_found
+    end
+
+    it 'allows an authorized collaborator to view a private set graph' do
+      set.update!(visibility: :private)
+      set.collaborators << visitor
+      login_as visitor
+
+      get subject_path(context: set)
+
+      expect(response).to have_http_status(:ok)
     end
 
     it 'returns 404 when requested under an incorrect owner' do
@@ -253,11 +340,11 @@ RSpec.describe 'Subject access', type: :request do
       expect_subject_not_found
     end
 
-    it 'stops serving the public graph when sharing is disabled' do
+    it 'stops serving the public graph when the set becomes private' do
       get subject_path(context: set)
       expect(response).to have_http_status(:ok)
 
-      set.update!(public_relationship_graph: false)
+      set.update!(visibility: :private)
       get subject_path(context: set)
 
       expect_subject_not_found

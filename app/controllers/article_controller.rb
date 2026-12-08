@@ -149,19 +149,20 @@ class ArticleController < ApplicationController
   end
 
   def relationship_graph
-    if @collection.is_a?(DocumentSet)
-      return head :not_found unless @article.collection_id == @collection.collection_id
+    context = @document_set || @collection
+    if context.is_a?(DocumentSet)
+      return head :not_found unless @article.collection_id == context.collection_id
 
-      works = @collection.works.where(collection_id: @collection.collection_id).reorder(nil)
+      works = context.works.where(collection_id: context.collection_id).reorder(nil)
       return head :not_found unless @article.works.where(id: works.select(:id)).exists?
 
       # Set membership can change and the article attachment is shared by all contexts.
       no_store
-      graph = relationship_graph_data(works: works).to_json
+      graph = relationship_graph_data(context, works: works).to_json
     else
       unless @article.d3js_attachment.attached?
         @article.d3js_attachment.attach(
-          io: StringIO.new(relationship_graph_data.to_json),
+          io: StringIO.new(relationship_graph_data(context).to_json),
           filename: "#{@article.id}.d3.js",
           content_type: 'application/javascript'
         )
@@ -316,20 +317,28 @@ class ArticleController < ApplicationController
   private
 
   def collection_visible?
-    return true if action_name == 'relationship_graph' && @collection.is_a?(DocumentSet) && @collection.public_relationship_graph?
+    return super unless action_name == 'relationship_graph'
+
+    if @document_set
+      return false unless @collection == @document_set || @collection == @document_set.collection
+
+      return @document_set.show_to?(current_user)
+    end
+
+    return true if @collection.is_a?(Collection) && (@collection.is_public || @collection.api_access?)
 
     super
   end
 
-  def relationship_graph_data(works: nil)
+  def relationship_graph_data(context, works: nil)
     article_links = []
     article_nodes = []
     source_links = @article.source_article_links.includes(:target_article)
     target_links = @article.target_article_links.includes(:source_article)
 
     if works
-      set_article_ids = @collection.articles.where(articles: { collection_id: @collection.collection_id })
-                                   .where(works: { id: works.select(:id) }).reorder(nil).select('articles.id')
+      set_article_ids = context.articles.where(articles: { collection_id: context.collection_id })
+                               .where(works: { id: works.select(:id) }).reorder(nil).select('articles.id')
       source_links = source_links.where(target_article_id: set_article_ids)
       target_links = target_links.where(source_article_id: set_article_ids)
     end
@@ -345,7 +354,7 @@ class ArticleController < ApplicationController
     document_nodes = []
     center_article_to_document_links = []
     second_document_to_article_links = []
-    pages_are_meaningful = works ? works.where(pages_are_meaningful: true).exists? : @collection.pages_are_meaningful?
+    pages_are_meaningful = works ? works.where(pages_are_meaningful: true).exists? : context.pages_are_meaningful?
     if pages_are_meaningful
       document_association = @article.pages
       document_association = document_association.where(work_id: works.select(:id)) if works
@@ -358,7 +367,7 @@ class ArticleController < ApplicationController
       document_nodes << document
       center_article_to_document_links << document.id
       related_articles = document.articles
-      related_articles = related_articles.where(articles: { collection_id: @collection.collection_id }) if works
+      related_articles = related_articles.where(articles: { collection_id: context.collection_id }) if works
       related_articles.each do |article|
         article_nodes << article
         second_document_to_article_links << [document.id, article.id]
@@ -371,14 +380,14 @@ class ArticleController < ApplicationController
       'id' => "S#{@article.id}",
       'title' => @article.title,
       'group' => @article.title,
-      'link' => collection_article_show_url(@collection.owner, @collection, @article) }
+      'link' => collection_article_show_url(context.owner, context, @article) }
     article_nodes.uniq.each do |article|
       if article != @article
         nodes << {
           'id' => "S#{article.id}",
           'title' => article.title,
           'group' => article.categories.first&.title,
-          'link' => collection_article_show_url(@collection.owner, @collection, article)
+          'link' => collection_article_show_url(context.owner, context, article)
         }
       end
     end
@@ -388,7 +397,7 @@ class ArticleController < ApplicationController
           'id' => "D#{page.id}",
           'title' => page.title + ' in ' + page.work.title,
           'group' => 'Documents',
-          'link' => collection_display_page_path(@collection.owner, @collection, page.work, page),
+          'link' => collection_display_page_path(context.owner, context, page.work, page),
           'identifier' => page.work.identifier
         }
       end
@@ -398,7 +407,7 @@ class ArticleController < ApplicationController
           'id' => "D#{work.id}",
           'title' => work.title,
           'group' => 'Documents',
-          'link' => collection_read_work_url(@collection.owner, @collection, work),
+          'link' => collection_read_work_url(context.owner, context, work),
           'identifier' => work.identifier
         }
       end
