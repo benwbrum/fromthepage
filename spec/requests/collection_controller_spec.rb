@@ -577,6 +577,7 @@ describe CollectionController do
 
         expect(response).to have_http_status(:ok)
         expect(response).to render_template(:update_privacy)
+        expect(response.body).to include('<div id="collection-tabs">')
       end
     end
 
