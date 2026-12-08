@@ -247,7 +247,7 @@ class ApplicationController < ActionController::Base
     return head(:not_found) if @article && !@collection
     return unless @collection
 
-    return head(:not_found) unless @collection.show_to?(current_user)
+    return head(:not_found) unless collection_visible?
     if params[:user_slug]
       requested_owner = User.friendly.find(params[:user_slug], allow_nil: true)
       return head(:not_found) unless requested_owner && requested_owner == @collection.owner
@@ -307,7 +307,7 @@ class ApplicationController < ActionController::Base
       end
     end
 
-    unless @collection.show_to?(current_user)
+    unless collection_visible?
       # second chance?
       unless set_fallback_collection
         flash[:error] = t('unauthorized_collection', project: @collection.title)
@@ -315,6 +315,11 @@ class ApplicationController < ActionController::Base
       end
     end
   end
+
+  def collection_visible?
+    @collection.show_to?(current_user)
+  end
+  private :collection_visible?
 
   def set_fallback_collection
     if @work && @work.collection.supports_document_sets

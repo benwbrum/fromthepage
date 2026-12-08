@@ -31,6 +31,40 @@ describe WorkController do
         expect(new_work.split_from_work).to eq(work)
       end
 
+      it 'moves each page’s subject links to the split work' do
+        moved_subject = create(:article, collection: collection, pages: [first_page])
+        retained_subject = create(:article, collection: collection, pages: [second_page])
+        moved_link = first_page.page_article_links.find_by!(article: moved_subject)
+        retained_link = second_page.page_article_links.find_by!(article: retained_subject)
+
+        perform_split
+
+        new_work = collection.works.find_by!(title: 'Letter one')
+        expect(first_page.reload.work).to eq(new_work)
+        expect(moved_link.reload.work).to eq(new_work)
+        expect(retained_link.reload.work).to eq(work)
+        expect(new_work.articles).to contain_exactly(moved_subject)
+        expect(work.articles).to contain_exactly(retained_subject)
+      end
+
+      it 'removes moved subjects from the public graph for the original work’s set' do
+        work.update!(pages_are_meaningful: false)
+        set = create(:document_set, :public, collection: collection, owner_user_id: owner.id, works: [work])
+        moved_subject = create(:article, collection: collection, pages: [first_page])
+        retained_subject = create(:article, collection: collection, pages: [second_page])
+        create(:article_article_link, source_article: retained_subject, target_article: moved_subject)
+
+        perform_split
+        reset!
+
+        get collection_article_relationship_graph_path(owner, set, moved_subject)
+        expect(response).to have_http_status(:not_found)
+
+        get collection_article_relationship_graph_path(owner, set, retained_subject)
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)['nodes'].pluck('id')).to contain_exactly("S#{retained_subject.id}", "D#{work.id}")
+      end
+
       it 'refuses the split when segmentation is not enabled for the work' do
         collection.update!(allow_transcriber_segmentation: false)
 
