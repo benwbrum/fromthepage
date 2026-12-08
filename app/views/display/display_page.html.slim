@@ -12,6 +12,7 @@
   =render({ :partial => '/shared/collection_tabs', :locals => { :selected => 14, :collection_id => @collection.id }})
   =render('thredded/shared/breadcrumbs')
 -else
+  -content_for :layout_tier, 'wide'
   =render({ :partial => '/shared/page_tabs', :locals => { :selected => 1, :page_id => @page.id }})
 
 .page-headlines
