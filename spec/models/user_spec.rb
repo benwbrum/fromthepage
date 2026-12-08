@@ -40,6 +40,28 @@ describe User do
       expect(user.reload.website).to eq('')
     end
   end
+  describe 'password length' do
+    def user_with_password(password)
+      build(:unique_user, password: password, password_confirmation: password)
+    end
+
+    it 'rejects passwords shorter than 8 characters' do
+      user = user_with_password('a' * 7)
+
+      expect(user).not_to be_valid
+      expect(user.errors[:password]).to be_present
+    end
+
+    it 'accepts passwords from 8 to 128 characters' do
+      expect(user_with_password('a' * 8)).to be_valid
+      expect(user_with_password('a' * 128)).to be_valid
+    end
+
+    it 'rejects passwords longer than 128 characters' do
+      expect(user_with_password('a' * 129)).not_to be_valid
+    end
+  end
+
   describe '#can_transcribe?' do
     let(:owner) { create(:unique_user, :owner) }
     let(:collection) { create(:collection, :private, :docset_enabled, owner_user_id: owner.id) }

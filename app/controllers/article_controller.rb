@@ -149,116 +149,29 @@ class ArticleController < ApplicationController
   end
 
   def relationship_graph
-    if !@article.d3js_attachment.attached?
-      article_links=[]
-      article_nodes=[]
-      # get all the source article links
-      @article.source_article_links.each do |link|
-        article_nodes << link.target_article
-        article_links << link.target_article_id
-      end
-      # get all the source article links
-      @article.target_article_links.each do |link|
-        article_nodes << link.source_article
-        article_links << link.source_article_id
-      end
-      document_nodes = []
-      center_article_to_document_links=[]
-      second_document_to_article_links=[]
-      # get all the pages and works linking to this article
-      if @collection.pages_are_meaningful?
-        document_association = @article.pages
-      else
-        document_association = @article.works
+    context = @document_set || @collection
+    if context.is_a?(DocumentSet)
+      return head :not_found unless @article.collection_id == context.collection_id
+
+      works = context.works.where(collection_id: context.collection_id).reorder(nil)
+      return head :not_found unless @article.works.where(id: works.select(:id)).exists?
+
+      # Set membership can change and the article attachment is shared by all contexts.
+      no_store
+      graph = relationship_graph_data(context, works: works).to_json
+    else
+      unless @article.d3js_attachment.attached?
+        @article.d3js_attachment.attach(
+          io: StringIO.new(relationship_graph_data(context).to_json),
+          filename: "#{@article.id}.d3.js",
+          content_type: 'application/javascript'
+        )
       end
 
-      document_association.each do |document|
-        document_nodes << document
-        center_article_to_document_links << document.id
-        document.articles.each do |article|
-          article_nodes << article
-          second_document_to_article_links << [document.id, article.id]
-        end
-      end
-
-      # now construct the JSON response
-      nodes=[]
-      nodes << {
-        'id' => "S#{@article.id}",
-        'title' => @article.title,
-        'group' => @article.title,
-        'link' => collection_article_show_url(@collection.owner, @collection, @article) }
-      article_nodes.uniq.each do |article|
-        if article != @article
-          nodes << {
-            'id' => "S#{article.id}",
-            'title' => article.title,
-            'group' => article.categories.first&.title,
-            'link' => collection_article_show_url(@collection.owner, @collection, article)
-          }
-        end
-      end
-      if @collection.pages_are_meaningful?
-        document_nodes.uniq.each do |page|
-          nodes << {
-            'id' => "D#{page.id}",
-            'title' => page.title + ' in ' + page.work.title,
-            'group' => 'Documents',
-            'link' => collection_display_page_path(@collection.owner, @collection, page.work, page),
-            'identifier' => page.work.identifier
-          }
-        end
-      else
-        document_nodes.uniq.each do |work|
-          nodes << {
-            'id' => "D#{work.id}",
-            'title' => work.title,
-            'group' => 'Documents',
-            'link' => collection_read_work_url(@collection.owner, @collection, work),
-            'identifier' => work.identifier
-          }
-        end
-      end
-
-      links = []
-      article_links.tally.each do |article_id, link_count|
-        links << {
-          'source'=>"S#{@article.id}",
-          'target'=>"S#{article_id}",
-          'value'=>link_count,
-          'group'=>'direct'
-        }
-      end
-      center_article_to_document_links.tally.each do |work_id, link_count|
-        links << {
-          'source'=>"S#{@article.id}",
-          'target'=>"D#{work_id}",
-          'value'=>link_count,
-          'group'=>'mentioned in'
-        }
-      end
-      second_document_to_article_links.tally.each do |link_pair, link_count|
-        work_id, second_article_id = link_pair
-        links << {
-          'source'=>"D#{work_id}",
-          'target'=>"S#{second_article_id}",
-          'value'=>link_count,
-          'group'=>'mentions'
-        }
-      end
-
-      doc = { 'nodes' => nodes, 'links' => links }
-
-      @article.d3js_attachment.attach(
-        io: StringIO.new(doc.to_json),
-        filename: "#{@article.id}.d3.js",
-        content_type: 'application/javascript'
-      )
+      graph = @article.d3js_attachment.download
     end
 
-    send_data @article.d3js_attachment.download,
-              type: 'application/javascript; charset=utf-8',
-              disposition: 'inline'
+    send_data graph, type: 'application/javascript; charset=utf-8', disposition: 'inline'
   end
 
   def show
@@ -402,6 +315,133 @@ class ArticleController < ApplicationController
   end
 
   private
+
+  def collection_visible?
+    return super unless action_name == 'relationship_graph'
+
+    if @document_set
+      return false unless @collection == @document_set || @collection == @document_set.collection
+
+      return @document_set.show_to?(current_user)
+    end
+
+    return true if @collection.is_a?(Collection) && (@collection.is_public || @collection.api_access?)
+
+    super
+  end
+
+  def relationship_graph_data(context, works: nil)
+    article_links = []
+    article_nodes = []
+    source_links = @article.source_article_links.includes(:target_article)
+    target_links = @article.target_article_links.includes(:source_article)
+
+    if works
+      set_article_ids = context.articles.where(articles: { collection_id: context.collection_id })
+                               .where(works: { id: works.select(:id) }).reorder(nil).select('articles.id')
+      source_links = source_links.where(target_article_id: set_article_ids)
+      target_links = target_links.where(source_article_id: set_article_ids)
+    end
+
+    source_links.each do |link|
+      article_nodes << link.target_article
+      article_links << link.target_article_id
+    end
+    target_links.each do |link|
+      article_nodes << link.source_article
+      article_links << link.source_article_id
+    end
+    document_nodes = []
+    center_article_to_document_links = []
+    second_document_to_article_links = []
+    pages_are_meaningful = works ? works.where(pages_are_meaningful: true).exists? : context.pages_are_meaningful?
+    if pages_are_meaningful
+      document_association = @article.pages
+      document_association = document_association.where(work_id: works.select(:id)) if works
+    else
+      document_association = @article.works
+      document_association = document_association.where(id: works.select(:id)) if works
+    end
+
+    document_association.each do |document|
+      document_nodes << document
+      center_article_to_document_links << document.id
+      related_articles = document.articles
+      related_articles = related_articles.where(articles: { collection_id: context.collection_id }) if works
+      related_articles.each do |article|
+        article_nodes << article
+        second_document_to_article_links << [document.id, article.id]
+      end
+    end
+
+    # now construct the JSON response
+    nodes=[]
+    nodes << {
+      'id' => "S#{@article.id}",
+      'title' => @article.title,
+      'group' => @article.title,
+      'link' => collection_article_show_url(context.owner, context, @article) }
+    article_nodes.uniq.each do |article|
+      if article != @article
+        nodes << {
+          'id' => "S#{article.id}",
+          'title' => article.title,
+          'group' => article.categories.first&.title,
+          'link' => collection_article_show_url(context.owner, context, article)
+        }
+      end
+    end
+    if pages_are_meaningful
+      document_nodes.uniq.each do |page|
+        nodes << {
+          'id' => "D#{page.id}",
+          'title' => page.title + ' in ' + page.work.title,
+          'group' => 'Documents',
+          'link' => collection_display_page_path(context.owner, context, page.work, page),
+          'identifier' => page.work.identifier
+        }
+      end
+    else
+      document_nodes.uniq.each do |work|
+        nodes << {
+          'id' => "D#{work.id}",
+          'title' => work.title,
+          'group' => 'Documents',
+          'link' => collection_read_work_url(context.owner, context, work),
+          'identifier' => work.identifier
+        }
+      end
+    end
+
+    links = []
+    article_links.tally.each do |article_id, link_count|
+      links << {
+        'source'=>"S#{@article.id}",
+        'target'=>"S#{article_id}",
+        'value'=>link_count,
+        'group'=>'direct'
+      }
+    end
+    center_article_to_document_links.tally.each do |work_id, link_count|
+      links << {
+        'source'=>"S#{@article.id}",
+        'target'=>"D#{work_id}",
+        'value'=>link_count,
+        'group'=>'mentioned in'
+      }
+    end
+    second_document_to_article_links.tally.each do |link_pair, link_count|
+      work_id, second_article_id = link_pair
+      links << {
+        'source'=>"D#{work_id}",
+        'target'=>"S#{second_article_id}",
+        'value'=>link_count,
+        'group'=>'mentions'
+      }
+    end
+
+    { 'nodes' => nodes, 'links' => links }
+  end
 
   def exact_title_duplicate(article)
     return unless article.errors.details[:title].any? { |error| error[:error] == :taken }
