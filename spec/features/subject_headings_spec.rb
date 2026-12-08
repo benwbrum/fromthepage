@@ -166,6 +166,8 @@ describe 'Project owner subject heading configuration', js: true do
     find('.field-wrapper .select2-search__field').set('abol')
     find('.select2-results__option', text: 'Abolitionists', exact_text: true).click
     click_button 'save_button_top'
+    expect(page).to have_current_path(save_description_collection_work_path(owner, collection, work))
+    expect(page).to have_css('.flash-notice', text: 'Your description has been saved')
     expect(page).to have_css('.select2-selection__choice', count: 2)
     values = JSON.parse(work.reload.metadata_description).find { |entry| entry['transcription_field_id'] == field.id }['value']
     expect(values).to contain_exactly('Agriculture', 'Abolitionists')
@@ -175,6 +177,8 @@ describe 'Project owner subject heading configuration', js: true do
     expect(find('.field-wrapper select', visible: :all).value).to contain_exactly('Agriculture', 'Abolitionists')
     expect(page).to have_css('.select2-selection__choice', count: 2)
     click_button 'save_button_top'
+    expect(page).to have_current_path(save_description_collection_work_path(owner, collection, work))
+    expect(page).to have_css('.flash-notice', text: 'Your description has been saved')
     expect(JSON.parse(work.reload.metadata_description).first['value']).to contain_exactly('Agriculture', 'Abolitionists')
   end
 
@@ -193,6 +197,8 @@ describe 'Project owner subject heading configuration', js: true do
     expect(page).to have_css('.select2-selection__choice', count: 2)
     expect(find('.field-wrapper select', visible: :all).value).to contain_exactly('Agriculture', 'Local history')
     click_button 'save_button_top'
+    expect(page).to have_current_path(save_description_collection_work_path(owner, collection, work))
+    expect(page).to have_css('.flash-notice', text: 'Your description has been saved')
     values = JSON.parse(work.reload.metadata_description).find { |entry| entry['transcription_field_id'] == field.id }['value']
     expect(values).to contain_exactly('Agriculture', 'Local history')
   end
