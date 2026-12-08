@@ -1415,10 +1415,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_12_210000) do
     t.text "footer_block", size: :medium
     t.boolean "document_sets_on_owner_page", default: false
     t.boolean "segmentation_enabled", default: false
+    t.integer "failed_attempts", default: 0, null: false
+    t.string "unlock_token"
+    t.datetime "locked_at"
     t.index ["deleted"], name: "index_users_on_deleted"
     t.index ["login"], name: "index_users_on_login"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["slug"], name: "index_users_on_slug", unique: true
+    t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end
 
   create_table "visits", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
