@@ -1,6 +1,7 @@
 class TranscribeController  < ApplicationController
   include AbstractXmlController
   include DisplayHelper
+  include EdgeCacheable
 
   require 'rexml/document'
   include Magick
@@ -318,6 +319,7 @@ class TranscribeController  < ApplicationController
 
   def help
     @controller_path = 'help'
+    edge_cache_public
   end
 
   def save_translation
