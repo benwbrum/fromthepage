@@ -84,3 +84,68 @@ Use signed-in user telemetry where possible. `request_kind = 'human'` in
 `doc/new_relic_instrumentation.md` is a heuristic label, not proof of a person.
 Image-delivery and CLS code changes remain follow-up work; this PR does not
 change the tiling threshold or shared-cache policy.
+
+## HTML edge caching
+
+Rails decides which HTML pages a CDN may cache; the Cloudflare rule follows
+the origin `Cache-Control` header. The policy lives in
+`app/controllers/concerns/edge_cacheable.rb`.
+
+### Which responses are cacheable
+
+An action opts in by calling `edge_cache_public` (currently the page Overview
+`DisplayController#display_page`, work contents `DisplayController#list_pages`
+and transcription help `TranscribeController#help`). After rendering, the
+response is marked cacheable only when all of these hold:
+
+- `GET`/`HEAD` with a `200 text/html` response;
+- the request carries no cookies and nobody is signed in, so no session,
+  guest user, flash, consent choice or layout preference shaped the render;
+- the collection or document set is visible to anonymous users
+  (`show_to?(nil)`);
+- the default locale was used (the cache key doesn't include
+  `Accept-Language`);
+- the page has no form carrying a per-session CSRF token (such forms would
+  fail for everyone served the shared copy).
+
+The cookie-consent banner is the one form on these pages for anonymous
+visitors. It renders without a token for them, and `CookiesController`
+accepts an anonymous submission when its `Origin` header is our own site;
+signed-in and guest users still need a valid token.
+
+A cacheable response gets:
+
+- `Cache-Control: max-age=0, public, s-maxage=<edge_cache.ttl>`: browsers
+  always revalidate, only the edge keeps a copy;
+- `Cache-Tag: c-<collection>,w-<work>,p-<page>` (plus `d-<document set>` on
+  document-set URLs), for targeted purges;
+- no `Set-Cookie`, so a shared copy never carries a session.
+
+Every other response keeps the Rails default
+`Cache-Control: max-age=0, private, must-revalidate`.
+
+`edge_cache.ttl` in `config/settings.yml` (600 seconds) sets how long a
+changed page may stay stale at the edge. Keep it short until purge-by-tag on
+content changes is in place.
+
+### Cloudflare rule settings
+
+Caching → Cache Rules → the HTML rule for work/page paths:
+
+- **Expression:** keep excluding requests that carry the
+  `_fromthepage_session` or `remember_user_token` cookies, so signed-in users
+  never read from the edge cache.
+- **Edge TTL:** "Use cache-control header if present, bypass cache if not".
+- **Browser TTL:** "Respect origin".
+
+Switch the Edge TTL only after the app sends these headers; before then
+nothing would be cached.
+
+Check a public page:
+
+```sh
+curl -sI <public display URL> | grep -iE 'cache-control|cache-tag|set-cookie|cf-cache-status'
+# expect: public, s-maxage=600, a Cache-Tag, no Set-Cookie; MISS then HIT
+curl -sI -H 'Cookie: _fromthepage_session=x' <public display URL> | grep -i cf-cache-status
+# expect: never HIT
+```
