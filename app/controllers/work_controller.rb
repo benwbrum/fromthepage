@@ -364,55 +364,59 @@ class WorkController < ApplicationController
       return
     end
 
-    page = @work.pages.find(params[:page_id])
-    new_work_title = params[:new_work_title].presence || default_split_title
+    @work.with_lock do
+      page = @work.pages.find(params[:page_id])
+      new_work_title = params[:new_work_title].presence || default_split_title
 
-    pages_to_move = @work.pages.where('position < ?', page.position).order(:position).to_a
+      pages_to_move = @work.pages.where('position < ?', page.position).order(:position).to_a
 
-    if pages_to_move.empty?
-      redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
-        alert: t('work.split_page.no_previous_pages')
-      return
+      if pages_to_move.empty?
+        redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
+          alert: t('work.split_page.no_previous_pages')
+        next
+      end
+
+      new_work = Work.new(
+        title: new_work_title,
+        collection_id: @work.collection_id,
+        owner_user_id: @work.owner_user_id,
+        split_from_work_id: @work.id,
+        supports_translation: @work.supports_translation,
+        restrict_scribes: @work.restrict_scribes,
+        scribes_can_edit_titles: @work.scribes_can_edit_titles,
+        pages_are_meaningful: @work.pages_are_meaningful
+      )
+
+      unless new_work.save
+        redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
+          alert: t('work.split_page.create_failed', errors: new_work.errors.full_messages.join(', '))
+        next
+      end
+
+      pages_to_move.each_with_index do |p, idx|
+        p.update_columns(work_id: new_work.id, position: idx + 1)
+      end
+      PageArticleLink.where(page_id: pages_to_move.map(&:id)).update_all(work_id: new_work.id)
+
+      @work.pages.reload.order(:position).each_with_index do |p, idx|
+        p.update_column(:position, idx + 1)
+      end
+
+      page.update_column(:is_first_page_candidate, false)
+
+      new_work.update_statistic
+      @work.update_statistic
+
+      @split_page     = page
+      @new_work       = new_work
+      @new_work_title = new_work_title
+      @split_count    = pages_to_move.count
+      @edit_metadata_after_split = @work.edit_metadata_after_split? &&
+        @collection.metadata_entry? &&
+        @collection.metadata_fields.exists?
     end
 
-    new_work = Work.new(
-      title: new_work_title,
-      collection_id: @work.collection_id,
-      owner_user_id: @work.owner_user_id,
-      split_from_work_id: @work.id,
-      supports_translation: @work.supports_translation,
-      restrict_scribes: @work.restrict_scribes,
-      scribes_can_edit_titles: @work.scribes_can_edit_titles,
-      pages_are_meaningful: @work.pages_are_meaningful
-    )
-
-    unless new_work.save
-      redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
-        alert: t('work.split_page.create_failed', errors: new_work.errors.full_messages.join(', '))
-      return
-    end
-
-    pages_to_move.each_with_index do |p, idx|
-      p.update_columns(work_id: new_work.id, position: idx + 1)
-    end
-
-    @work.pages.reload.order(:position).each_with_index do |p, idx|
-      p.update_column(:position, idx + 1)
-    end
-
-    page.update_column(:is_first_page_candidate, false)
-
-    new_work.update_statistic
-    @work.update_statistic
-
-    @split_page     = page
-    @new_work       = new_work
-    @new_work_title = new_work_title
-    @split_count    = pages_to_move.count
-    @edit_metadata_after_split = @work.edit_metadata_after_split? &&
-      @collection.metadata_entry? &&
-      @collection.metadata_fields.exists?
-    render :split_page
+    render :split_page unless performed?
   end
 
   def dismiss_segmentation
