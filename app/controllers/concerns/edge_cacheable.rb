@@ -8,12 +8,19 @@
 # rendered, the response is marked `public, s-maxage=<ttl>` only when the
 # render is the same for every anonymous visitor:
 #   - GET/HEAD request, 200 text/html response
+#   - not an XHR request (those render without the layout)
+#   - not an iOS browser (the image viewer gets a different source there, see
+#     TranscribeHelper#single_osd_source)
 #   - the request carries no cookies (no session, guest user, flash, consent
 #     or layout preference can have changed the render) and nobody is signed in
 #   - the collection or document set is visible to anonymous users
 #   - the default locale was used (the CDN cache key doesn't include
 #     Accept-Language)
 #   - the page has no form with a per-session CSRF token
+# These checks only decide what gets stored: a cache hit never reaches Rails, so
+# the CDN rule must itself bypass requests with cookies, other languages and iOS
+# browsers (see doc/client_side_performance.md).
+#
 # A cacheable response also gets a `Cache-Tag` header for targeted purges and
 # sends no cookies, so a shared copy never carries anyone's session.
 module EdgeCacheable
@@ -24,6 +31,8 @@ module EdgeCacheable
 
   private
 
+  # `collection` may be a Collection, a DocumentSet or nil. Both classes answer
+  # `show_to?`; without one the response stays private.
   def edge_cache_public(collection: @collection, work: @work, page: @page)
     @edge_cache_request = {
       collection: collection,
@@ -53,6 +62,7 @@ module EdgeCacheable
 
   def edge_cacheable_response?
     return false unless request.get? || request.head?
+    return false if request.xhr? || browser.platform.ios?
     return false unless response.status == 200 && response.media_type == 'text/html'
     return false unless request.cookies.empty?
     return false if user_signed_in? || current_user.present?
@@ -63,6 +73,8 @@ module EdgeCacheable
     !response.body.include?(CSRF_FIELD)
   end
 
+  # Collection and DocumentSet ids overlap, so each has its own prefix. Document
+  # set pages also carry the parent's tag, so purging a collection covers them.
   def edge_cache_tags(collection, work, page)
     tags = []
     if collection.is_a?(DocumentSet)

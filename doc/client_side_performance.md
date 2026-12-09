@@ -99,6 +99,9 @@ and transcription help `TranscribeController#help`). After rendering, the
 response is marked cacheable only when all of these hold:
 
 - `GET`/`HEAD` with a `200 text/html` response;
+- not an XHR request, which renders without the layout;
+- not an iOS browser, which gets a different image source in the viewer
+  (`TranscribeHelper#single_osd_source`);
 - the request carries no cookies and nobody is signed in, so no session,
   guest user, flash, consent choice or layout preference shaped the render;
 - the collection or document set is visible to anonymous users
@@ -132,9 +135,24 @@ content changes is in place.
 
 Caching → Cache Rules → the HTML rule for work/page paths:
 
-- **Expression:** keep excluding requests that carry the
-  `_fromthepage_session` or `remember_user_token` cookies, so signed-in users
-  never read from the edge cache.
+- **Expression:** the checks above only decide what gets *stored*. A cache hit
+  never reaches Rails, so the rule must also skip requests that need a
+  different render:
+
+  ```text
+  (http.request.uri.path wildcard r"/*/*/*"
+   and http.cookie eq ""
+   and not http.user_agent contains "iPhone"
+   and not http.user_agent contains "iPad"
+   and not http.user_agent contains "iPod"
+   and (not any(http.request.headers["accept-language"][*] wildcard "*")
+        or any(http.request.headers["accept-language"][*] wildcard "en*"))
+   and not any(http.request.headers["accept-language"][*] wildcard "*en-GB*"))
+  ```
+
+  - Any cookie skips the cache: sessions, but also layout and consent choices.
+  - Only visitors with no `Accept-Language` or with English first read from the
+    cache. `en-GB` is a separate locale in the app, so it skips the cache too.
 - **Edge TTL:** "Use cache-control header if present, bypass cache if not".
 - **Browser TTL:** "Respect origin".
 
@@ -146,6 +164,11 @@ Check a public page:
 ```sh
 curl -sI <public display URL> | grep -iE 'cache-control|cache-tag|set-cookie|cf-cache-status'
 # expect: public, s-maxage=600, a Cache-Tag, no Set-Cookie; MISS then HIT
+
+# With the copy above still cached, none of these may be a HIT:
 curl -sI -H 'Cookie: _fromthepage_session=x' <public display URL> | grep -i cf-cache-status
-# expect: never HIT
+curl -sI -H 'Cookie: overview_layout_mode=ttb' <public display URL> | grep -i cf-cache-status
+curl -sI -H 'Accept-Language: es' <public display URL> | grep -i cf-cache-status
+curl -sI -H 'Accept-Language: en-GB,en;q=0.9' <public display URL> | grep -i cf-cache-status
+curl -sI -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15' <public display URL> | grep -i cf-cache-status
 ```

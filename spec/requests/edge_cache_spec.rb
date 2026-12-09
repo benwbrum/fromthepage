@@ -138,6 +138,35 @@ describe EdgeCacheable, type: :request do
       expect_not_edge_cacheable
     end
 
+    it 'keeps the layoutless XHR render private' do
+      get display_path, headers: { 'X-Requested-With' => 'XMLHttpRequest' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include('<html')
+      expect_not_edge_cacheable
+    end
+
+    it 'keeps the page private for iOS browsers, which get another image source' do
+      user_agent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 ' \
+                   '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+
+      get display_path, headers: { 'User-Agent' => user_agent }
+
+      expect(response).to have_http_status(:ok)
+      expect_not_edge_cacheable
+    end
+
+    it 'keeps the page private when there is no collection to check' do
+      allow_any_instance_of(DisplayController).to receive(:edge_cache_public).and_wrap_original do |original|
+        original.call(collection: nil)
+      end
+
+      get display_path
+
+      expect(response).to have_http_status(:ok)
+      expect_not_edge_cacheable
+    end
+
     it 'keeps the page private when it contains a CSRF-protected form' do
       allow_any_instance_of(ActionDispatch::Response).to receive(:body).and_wrap_original do |original|
         "#{original.call}<input type=\"hidden\" name=\"authenticity_token\" value=\"x\">"
