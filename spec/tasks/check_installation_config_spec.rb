@@ -23,6 +23,19 @@ describe 'fromthepage:check_installation_config' do
     }
   end
 
+  let(:scheduled_tasks) do
+    [
+      'fromthepage:clean_bulk_exports[7]',
+      'fromthepage:summarize_ahoy_activity_for_date',
+      'fromthepage:clean_printable',
+      'fromthepage:guest_cleanup[1]',
+      'fromthepage:nightly_user_activity',
+      'fromthepage:collection_stats_by_owner',
+      'fromthepage:transkribus:check_outstanding_requests'
+    ]
+  end
+  let(:crontab) { scheduled_tasks.map { |name| "0 1 * * * bundle exec rake #{name}\n" }.join }
+
   # Runs the task and returns what it printed and its exit status.
   def run_task
     stub_const('ENV', ENV.to_h.except(*checked_vars).merge(env))
@@ -76,7 +89,11 @@ describe 'fromthepage:check_installation_config' do
     stub_const('NEATO', '/usr/bin/neato')
     stub_const('TEX_PATH', '/usr/bin/')
     stub_const('SMTP_ENABLED', true)
+    stub_const('GUEST_TRANSCRIPTION_ENABLED', true)
     allow(Kernel).to receive(:system).and_return(true)
+    allow(Open3).to receive(:capture2).with('crontab -l 2>/dev/null') { [crontab, double] }
+    allow(Dir).to receive(:glob).and_call_original
+    allow(Dir).to receive(:glob).with(['/etc/crontab', '/etc/cron.d/*']).and_return([])
     allow(File).to receive(:writable?).and_call_original
     allow(File).to receive(:writable?).with(working_directory).and_return(true)
     allow(ActionMailer::Base).to receive(:default_url_options).and_return(host: 'transcribe.example.org')
@@ -303,11 +320,80 @@ describe 'fromthepage:check_installation_config' do
       expect(findings_at(:warning)).to include(no_worker)
     end
 
+    it 'errors when the Solid Queue tables have not been migrated' do
+      allow(SolidQueue::Process).to receive(:table_exists?).and_return(false)
+
+      expect(findings_at(:error)).to contain_exactly(a_string_including('Solid Queue tables are missing', 'db:migrate'))
+    end
+
     context 'with the async adapter, as on the F/OSS release' do
       let(:adapter_name) { 'async' }
 
       it 'says nothing' do
         expect(messages).to be_empty
+      end
+    end
+  end
+
+  describe 'scheduled tasks' do
+    def unscheduled_tasks
+      findings_at(:warning).filter_map { |message| message[/\A(\S+) is not in cron/, 1] }
+    end
+
+    context 'with an empty crontab' do
+      let(:crontab) { '' }
+
+      it 'warns about each task and says where it looked' do
+        expect(unscheduled_tasks).to match_array(scheduled_tasks)
+        expect(findings_at(:notice)).to contain_exactly(a_string_starting_with('Cron was checked in'))
+      end
+
+      it 'gives a crontab line that survives Capistrano releases' do
+        allow(Rails).to receive(:root).and_return(Pathname.new('/srv/fromthepage/releases/20261210000000'))
+        allow(File).to receive(:writable?).and_return(true)
+
+        expect(findings_at(:warning)).to include(
+          'fromthepage:guest_cleanup[1] is not in cron, so old guest accounts will never be removed. Add to the crontab: ' \
+          "0 4 * * * /bin/bash -l -c 'cd /srv/fromthepage/current && RAILS_ENV=test bundle exec rake fromthepage:guest_cleanup[1]'"
+        )
+      end
+
+      it 'leaves out tasks for features that are off' do
+        stub_const('GUEST_TRANSCRIPTION_ENABLED', false)
+        stub_const('SMTP_ENABLED', false)
+        env.delete('TRANSKRIBUS_PASSWORD')
+
+        expect(unscheduled_tasks).to match_array(scheduled_tasks.first(3))
+      end
+
+      it 'leaves clean_printable to Solid Queue when that is the adapter' do
+        allow(ActiveJob::Base).to receive(:queue_adapter_name).and_return('solid_queue')
+
+        expect(unscheduled_tasks).to match_array(scheduled_tasks - ['fromthepage:clean_printable'])
+      end
+
+      it 'reads the system crontabs too' do
+        Tempfile.create('cron') do |file|
+          file.write("0 4 * * * app bundle exec rake fromthepage:guest_cleanup[3]\n")
+          file.flush
+          allow(Dir).to receive(:glob).with(['/etc/crontab', '/etc/cron.d/*']).and_return([file.path])
+
+          expect(unscheduled_tasks).to match_array(scheduled_tasks - ['fromthepage:guest_cleanup[1]'])
+        end
+      end
+
+      it 'does not ask for cron on a development machine' do
+        allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new('development'))
+
+        expect(unscheduled_tasks).to be_empty
+      end
+    end
+
+    context 'with a commented-out entry' do
+      let(:crontab) { super().sub(/^(.*guest_cleanup)/, '# \1') }
+
+      it 'counts it as missing' do
+        expect(unscheduled_tasks).to eq(['fromthepage:guest_cleanup[1]'])
       end
     end
   end
