@@ -1,4 +1,4 @@
--transcriptions = work.pages.index_with { |page| xml_to_html(page.xml_text, false) unless page.status_blank? }
+-transcriptions = work.pages.index_with { |page| metadata_source_transcription(page) }
 -show_ai_drafts = !collection.ai_draft_disabled || current_user.like_owner?(collection)
 -if show_ai_drafts
   -pages_without_text = transcriptions.keys.reject { |page| page.status_blank? || transcriptions[page].present? }

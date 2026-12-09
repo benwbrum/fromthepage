@@ -6,6 +6,16 @@ module DisplayHelper
       date: ai_transcription.created_at.strftime('%B %e, %Y'))
   end
 
+  def metadata_source_transcription(page)
+    return if page.status_blank?
+
+    html = xml_to_html(page.xml_text, false)
+    return if html.blank?
+
+    content = Nokogiri::HTML.fragment(html)
+    html if content.text.present? || content.at_css('img, hr')
+  end
+
   # Render a transcription_json hash as the same HTML format produced by
   # TranscriptionField::Lib::Utils.parse_fields — i.e. what the overview tab
   # displays.  Works for both the human page.transcription_json and the AI
