@@ -1,6 +1,6 @@
-# frozen_string_literal: true
-
 class DashboardController < ApplicationController
+  DEEDS_DEFAULT_LIMIT = 10
+
   protect_from_forgery except: [:new_upload]
 
   include AddWorkHelper
@@ -12,8 +12,7 @@ class DashboardController < ApplicationController
     only: [:owner, :staging, :startproject, :summary]
 
   before_action :get_data,
-    only: [:owner, :staging, :upload, :new_upload,
-           :startproject, :empty_work, :create_work, :summary, :exports]
+    only: [:owner, :staging, :upload, :startproject, :empty_work, :create_work, :summary, :exports]
 
   before_action :remove_col_id
 
@@ -211,10 +210,10 @@ class DashboardController < ApplicationController
       end
     end
 
-    users = User.owners.joins(:collections).left_outer_joins(:document_sets)
+    users = User.owners.left_outer_joins(:collections).left_outer_joins(:document_sets)
 
-    org_owners = users.findaproject_orgs.with_owner_works
-    individual_owners = users.findaproject_individuals.with_owner_works
+    org_owners = users.findaproject_orgs.with_public_projects
+    individual_owners = users.findaproject_individuals.with_public_projects
     @owners = users.where(id: org_owners.select(:id)).or(users.where(id: individual_owners.select(:id))).distinct
                    .order(Arel.sql("COALESCE(NULLIF(display_name, ''), login) ASC"))
     @collections = Collection.where(owner_user_id: users.select(:id)).unrestricted
@@ -307,6 +306,42 @@ class DashboardController < ApplicationController
               type: 'application/csv')
   end
 
+  def upload
+    @result = DocumentUpload::Create.new(
+      document_upload_params: document_upload_params,
+      user: current_user
+    ).call
+
+    @document_upload = @result.document_upload
+    @attachment = @result.attachment
+
+    respond_to(&:turbo_stream)
+  end
+
+  def create_work
+    @result = Work::Create.new(
+      work_params: work_params,
+      user: current_user
+    ).call
+
+    @work = @result.work
+
+    respond_to(&:turbo_stream)
+  end
+
+  def deeds
+    deed_options = {}
+
+    unless params[:all]
+      deed_options[:user_id] = current_user.id
+      deed_options[:limit] = params[:limit].present? ? params[:limit].to_i : DEEDS_DEFAULT_LIMIT
+    end
+
+    render turbo_stream: turbo_stream.replace(
+      'lazy_deeds', partial: 'deeds', locals: { deed_options: deed_options }
+    )
+  end
+
   private
 
   def authorized?
@@ -316,7 +351,21 @@ class DashboardController < ApplicationController
   end
 
   def document_upload_params
-    params.require(:document_upload).permit(:document_upload, :file, :preserve_titles, :ocr, :collection_id)
+    params.require(:document_upload).permit(
+      :attachment,
+      :preserve_titles,
+      :ocr,
+      :collection_id,
+      :generate_ai_draft
+    )
+  end
+
+  def work_params
+    params.require(:work).permit(
+      :title,
+      :collection_id,
+      :description
+    )
   end
 
   def load_user_hours_data
@@ -335,6 +384,11 @@ class DashboardController < ApplicationController
                                       .first
     @last_calculation_date = last_summary&.date&.end_of_day
 
+    @collection_id_to_minutes = AhoyActivitySummary.where(user_id: current_user.id)
+                                                   .where.not(collection_id: nil)
+                                                   .where('date >= ? AND date <= ?', @start_date_hours, @end_date_hours)
+                                                   .group(:collection_id).sum(:minutes)
+
     raw = Deed.where(user_id: current_user.id, created_at: [@start_date_hours..@end_date_hours]).pluck(:collection_id, :page_id).uniq
     @collection_id_to_page_count = raw.select { |collection_id, page_id| !page_id.nil? }.map { |collection_id, page_id| collection_id }.tally
     @user_collections = Collection.find(@collection_id_to_page_count.keys).sort { |a, b| a.owner.display_name <=> b.owner.display_name }
@@ -347,18 +401,22 @@ class DashboardController < ApplicationController
       \n#{generated_format_date(Time.now.to_date)}\n
       &nbsp; &nbsp;
       \n#{I18n.t('dashboard.hours_letter.to_whom_it_may_concern')}\n
-      #{I18n.t('dashboard.hours_letter.certification_text', user_name: current_user.real_name, time_duration: @time_duration, start_date: generated_format_date(@start_date_hours), end_date: generated_format_date(@end_date_hours))}\n
-      #{I18n.t('dashboard.hours_letter.worked_on_collections', user_name: current_user.real_name)}\n
+      #{I18n.t('dashboard.hours_letter.certification_text', user_name: volunteer_hours_letter_name, time_duration: @time_duration, start_date: generated_format_date(@start_date_hours), end_date: generated_format_date(@end_date_hours))}\n
+      #{I18n.t('dashboard.hours_letter.worked_on_collections', user_name: volunteer_hours_letter_name)}\n
       #{I18n.t('dashboard.hours_letter.institutions_header')}
       #{I18n.t('dashboard.hours_letter.institutions_separator')}
       #{generate_collection_rows(@user_collections)}
-      #{I18n.t('dashboard.hours_letter.volunteer_text', user_display_name: current_user.display_name)}\n
+      #{I18n.t('dashboard.hours_letter.volunteer_text', user_display_name: volunteer_hours_letter_name)}\n
       |
       #{I18n.t('dashboard.hours_letter.regards_text')}\n
       |
       | Sara Brumfield
       | Partner, FromThePage
     MARKDOWN
+  end
+
+  def volunteer_hours_letter_name
+    current_user.real_name.presence || current_user.display_name
   end
 
   def generate_collection_rows(user_collections)

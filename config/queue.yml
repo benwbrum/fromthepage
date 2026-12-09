@@ -3,8 +3,19 @@ default: &default
     - polling_interval: 1
       batch_size: 500
   workers:
-    - queues: "*"
-      threads: 3
+    - queues: ["default", "solid_queue_recurring", "bulk_exports"]
+      threads: 8
+      processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
+      polling_interval: 0.1
+    - queues: ["active_storage_analysis", "active_storage_purge"]
+      threads: 1
+      processes: 1
+    - queues: ["ai_transcriptions"]
+      threads: 10
+      processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
+      polling_interval: 0.1
+    - queues: ["ai_work_metadata"]
+      threads: 10
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
       polling_interval: 0.1
 

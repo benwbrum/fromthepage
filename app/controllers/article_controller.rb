@@ -1,25 +1,78 @@
 class ArticleController < ApplicationController
+  ARTICLES_BATCH_SIZE = 900
+
   include AbstractXmlController
   include AbstractXmlHelper
 
   skip_before_action :verify_authenticity_token, only: [:relationship_graph]
-  before_action :authorized?, except: [:list, :show, :tooltip, :graph, :relationship_graph]
+  before_action :authorized?, except: [:list, :items, :show, :tooltip, :graph, :relationship_graph]
 
   def tooltip
     render partial: 'tooltip'
   end
 
   def list
-    articles = @collection.articles.includes(:categories)
-    @categories = @collection.categories
-    @vertical_articles = {}
-    @categories.each do |category|
-      current_articles = articles.where(categories: { id: category.id }).reorder(:title)
-      @vertical_articles[category] = sort_vertically(current_articles)
+    base_articles = @collection.articles
+    @categories = Category.recursive_tree_for(@collection.is_a?(DocumentSet) ? @collection.collection_id : @collection.id)
+    @categories_tree = @categories.group_by(&:parent_id)
+    @has_uncategorized = base_articles.left_outer_joins(:categories).where(categories: { id: nil }).exists?
+
+    if params[:selected_category_id] == 'uncategorized'
+      @selected_category = 'uncategorized'
+      @articles_exist = @has_uncategorized
+      @ancestor_ids = []
+    elsif params[:selected_category_id].present?
+      @selected_category = @categories.find { |category| category.id == params[:selected_category_id].to_i }
+      @articles_exist = base_articles.joins(:categories).where(categories: { id: @selected_category.id }).exists?
+      @ancestor_ids = Category.ancestors_for(@selected_category.id).pluck(:id)
+    else
+      @selected_category = @categories_tree.dig(nil)&.first
+      if @selected_category.present?
+        @articles_exist = base_articles.joins(:categories).where(categories: { id: @selected_category.id }).exists?
+        @ancestor_ids = Category.ancestors_for(@selected_category.id).pluck(:id)
+      else
+        @articles_exist = false
+        @ancestor_ids = []
+      end
     end
 
-    @uncategorized_articles = sort_vertically(
-      articles.where(categories: { id: nil }).reorder(:title)
+    respond_to do |format|
+      format.html
+      format.turbo_stream
+    end
+  end
+
+  def items
+    articles_scope = @collection.articles.includes(:categories)
+    @batch = params[:batch].to_i
+    @timestamp = params[:timestamp]
+
+    if params[:selected_category_id] == 'uncategorized'
+      @category = 'uncategorized'
+      articles_scope = articles_scope.where(categories: { id: nil })
+    else
+      @category = @collection.categories.find(params[:selected_category_id])
+      articles_scope = articles_scope.where(categories: { id: @category.id })
+    end
+
+    @next_batch = @batch + 1 if articles_scope.count > (@batch + 1) * ARTICLES_BATCH_SIZE
+
+    article_ids = Article.sort_vertically(articles_scope.pluck(:id))
+    paged_article_ids = article_ids[@batch * ARTICLES_BATCH_SIZE, ARTICLES_BATCH_SIZE] || []
+    @articles = Article.where(id: paged_article_ids)
+                       .order(Arel.sql("FIELD(id, #{paged_article_ids.join(',')})"))
+
+    render turbo_stream: turbo_stream.replace(
+      "lazy_items_#{@timestamp}", partial: 'items', locals: { articles: @articles, category: @category, timestamp: @timestamp }
+    )
+  end
+
+  def page_counts
+    article = @collection.articles.find(params[:article_id])
+    count = article.page_article_links.count
+
+    render turbo_stream: turbo_stream.replace(
+      "lazy_item_#{article.id}_#{params[:timestamp]}", partial: 'page_counts', locals: { count: count }
     )
   end
 
@@ -33,7 +86,7 @@ class ArticleController < ApplicationController
     if result.success?
       redirect_to collection_subjects_path(@collection.owner, @collection)
     else
-      flash.alert = result.message
+      flash[:alert] = result.message || t('errors.error')
       redirect_to collection_article_show_path(@collection.owner, @collection, @article.id)
     end
   end
@@ -58,6 +111,7 @@ class ArticleController < ApplicationController
         redirect_to collection_article_edit_path(@collection.owner, @collection, @article)
       else
         @article = result.article
+        @duplicate_article = exact_title_duplicate(@article)
         render :edit, status: :unprocessable_entity
       end
     elsif params[:autolink]
@@ -95,7 +149,7 @@ class ArticleController < ApplicationController
   end
 
   def relationship_graph
-    unless File.exist? @article.d3js_file
+    if !@article.d3js_attachment.attached?
       article_links=[]
       article_nodes=[]
       # get all the source article links
@@ -108,8 +162,7 @@ class ArticleController < ApplicationController
         article_nodes << link.source_article
         article_links << link.source_article_id
       end
-      document_nodes=[]
-      work_nodes=[]
+      document_nodes = []
       center_article_to_document_links=[]
       second_document_to_article_links=[]
       # get all the pages and works linking to this article
@@ -151,7 +204,8 @@ class ArticleController < ApplicationController
             'id' => "D#{page.id}",
             'title' => page.title + ' in ' + page.work.title,
             'group' => 'Documents',
-            'link' => collection_display_page_path(@collection.owner, @collection, page.work, page)
+            'link' => collection_display_page_path(@collection.owner, @collection, page.work, page),
+            'identifier' => page.work.identifier
           }
         end
       else
@@ -160,12 +214,13 @@ class ArticleController < ApplicationController
             'id' => "D#{work.id}",
             'title' => work.title,
             'group' => 'Documents',
-            'link' => collection_read_work_url(@collection.owner, @collection, work)
+            'link' => collection_read_work_url(@collection.owner, @collection, work),
+            'identifier' => work.identifier
           }
         end
       end
 
-      links=[]
+      links = []
       article_links.tally.each do |article_id, link_count|
         links << {
           'source'=>"S#{@article.id}",
@@ -192,82 +247,118 @@ class ArticleController < ApplicationController
         }
       end
 
-      doc={ 'nodes' => nodes, 'links' => links }
-      File.write(@article.d3js_file, doc.to_json)
+      doc = { 'nodes' => nodes, 'links' => links }
+
+      @article.d3js_attachment.attach(
+        io: StringIO.new(doc.to_json),
+        filename: "#{@article.id}.d3.js",
+        content_type: 'application/javascript'
+      )
     end
 
-    # now render the d3js file
-    render file: @article.d3js_file, type: 'application/javascript; charset=utf-8', layout: false
+    send_data @article.d3js_attachment.download,
+              type: 'application/javascript; charset=utf-8',
+              disposition: 'inline'
   end
 
-
   def show
-    sql =
-      'SELECT count(*) as link_count, '+
-      'a.title as title, '+
-      'a.id as article_id '+
-      'FROM page_article_links to_links '+
-      'INNER JOIN page_article_links from_links '+
-      '  ON to_links.page_id = from_links.page_id '+
-      'INNER JOIN articles a '+
-      '  ON from_links.article_id = a.id '+
-      "WHERE to_links.article_id = #{@article.id} "+
-      " AND from_links.article_id != #{@article.id} "
-    sql += 'GROUP BY a.title, a.id '
-    logger.debug(sql)
-    article_links = Article.connection.select_all(sql)
-    link_total = 0
-    link_max = 0
-    count_per_rank = { 0 => 0 }
-    article_links.each do |l|
-      link_count = l['link_count'].to_i
-      link_total += link_count
-      link_max = [link_count, link_max].max
-
-      count_per_rank[link_count] ||= 0
-      count_per_rank[link_count] += 1
+    # Handle missing article_id parameter (e.g., from crawlers)
+    if @article.nil?
+      head :bad_request
+      return
     end
 
-    min_rank = 0
-    # now we know how many articles each link count has, as well as the size
-    if params[:min_rank]
-      # use the min rank from the params
-      min_rank = params[:min_rank].to_i
-    else
-      # calculate whether we should reduce the rank
-      num_articles = article_links.count
-      while num_articles > DEFAULT_ARTICLES_PER_GRAPH && min_rank < link_max
-        # remove the outer rank
-        num_articles -= count_per_rank[min_rank] || 0 # hash is sparse
-        min_rank += 1
-        logger.debug("DEBUG: \tnum articles now #{num_articles}\n")
+    unless @article.graph_attachment.attached?
+      sql =
+        'SELECT count(*) as link_count, '+
+        'a.title as title, '+
+        'a.id as article_id '+
+        'FROM page_article_links to_links '+
+        'INNER JOIN page_article_links from_links '+
+        '  ON to_links.page_id = from_links.page_id '+
+        'INNER JOIN articles a '+
+        '  ON from_links.article_id = a.id '+
+        "WHERE to_links.article_id = #{@article.id} "+
+        " AND from_links.article_id != #{@article.id} "
+      sql += 'GROUP BY a.title, a.id '
+      logger.debug(sql)
+      article_links = Article.connection.select_all(sql)
+      link_total = 0
+      link_max = 0
+      count_per_rank = { 0 => 0 }
+      article_links.each do |l|
+        link_count = l['link_count'].to_i
+        link_total += link_count
+        link_max = [link_count, link_max].max
+
+        count_per_rank[link_count] ||= 0
+        count_per_rank[link_count] += 1
       end
+
+      min_rank = 0
+      # now we know how many articles each link count has, as well as the size
+      if params[:min_rank]
+        # use the min rank from the params
+        min_rank = params[:min_rank].to_i
+      else
+        # calculate whether we should reduce the rank
+        num_articles = article_links.count
+        while num_articles > DEFAULT_ARTICLES_PER_GRAPH && min_rank < link_max
+          # remove the outer rank
+          num_articles -= count_per_rank[min_rank] || 0 # hash is sparse
+          min_rank += 1
+          logger.debug("DEBUG: \tnum articles now #{num_articles}\n")
+        end
+      end
+
+      dot_source = render_to_string(
+        partial: 'graph',
+        layout: false,
+        locals: {
+          article_links: article_links,
+          link_total: link_total,
+          link_max: link_max,
+          min_rank: min_rank
+        },
+        formats: [:dot]
+      )
+
+      dot_file    = Tempfile.new(["#{@article.id}-", '.dot'])
+      dot_out     = Tempfile.new(["#{@article.id}-", '.png'])
+      dot_out_map = Tempfile.new(["#{@article.id}-", '.map'])
+
+      begin
+        dot_file.write(dot_source)
+        dot_file.close
+        dot_out.close
+        dot_out_map.close
+
+        system "#{Rails.application.config.neato} -Tcmapx -o#{dot_out_map.path} -Tpng #{dot_file.path} -o #{dot_out.path}"
+
+        File.open(dot_out.path, 'rb') do |f|
+          @article.graph_attachment.attach(
+            io: f,
+            filename: "#{@article.id}.png",
+            content_type: 'image/png'
+          )
+        end
+
+        File.open(dot_out_map.path, 'r') do |f|
+          @article.map_attachment.attach(
+            io: f,
+            filename: "#{@article.id}.map",
+            content_type: 'text/html'
+          )
+        end
+      ensure
+        dot_file.unlink
+        dot_out.unlink
+        dot_out_map.unlink
+      end
+
+      discard_unsaved_graph_attachments
     end
 
-    dot_source = render_to_string(
-      partial: 'graph',
-      layout: false,
-      locals: {
-        article_links: article_links,
-        link_total: link_total,
-        link_max: link_max,
-        min_rank: min_rank
-      },
-      formats: [:dot]
-    )
-
-    dot_file = "#{Rails.root}/public/images/working/dot/#{@article.id}.dot"
-    File.open(dot_file, 'w') do |f|
-      f.write(dot_source)
-    end
-    dot_out = "#{Rails.root}/public/images/working/dot/#{@article.id}.png"
-    dot_out_map = "#{Rails.root}/public/images/working/dot/#{@article.id}.map"
-
-    system "#{Rails.application.config.neato} -Tcmapx -o#{dot_out_map} -Tpng #{dot_file} -o #{dot_out}"
-
-    @map = File.read(dot_out_map)
-    @article.graph_image = dot_out
-    @article.save!
     session[:col_id] = @collection.slug
   end
 
@@ -275,43 +366,19 @@ class ArticleController < ApplicationController
   def upload_form
   end
 
-  # actually process the uploaded CSV
+  # TODO: Move to async job if performance is slow
   def subject_upload
-    @collection = Collection.find params[:upload][:collection_id]
-    # read the file
-    file = params[:upload][:file].tempfile
+    file = params[:upload][:file]
 
-    # csv = CSV.read(params[:upload][:file].tempfile, :headers => true)
-    begin
-      csv = CSV.read(params[:upload][:file].tempfile, headers: true)
-    rescue
-      contents = File.read(params[:upload][:file].tempfile)
-      detection = CharlockHolmes::EncodingDetector.detect(contents)
+    result = Article::ImportCsv.new(
+      file: file.tempfile,
+      collection: @collection,
+      original_filename: file.original_filename
+    ).call
 
-      csv = CSV.read(params[:upload][:file].tempfile,
-                      encoding: "bom|#{detection[:encoding]}",
-                      liberal_parsing: true,
-                      headers: true)
-    end
-
-    provenance = params[:upload][:file].original_filename + " (uploaded #{Time.now} UTC)"
-
-    # check the values
-    if csv.headers.include?('HEADING') && csv.headers.include?('URI') && csv.headers.include?('ARTICLE') && csv.headers.include?('CATEGORY')
-      # create subjects if heading checks out
-      csv.each do |row|
-        title = row['HEADING']
-        article = @collection.articles.where(title: title).first || Article.new(title: title, provenance: provenance)
-        article.collection = @collection
-        article.source_text = row['ARTICLE']
-        article.uri = row['URI']
-        article.categories << find_or_create_category(@collection, row['CATEGORY'])
-        article.save!
-      end
-      # redirect to subject list
+    if result.success?
       redirect_to collection_subjects_path(@collection.owner, @collection)
     else
-      # flash message and redirect to upload form on problems
       flash[:error] = t('.csv_file_must_contain_headers')
       redirect_to article_upload_form_path(@collection)
     end
@@ -336,36 +403,31 @@ class ArticleController < ApplicationController
 
   private
 
+  def exact_title_duplicate(article)
+    return unless article.errors.details[:title].any? { |error| error[:error] == :taken }
+
+    @collection.articles
+               .where.not(id: article.id)
+               .where('LOWER(title) = LOWER(?)', article.title)
+               .first
+  end
+
   def authorized?
     redirect_to dashboard_path unless user_signed_in?
   end
 
+  # ActiveStorage#attach on a persisted record saves it; when that save fails
+  # (e.g. the article no longer passes validation) the attachments stay in
+  # memory with unsaved blobs and the view blows up with
+  # "Cannot get a signed_id for a new record". Drop them so the page still renders.
+  def discard_unsaved_graph_attachments
+    return if @article.graph_attachment.blob&.persisted? && @article.map_attachment.blob&.persisted?
+
+    logger.warn("Could not persist relationship graph for article #{@article.id}: #{@article.errors.full_messages.to_sentence}")
+    @article.reload
+  end
+
   def article_params
     params.require(:article).permit(:title, :uri, :short_summary, :source_text, :latitude, :longitude, :birth_date, :death_date, :race_description, :sex, :bibliography, :begun, :ended, category_ids: [])
-  end
-
-  def sort_vertically(articles)
-    return [] unless articles.any?
-
-    rows = (articles.length.to_f / LIST_NUM_COLUMNS).ceil
-    vertical_articles = Array.new(rows) { Array.new(LIST_NUM_COLUMNS) }
-
-    articles.each_with_index do |article, index|
-      row = index % rows
-      col = index / rows
-      vertical_articles[row][col] = article
-    end
-
-    vertical_articles
-  end
-
-  def find_or_create_category(collection, title)
-    category = collection.categories.where(title: title).first
-    if category.nil?
-      category = Category.new(title: title)
-      collection.categories << category
-    end
-
-    category
   end
 end

@@ -69,6 +69,28 @@ xml:id="W<%=@work.identifier||@work.id%>">
         </respStmt>
       <% end %>
 
+      <% if @ai_model_contributions && @ai_model_contributions.any? %>
+        <% @ai_model_contributions.each_with_index do |ai_contrib, index| %>
+          <respStmt xml:id="AI<%= index %>">
+            <resp><%= t('export.tei.ai_transcription_by') %></resp>
+            <name><%= h(ai_contrib[:model]) %></name>
+            <% if ai_contrib[:first_date] == ai_contrib[:last_date] %>
+              <note>
+                <%= t('export.tei.ai_generated_on', date: ai_contrib[:first_date].strftime("%B %e, %Y")) %>
+                <%= t('export.tei.ai_page_ranges', ranges: ai_contrib[:page_ranges].join(', ')) %>
+              </note>
+            <% else %>
+              <note>
+                <%= t('export.tei.ai_generated_between', 
+                      start_date: ai_contrib[:first_date].strftime("%B %e, %Y"),
+                      end_date: ai_contrib[:last_date].strftime("%B %e, %Y")) %>
+                <%= t('export.tei.ai_page_ranges', ranges: ai_contrib[:page_ranges].join(', ')) %>
+              </note>
+            <% end %>
+          </respStmt>
+        <% end %>
+      <% end %>
+
     </editionStmt>
 
     <publicationStmt>
@@ -162,10 +184,9 @@ xml:id="W<%=@work.identifier||@work.id%>">
                 </note>
               <% end %>
               <% unless person.bibliography.blank? %>
-                <% person.bibliography.split("\n").each do |line| %>
-                  <% unless line.blank? %>
-                    <bibl><%= h(line.chomp) %></bibl>
-                  <% end %>
+                <% bibl_content = bibliography_to_export_tei(person.bibliography, @context, "S#{person.id}") %>
+                <% unless bibl_content.blank? %>
+                  <bibl><%= raw(bibl_content) %></bibl>
                 <% end %>
               <% end %>
             </person>
@@ -211,17 +232,15 @@ xml:id="W<%=@work.identifier||@work.id%>">
                 <geo><%= place.latitude %>, <%= place.longitude %></geo>
               <% end %>
               <% unless place.bibliography.blank? %>
-                <% place.bibliography.split("\n").each do |line| %>
-                  <% unless line.blank? %>
-                    <bibl><%= h(line.chomp) %></bibl>
-                  <% end %>
+                <% bibl_content = bibliography_to_export_tei(place.bibliography, @context, "S#{place.id}") %>
+                <% unless bibl_content.blank? %>
+                  <bibl><%= raw(bibl_content) %></bibl>
                 <% end %>
               <% end %>
             </place>
           <% end %>
         </listPlace>
       <% end %>
-
       <% unless @organization_articles.nil? || @organization_articles.empty? %>
         <listOrg>
           <% @organization_articles.each do |organization| %>
@@ -268,10 +287,9 @@ xml:id="W<%=@work.identifier||@work.id%>">
                 </note>
               <% end %>
               <% unless organization.bibliography.blank? %>
-                <% organization.bibliography.split("\n").each do |line| %>
-                  <% unless line.blank? %>
-                    <bibl><%= h(line.chomp) %></bibl>
-                  <% end %>
+                <% bibl_content = bibliography_to_export_tei(organization.bibliography, @context, "S#{organization.id}") %>
+                <% unless bibl_content.blank? %>
+                  <bibl><%= raw(bibl_content) %></bibl>
                 <% end %>
               <% end %>
             </org>
@@ -419,7 +437,7 @@ xml:id="W<%=@work.identifier||@work.id%>">
       <% end%>
         <fw type="pageNum"><%= h(page.title) %></fw>
         <% unless page.status_blank? %>
-          <%= raw(xml_to_export_tei(page.xml_text, @context, page.id, true))%>
+          <%= raw(xml_to_export_tei(page.xml_text, @context, page.id, false))%>
         <% end %>
         <% notes = page.notes %>
         <% if notes && notes.length > 0 %>

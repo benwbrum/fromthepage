@@ -53,7 +53,109 @@ RSpec.describe XmlSourceProcessor, type: :model do
         expect(PageArticleLink.all.count).to eq(0)
       end
     end
+
+    context 'with wiki heading markup containing a wiki link' do
+      let(:page) { create(:page, work: work, source_text: '==[[Alexander A. S. Garrotte]]==') }
+
+      it 'converts the line to an entryHeading and preserves the linked title' do
+        xml = page.wiki_to_xml(page, Page::TEXT_TYPE::TRANSCRIPTION)
+        doc = REXML::Document.new(xml)
+        heading = doc.elements['//entryHeading']
+
+        expect(heading).to be_present
+        expect(heading.attributes['title']).to eq('Alexander A. S. Garrotte')
+        expect(heading.attributes['depth']).to eq('2')
+        expect(heading.elements['link']).to be_present
+      end
+    end
   end
+  describe 'case-insensitive subject linking' do
+    before { DatabaseCleaner.clean_with(:truncation) }
+
+    let(:collection) { create(:collection) }
+    let(:work) { create(:work, collection: collection) }
+    let(:page) { create(:page, work: work) }
+    let(:source) { '[[William Warner]] and [[WILLIAM WARNER|Mr. Warner]]' }
+
+    it 'saves a transcription using the existing subject and preserves the transcribed text' do
+      article = create(:article, collection: collection, title: 'William WArner')
+      article.article_versions.update_all(created_on: 2.hours.ago)
+
+      expect { page.update!(source_text: source) }.not_to change(Article, :count)
+
+      expect(page.reload.source_text).to eq(source)
+      expect(page.page_article_links.reload.pluck(:article_id)).to eq([article.id, article.id])
+      expect(page.page_article_links.reload.pluck(:display_text)).to eq(['William Warner', 'Mr. Warner'])
+      links = REXML::Document.new(page.xml_text).get_elements('//link')
+      expect(links.map { |link| link.attributes['target_id'] }).to eq([article.id.to_s] * 2)
+      expect(links.map(&:text)).to eq(['William Warner', 'Mr. Warner'])
+      expect(article.reload.title).to eq('William WArner')
+    end
+
+    it 'reuses a subject created earlier in the same save' do
+      expect { page.update!(source_text: source) }.to change(Article, :count).by(1)
+
+      article = collection.articles.find_by!(title: 'William Warner')
+      expect(page.page_article_links.reload.pluck(:article_id)).to eq([article.id, article.id])
+      expect(page.page_article_links.reload.pluck(:display_text)).to eq(['William Warner', 'Mr. Warner'])
+    end
+
+    it 'keeps subject matching scoped to the collection' do
+      other_article = create(:article, collection: create(:collection), title: 'William WArner')
+
+      expect { page.update!(source_text: '[[William Warner]]') }.to change(Article, :count).by(1)
+
+      link = page.page_article_links.reload.first
+      expect(link.article.collection_id).to eq(collection.id)
+      expect(link.article_id).not_to eq(other_article.id)
+    end
+
+    it 'also reuses the subject when saving a translation' do
+      article = create(:article, collection: collection, title: 'William WArner')
+      article.article_versions.update_all(created_on: 2.hours.ago)
+
+      expect { page.update!(source_translation: source) }.not_to change(Article, :count)
+
+      expect(page.reload.source_translation).to eq(source)
+      expect(page.page_article_links.reload.pluck(:article_id)).to eq([article.id, article.id])
+      expect(page.page_article_links.reload.pluck(:text_type)).to eq([Page::TEXT_TYPE::TRANSLATION] * 2)
+    end
+
+    it 'does not create articles or links in preview mode' do
+      create(:article, collection: collection, title: 'William WArner')
+      page.source_text = source
+      xml = nil
+
+      expect do
+        expect do
+          xml = page.wiki_to_xml(page, Page::TEXT_TYPE::TRANSCRIPTION, true)
+        end.not_to change(Article, :count)
+      end.not_to change(PageArticleLink, :count)
+
+      expect(REXML::Document.new(xml).get_elements('//link').map(&:text)).to eq(['William Warner', 'Mr. Warner'])
+    end
+
+    it 'prefers an exact match when historical case variants exist' do
+      article = create(:article, collection: collection, title: 'William Warner')
+      legacy_article = build(:article, collection: collection, title: 'William WArner')
+      legacy_article.save!(validate: false)
+
+      page.update!(source_text: '[[William Warner]]')
+
+      expect(page.page_article_links.reload.pluck(:article_id)).to eq([article.id])
+    end
+
+    it 'still matches historical titles with surrounding whitespace' do
+      article = create(:article, collection: collection, title: 'William WArner')
+      article.update_column(:title, ' William WArner ')
+      article.article_versions.update_all(created_on: 2.hours.ago)
+
+      expect { page.update!(source_text: '[[William Warner]]') }.not_to change(Article, :count)
+
+      expect(page.page_article_links.reload.pluck(:article_id)).to eq([article.id])
+    end
+  end
+
   describe '#valid_xml_from_source' do
     let(:collection) { build_stubbed(:collection) }
     let(:work)      { build_stubbed(:work, collection: collection) }
@@ -186,6 +288,54 @@ RSpec.describe XmlSourceProcessor, type: :model do
         field_based_page.validate_source_translation
         expect(field_based_page.errors).to be_empty
       end
+    end
+  end
+
+  describe '#process_initial_whitespace' do
+    let(:collection) { build_stubbed(:collection) }
+    let(:work) { build_stubbed(:work, collection: collection) }
+    let(:page) { build_stubbed(:page, work: work) }
+
+    it 'should convert leading spaces at the beginning of text to indent elements' do
+      text = "   This has three leading spaces"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq('<indent spaces="3"/>This has three leading spaces')
+    end
+
+    it 'should convert leading spaces after newlines to indent elements' do
+      text = "First line\n  Second line with 2 spaces\n    Third line with 4 spaces"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq("First line\n<indent spaces=\"2\"/>Second line with 2 spaces\n<indent spaces=\"4\"/>Third line with 4 spaces")
+    end
+
+    it 'should handle text with no leading spaces' do
+      text = "No leading spaces\nAlso no leading spaces"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq("No leading spaces\nAlso no leading spaces")
+    end
+
+    it 'should handle mixed lines with and without leading spaces' do
+      text = "First line\n  Indented\nNot indented\n    More indent"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq("First line\n<indent spaces=\"2\"/>Indented\nNot indented\n<indent spaces=\"4\"/>More indent")
+    end
+
+    it 'should handle CRLF line endings' do
+      text = "First line\r\n  Second line"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq("First line\r\n<indent spaces=\"2\"/>Second line")
+    end
+
+    it 'should handle single spaces' do
+      text = "Line one\n Line two"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq("Line one\n<indent spaces=\"1\"/>Line two")
+    end
+
+    it 'should not affect spaces in the middle of lines' do
+      text = "Word   with   spaces"
+      result = page.process_initial_whitespace(text)
+      expect(result).to eq("Word   with   spaces")
     end
   end
 

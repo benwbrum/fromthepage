@@ -136,6 +136,33 @@
   }
 }
 
+// ---------------------------
+// LOCAL BUSY INDICATOR
+// ---------------------------
+
+.busy-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+
+  .busy {
+    display: inline-block;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 48px;
+      height: 48px;
+
+      @include background-svg(48, 48, svg-spinner(#231d1d));
+
+      animation: spinner 1s steps(12) infinite;
+      transform-origin: center;
+    }
+  }
+}
 
 // ---------------------------
 // IMAGE UPLOAD FORM
@@ -228,7 +255,7 @@ a[data-controller="tooltip"] {
     outline-offset: 2px;
     border-radius: 2px;
   }
-  
+
   &:focus:not(:focus-visible) {
     outline: none;
   }
@@ -704,6 +731,44 @@ button, .button, .dropdown dd a {
   }
 }
 
+.info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  line-height: $lineHeight;
+
+  .icon {
+    flex: 0 0 auto;
+    margin-top: 2px;
+  }
+
+  span {
+    flex: 1;
+  }
+
+  &.info-info {
+    color: $fgBlue;
+    background: rgba($bgBlue, 0.9);
+  }
+
+  &.info-alert {
+    color: $fgOrange;
+    background: rgba($bgOrange, 0.9);
+  }
+
+  &.info-error {
+    color: $fgRed;
+    background: rgba($bgRed, 0.9);
+  }
+
+  &.info-notice {
+    color: $fgGreen;
+    background: rgba($bgGreen, 0.9);
+  }
+}
+
 .validation {
   margin: 1em 0;
   padding-left: 1em;
@@ -793,6 +858,21 @@ button, .button, .dropdown dd a {
   &.striped tr:nth-child(even) {
     background-clip: padding-box;
     background-color: rgba(#000, 0.03);
+  }
+}
+
+.datagrid {
+  th.suspicious-behavior-user-cell,
+  td.suspicious-behavior-user-cell,
+  th.suspicious-behavior-actions-cell,
+  td.suspicious-behavior-actions-cell {
+    white-space: nowrap;
+  }
+
+  th.suspicious-behavior-page-cell,
+  td.suspicious-behavior-page-cell {
+    width: 22%;
+    max-width: 22%;
   }
 }
 
@@ -1183,9 +1263,9 @@ button, .button, .dropdown dd a {
     padding: 10px 0;
     line-height: 30px;
     color: $bodyFgFaded;
-    height: 35px;
+    min-height: 35px;
 
-    form {
+    .diff-title-compare-form {
       position: relative;
       padding-left: 115px;
       label {
@@ -1200,6 +1280,37 @@ button, .button, .dropdown dd a {
         max-width: 250px;
       }
     }
+
+    .diff-title-label {
+      background: transparent;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .diff-title-action {
+      flex: 0 0 auto;
+      margin-left: $gapSize / 2;
+
+      // button_to renders a form around the input. Keep both elements sized to
+      // their contents so the form cannot consume (and overflow) the column.
+      input {
+        max-width: none;
+        width: auto;
+      }
+    }
+  }
+
+  .version-col:not(.right) > .diff-title {
+    align-items: center;
+    display: flex;
+  }
+
+  .diff-title-with-action {
+    align-items: center;
+    display: flex;
   }
   td {
     vertical-align: top;
@@ -1218,6 +1329,7 @@ button, .button, .dropdown dd a {
     padding-right: $gapSize / 2;
   }
   a {
+    align-items: center;
     display: flex;
     overflow: hidden;
     line-height: 2.4;
@@ -1232,12 +1344,19 @@ button, .button, .dropdown dd a {
       background-color: rgba(#000, 0.06);
     }
     time {
-      width: 8em;
+      min-width: 6em;
+      max-width: 6em;
       display: inline-block;
     }
   }
   .image-wrap {
     margin: 0px 10px;
+    min-width: 55px;
+    max-width: 55px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
   }
 }
 
@@ -1458,6 +1577,50 @@ button, .button, .dropdown dd a {
 
     &:hover {
       color: $fgHover;
+    }
+  }
+}
+
+#cookies-banner {
+  background: #FCFAFA;
+  background-clip: padding-box;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  bottom: 20px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+  display: inline-block;
+  left: 20px;
+  padding: 25px;
+  position: fixed;
+  text-align: left;
+  vertical-align: middle;
+  width: 500px;
+  z-index: 1000;
+
+  .actions, .buttons {
+    align-items: center;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    margin: 1em 0;
+    padding-left: 20px;
+
+    .field {
+      label {
+        display: flex;
+        flex-direction: row;
+
+        input {
+          margin-right: 10px;
+        }
+      }
     }
   }
 }

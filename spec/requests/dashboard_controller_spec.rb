@@ -5,9 +5,9 @@ describe DashboardController do
     Current.user = owner
   end
 
-  let!(:owner) { build(:owner).tap { |o| o.save(validate: false) } }
-  let!(:user) { build(:user).tap { |u| u.save(validate: false) } }
-  let!(:guest) { build(:user, guest: true).tap { |u| u.save(validate: false) } }
+  let!(:owner) { create(:unique_user, :owner, :with_real_name) }
+  let!(:user) { create(:unique_user, :with_real_name) }
+  let!(:guest) { create(:unique_user, :with_real_name, guest: true) }
   let!(:collection) { create(:collection, owner_user_id: owner.id) }
 
   describe '#dashboard_role' do
@@ -163,6 +163,49 @@ describe DashboardController do
     end
   end
 
+  describe '#download_hours_letter' do
+    let(:action_path) do
+      dashboard_download_hours_letter_path(
+        start_date: '2026-02-01',
+        end_date: '2026-07-22',
+        time_duration: '12 hours and 44 minutes'
+      )
+    end
+    let(:generated_markdown) { [] }
+
+    before do
+      allow_any_instance_of(DashboardController).to receive(:generate_pdf) do |_controller, _input_path, _output_path, markdown_text|
+        generated_markdown << markdown_text
+      end
+      allow_any_instance_of(DashboardController).to receive(:send_generated_pdf) do |controller, _output_path|
+        controller.render plain: 'PDF generated'
+      end
+    end
+
+    it 'uses the real name throughout the volunteer hours letter when present' do
+      user.update!(real_name: 'Avery Example', login: 'ArchiveOtter42')
+      login_as user
+
+      get action_path
+
+      expect(generated_markdown.first).to include('Avery Example has contributed 12 hours and 44 minutes')
+      expect(generated_markdown.first).to include('Avery Example has worked on the following collections')
+      expect(generated_markdown.first).to include("We appreciate Avery Example\\'s contribution")
+      expect(generated_markdown.first).not_to include('ArchiveOtter42')
+    end
+
+    it 'falls back to the display name when no real name is present' do
+      user.update!(real_name: nil, login: 'CatalogFox17')
+      login_as user
+
+      get action_path
+
+      expect(generated_markdown.first).to include('CatalogFox17 has contributed 12 hours and 44 minutes')
+      expect(generated_markdown.first).to include('CatalogFox17 has worked on the following collections')
+      expect(generated_markdown.first).to include("We appreciate CatalogFox17\\'s contribution")
+    end
+  end
+
   describe '#owner' do
     let(:action_path) { dashboard_owner_path }
 
@@ -260,6 +303,14 @@ describe DashboardController do
       expect(response).to render_template(:landing_page)
     end
 
+    it 'loads the carousel library from the asset pipeline' do
+      login_as owner
+      subject
+
+      expect(response.body).to match(%r{<script src="/assets/landing/slick[^"]*\.js"})
+      expect(response.body).not_to include('slick-carousel')
+    end
+
     context 'with search param' do
       let(:params) { { search: collection.title } }
       let(:subject) { get action_path, params: params, as: :turbo_stream }
@@ -274,12 +325,22 @@ describe DashboardController do
     end
 
     context 'with elasticsearch' do
+      let(:title) { "UniqueTitle#{SecureRandom.uuid}" }
+      let!(:collection) { create(:collection, title: title, owner_user_id: owner.id) }
+
       before do
+        VCR.configure { |c| c.allow_http_connections_when_no_cassette = true }
+
         stub_const('ELASTIC_ENABLED', true)
+
         CollectionsIndex.import collection
       end
 
-      let(:params) { { search: collection.title } }
+      after do
+        VCR.configure { |c| c.allow_http_connections_when_no_cassette = false }
+      end
+
+      let(:params) { { search: title } }
 
       it 'renders status and template' do
         login_as owner
@@ -290,7 +351,7 @@ describe DashboardController do
       end
 
       context 'filter by collection' do
-        let(:params) { { search: collection.title, filter: 'collection' } }
+        let(:params) { { search: title, filter: 'collection' } }
 
         it 'renders status and template' do
           login_as owner
@@ -302,7 +363,7 @@ describe DashboardController do
       end
 
       context 'filter by work' do
-        let(:params) { { search: collection.title, filter: 'work' } }
+        let(:params) { { search: title, filter: 'work' } }
 
         it 'renders status and template' do
           login_as owner
@@ -314,7 +375,19 @@ describe DashboardController do
       end
 
       context 'filter by page' do
-        let(:params) { { search: collection.title, filter: 'page' } }
+        let(:params) { { search: title, filter: 'page' } }
+
+        it 'renders status and template' do
+          login_as owner
+          subject
+
+          expect(response).to have_http_status(:ok)
+          expect(response).to render_template(:landing_page)
+        end
+      end
+
+      context 'filter by user' do
+        let(:params) { { search: owner.real_name, filter: 'user' } }
 
         it 'renders status and template' do
           login_as owner
@@ -348,6 +421,110 @@ describe DashboardController do
 
       expect(response).to have_http_status(:ok)
       expect(response).to render_template(:browse_tag)
+    end
+  end
+
+  describe '#upload' do
+    let(:owner) { create(:unique_user, :owner) }
+    let(:collection) { create(:collection, owner_user_id: owner.id) }
+    let(:signed_id) { '' }
+
+    let(:params) do
+      {
+        document_upload: {
+          attachment: signed_id,
+          collection_id: collection.id
+        }
+      }
+    end
+
+    let(:action_path) { dashboard_upload_path }
+
+    let(:subject) { post action_path, params: params, as: :turbo_stream }
+
+    it 'renders status and template' do
+      login_as owner
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:upload)
+    end
+
+    context 'with correct params' do
+      let(:attachment_blob) do
+        fixture_file_upload(Rails.root.join('test_data/uploads/test.pdf'), 'application/pdf')
+      end
+      let(:blob) do
+        ActiveStorage::Blob.create_and_upload!(io: attachment_blob, filename: 'test.pdf',
+          content_type: 'application/pdf')
+      end
+      let(:signed_id) { blob.signed_id }
+
+      it 'renders status and template' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:upload)
+      end
+    end
+  end
+
+  describe '#create_work' do
+    let(:action_path) { dashboard_create_work_path }
+
+    let(:subject) { post action_path, params: params, as: :turbo_stream }
+
+    let(:params) do
+      {
+        work: {
+          title: "New work #{Time.current.to_i}",
+          description: "New work",
+          collection_id: collection.slug
+        }
+      }
+    end
+
+    it 'renders status and template' do
+      login_as owner
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:create_work)
+    end
+  end
+
+  describe '#deeds' do
+    let(:action_path) { dashboard_deeds_path }
+    let(:subject) { get action_path, params: params, as: :turbo_stream }
+
+    let(:params) do
+      {
+        limit: 10
+      }
+    end
+
+    it 'renders status and template' do
+      login_as owner
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:_deeds)
+    end
+
+    context 'all' do
+      let(:params) do
+        {
+          all: true
+        }
+      end
+
+      it 'renders status and template' do
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:_deeds)
+      end
     end
   end
 end

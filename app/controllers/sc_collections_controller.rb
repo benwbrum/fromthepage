@@ -1,8 +1,13 @@
 require 'open-uri'
 require 'contentdm_translator'
+require 'iiif_http'
+require 'internet_archive_translator'
+require 'securerandom'
+require 'shellwords'
 
 class ScCollectionsController < ApplicationController
   before_action :set_sc_collection, only: %i[show edit update destroy explore_manifest import_manifest]
+  before_action :require_authenticated_user, only: %i[import_collection convert_manifest cdm_bulk_import_new cdm_bulk_import_create import_ia]
 
   respond_to :html
 
@@ -18,6 +23,7 @@ class ScCollectionsController < ApplicationController
     import = CdmBulkImport.new
     import.collection_param = params[:collection_id]
     import.ocr_correction = params[:ocr_correction]
+    import.generate_ai_draft = params[:generate_ai_draft]
     import.user = current_user
     clean_urls = params[:cdm_urls].gsub(/\s+/m, "\n")
     import.cdm_urls = clean_urls
@@ -54,8 +60,31 @@ class ScCollectionsController < ApplicationController
     end
   end
 
+  def import_ia
+    ia_url = params[:ia_url]
+
+    if ia_url.blank?
+      flash[:error] = t('.please_enter_url')
+      redirect_back fallback_location: dashboard_owner_path
+      return
+    end
+
+    begin
+      at_id = InternetArchiveTranslator.ia_url_to_iiif(ia_url)
+    rescue ArgumentError => e
+      logger.error t('.bad_internet_archive_url', url: ia_url, message: e.message)
+      flash[:error] = t('.please_enter_valid_url')
+      redirect_back fallback_location: dashboard_owner_path
+      return
+    end
+
+    redirect_params = { action: :import, at_id: at_id, source: 'internet_archive', source_url: ia_url }
+    redirect_params[:collection_id] = @collection.slug if @collection
+    redirect_to redirect_params
+  end
+
   def import
-    at_id = params[:at_id]
+    at_id = params[:at_id].strip
 
     begin
       version = detect_version(at_id)
@@ -68,7 +97,7 @@ class ScCollectionsController < ApplicationController
 
           render 'explore_collection', at_id: at_id
         elsif service['@type'] == 'sc:Manifest'
-          @sc_manifest = ScManifest.manifest_for_at_id(at_id)
+          @sc_manifest = ScManifest.manifest_for_v2_service(at_id, service)
           find_parent = @sc_manifest.service['within']
           if find_parent.nil? || !find_parent.is_a?(Hash)
             @sc_collection = nil
@@ -84,6 +113,7 @@ class ScCollectionsController < ApplicationController
             @label = nil
             @col = nil
           end
+          cache_manifest_preview
           render 'explore_manifest', at_id: at_id
         end
       elsif version == 3
@@ -97,6 +127,7 @@ class ScCollectionsController < ApplicationController
           @sc_collection = nil # TODO: figure out within partOf
           @label = nil # TODO
           @col = nil # TODO
+          cache_manifest_preview
           render 'explore_manifest', at_id: at_id
         end
 
@@ -106,6 +137,8 @@ class ScCollectionsController < ApplicationController
       flash[:error] = case params[:source]
       when 'contentdm'
                         t('.no_manifest_exist', url: params[:source_url])
+      when 'internet_archive'
+                        t('.no_internet_archive_manifest_exist', url: params[:source_url])
       else
                         t('.please_enter_valid_url')
       end
@@ -121,7 +154,7 @@ class ScCollectionsController < ApplicationController
       @sc_manifest = if version == 3
                        ScManifest.manifest_for_v3_hash(fetch_manifest(at_id))
       else
-        ScManifest.manifest_for_at_id(at_id)
+        ScManifest.manifest_for_v2_service(at_id, find_service(at_id))
       end
     rescue ArgumentError
       redirect_to action: 'explore_collection', at_id: at_id
@@ -135,6 +168,7 @@ class ScCollectionsController < ApplicationController
       @label = nil
       @col = nil
     end
+    cache_manifest_preview
   end
 
   def explore_collection
@@ -155,6 +189,7 @@ class ScCollectionsController < ApplicationController
     collection_id = params[:collection_id]
     cdm_ocr = !params[:contentdm_ocr].blank?
     annotation_ocr = !params[:annotation_ocr].blank?
+    generate_ai_draft = !params[:generate_ai_draft].blank?
     import_ocr = cdm_ocr || annotation_ocr
 
     # if collection id is set to sc_collection or no collection is set,
@@ -171,23 +206,28 @@ class ScCollectionsController < ApplicationController
       collection = Collection.find_by(id: collection_id)
     end
 
+    unless collection && current_user.like_owner?(collection)
+      redirect_to dashboard_path
+      return
+    end
+
     # make sure import folder exists
     Dir.mkdir("#{Rails.root}/public/imports") unless Dir.exist?("#{Rails.root}/public/imports")
     # create logfile for collection
     log_file = "#{Rails.root}/public/imports/#{collection_id}_iiif.log"
 
     # map an array of at_ids for the selected manifests
-    manifest_array = params[:manifest_id].keys.map { |id| id }
+    manifest_array = params.require(:manifest_id).keys.map(&:to_s)
     # get a list of the manifests to pass to the rake task
     manifest_ids = manifest_array.join(' ')
     # kick off the rake task here, then redirect to the collection
-    rake_call = "#{RAKE} fromthepage:import_iiif_collection[#{sc_collection.id},'#{manifest_ids}',#{collection_id},#{current_user.id},#{import_ocr}] --trace >> #{log_file} 2>&1 &"
+    task = "fromthepage:import_iiif_collection[#{sc_collection.id},#{manifest_ids},#{collection_id},#{current_user.id},#{import_ocr},#{generate_ai_draft}]"
+    command = Shellwords.split(RAKE) + [task, '--trace']
+    command = ['nice', '-n', NICE_RAKE_LEVEL.to_s] + command if NICE_RAKE_ENABLED
 
-    # Nice-up the rake call if we have the appropriate settings
-    rake_call = "nice -n #{NICE_RAKE_LEVEL} " << rake_call if NICE_RAKE_ENABLED
-
-    logger.info rake_call
-    system(rake_call)
+    logger.info command.shelljoin
+    pid = Process.spawn(*command, out: [log_file, 'a'], err: [:child, :out])
+    Process.detach(pid)
     # flash notice about the rake task
     flash[:notice] = t('.import_is_processing')
 
@@ -205,12 +245,22 @@ class ScCollectionsController < ApplicationController
 
   def convert_manifest
     at_id = params[:at_id]
+    if params.key?(:manifest_preview_token)
+      @raw_manifest = read_manifest_preview(params[:manifest_preview_token], at_id)
+      unless @raw_manifest
+        flash[:error] = t('.manifest_preview_expired')
+        redirect_to dashboard_owner_path
+        return
+      end
+    end
+
     annotation_ocr = !params[:annotation_ocr].blank?
+    generate_ai_draft = !params[:generate_ai_draft].blank?
     version = detect_version(at_id)
     @sc_manifest = if version == 3
                      ScManifest.manifest_for_v3_hash(fetch_manifest(at_id))
     else
-      ScManifest.manifest_for_at_id(at_id)
+      ScManifest.manifest_for_v2_service(at_id, find_service(at_id))
     end
     work = nil
     if params[:sc_manifest][:collection_id] == 'sc_collection'
@@ -231,6 +281,10 @@ class ScCollectionsController < ApplicationController
         work = @sc_manifest.convert_with_collection(current_user, @collection, document_set, annotation_ocr)
       end
     end
+    if annotation_ocr && @sc_manifest.v3? && @sc_manifest.has_annotations?
+      flash[:notice] = t('.annotation_text_is_being_imported')
+    end
+
     if ContentdmTranslator.iiif_manifest_is_cdm? at_id
       ocr = !params[:contentdm_ocr].blank?
       # make sure import folder exists
@@ -243,6 +297,18 @@ class ScCollectionsController < ApplicationController
       # flash notice about the rake task
       ocr_text = ocr ? 'and OCR text ' : ''
       flash[:notice] = t('.metadata_is_being_imported', ocr_text: ocr_text)
+    end
+
+    # Trigger AI Draft generation if requested
+    if generate_ai_draft
+      # make sure import folder exists
+      Dir.mkdir("#{Rails.root}/public/imports") unless Dir.exist?("#{Rails.root}/public/imports")
+
+      log_file = "#{Rails.root}/public/imports/work_#{work.id}_ai_draft.log"
+      rake_call = "#{RAKE} fromthepage:gemini:transcribe_work[#{work.id}] --trace >> #{log_file} 2>&1 &"
+      logger.info rake_call
+      system(rake_call)
+      flash[:notice] = (flash[:notice] || '') + ' AI Draft text generation has been started.'
     end
 
     if @collection.text_entry?
@@ -280,6 +346,10 @@ class ScCollectionsController < ApplicationController
   end
 
   private
+
+  def require_authenticated_user
+    redirect_to dashboard_path unless user_signed_in?
+  end
 
   def set_sc_collection
     id = params[:sc_collection_id] || params[:id]
@@ -329,32 +399,34 @@ class ScCollectionsController < ApplicationController
   end
 
   def fetch_manifest(at_id)
-    if @raw_manifest.nil?
-      # Set OpenSSL flag to ignore unexpected EOF (for OpenSSL 3.0 compatibility)
-      if OpenSSL::SSL.const_defined?(:OP_IGNORE_UNEXPECTED_EOF)
-        OpenSSL::SSL::SSLContext::DEFAULT_PARAMS[:options] |= OpenSSL::SSL::OP_IGNORE_UNEXPECTED_EOF
-      end
+    @raw_manifest ||= IiifHttp.fetch(at_id)
+  end
 
-      # Custom headers to avoid SSL/compression issues with OpenSSL 3.0
-      options = {
-        'Accept-Encoding' => 'identity', # Disable compression to avoid inflater path
-        'User-Agent' => 'FromThePage-IIIF/1.0',
-        'Connection' => 'close',
-        open_timeout: 10,
-        read_timeout: 20,
-        ssl_verify_mode: OpenSSL::SSL::VERIFY_PEER
-      }
+  def cache_manifest_preview
+    return unless user_signed_in?
+    return if Rails.cache.is_a?(ActiveSupport::Cache::NullStore)
+    return unless URI.parse(@sc_manifest.at_id).is_a?(URI::HTTP)
 
-      # Retry logic for SSL/EOF errors common with OpenSSL 3.0
-      attempts = 0
-      begin
-        @raw_manifest = URI.open(at_id, options).read
-      rescue OpenSSL::SSL::SSLError, EOFError => e
-        attempts += 1
-        retry if attempts < 2
-        raise e
-      end
+    token = SecureRandom.hex(32)
+    preview = { at_id: @sc_manifest.at_id, body: @raw_manifest }
+    if Rails.cache.write(manifest_preview_key(token), preview, expires_in: 30.minutes)
+      @manifest_preview_token = token
     end
-    @raw_manifest
+  rescue StandardError => e
+    logger.warn("IIIF manifest preview cache write failed: #{e.class}")
+  end
+
+  def read_manifest_preview(token, at_id)
+    return unless token.is_a?(String) && token.match?(/\A[0-9a-f]{64}\z/)
+
+    preview = Rails.cache.read(manifest_preview_key(token))
+    preview[:body] if preview && preview[:at_id] == at_id
+  rescue StandardError => e
+    logger.warn("IIIF manifest preview cache read failed: #{e.class}")
+    nil
+  end
+
+  def manifest_preview_key(token)
+    "iiif-manifest-preview:#{current_user.id}:#{token}"
   end
 end

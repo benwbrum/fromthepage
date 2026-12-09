@@ -132,7 +132,6 @@ class AdminController < ApplicationController
     end
   end
 
-
   def flag_list
     @flags = Flag.where(status: Flag::Status::UNCONFIRMED).order(content_at: :desc).paginate page: params[:page], per_page: PAGES_PER_SCREEN
   end
@@ -202,7 +201,7 @@ class AdminController < ApplicationController
 
   def view_processing_log
     @document_upload = DocumentUpload.find(params[:id])
-    render content_type: 'text/plain', plain: `cat #{@document_upload.log_file}`, layout: false
+    render content_type: 'text/plain', plain: @document_upload.log_contents, layout: false
   end
 
   def collection_list
@@ -225,6 +224,7 @@ class AdminController < ApplicationController
   def settings
     @email_text = PageBlock.find_by(view: 'new_owner').html
     @flag_denylist = PageBlock.find_by(view: 'flag_denylist').html
+    @flag_allowlist = (PageBlock.where(view: 'flag_allowlist').first ? PageBlock.where(view: 'flag_allowlist').first.html : '')
     @email_denylist = (PageBlock.where(view: 'email_denylist').first ? PageBlock.where(view: 'email_denylist').first.html : '')
   end
 
@@ -239,6 +239,12 @@ class AdminController < ApplicationController
     block = PageBlock.find_by(view: 'flag_denylist')
     if params[:admin][:flag_denylist] != block.html
       block.html = params[:admin][:flag_denylist]
+      block.save!
+    end
+
+    block = PageBlock.where(view: 'flag_allowlist').first || PageBlock.new(view: 'flag_allowlist', controller: 'admin')
+    if params[:admin][:flag_allowlist] != block.html
+      block.html = params[:admin][:flag_allowlist]
       block.save!
     end
 
@@ -260,9 +266,20 @@ class AdminController < ApplicationController
     if params[:search]
       @owners = User.search(params[:search]).where(owner: true).order(paid_date: :desc).paginate(page: params[:page], per_page: PAGES_PER_SCREEN)
     elsif params[:sort]
-      sort = params[:sort]
-      dir = params[:dir].upcase
-      @owners = User.where(owner: true).order("#{sort} #{dir}").paginate(page: params[:page], per_page: PAGES_PER_SCREEN)
+      @sort = params[:sort]
+      # Validate direction to prevent SQL injection
+      @dir = %w[asc desc].include?(params[:dir]&.downcase) ? params[:dir].downcase : 'asc'
+
+      # Toggle direction if clicking the same column
+      @next_dir = @dir == 'asc' ? 'desc' : 'asc'
+
+      # Sanitize sort column to prevent SQL injection
+      # Note: created_at is included as a fallback when an invalid sort column is provided
+      allowed_sorts = ['login', 'account_type', 'start_date', 'paid_date', 'created_at', 'last_sign_in_at']
+      @sort = 'created_at' unless allowed_sorts.include?(@sort)
+
+      # Use hash syntax for safer ordering
+      @owners = User.where(owner: true).order(@sort.to_sym => @dir.to_sym).paginate(page: params[:page], per_page: PAGES_PER_SCREEN)
     else
       @owners = User.where(owner: true).order(created_at: :desc).paginate(page: params[:page], per_page: PAGES_PER_SCREEN)
     end
@@ -377,6 +394,7 @@ class AdminController < ApplicationController
   end
 
   private
+
   def tag_params
     params.require(:tag).permit(:ai_text, :canonical, :tag_type)
   end

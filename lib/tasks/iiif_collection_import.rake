@@ -6,7 +6,7 @@ namespace :fromthepage do
     collection = Collection.find collection_id
     import_ocr=false
 
-    raw_json = URI.open(collection_at_id).read
+    raw_json = URI.parse(collection_at_id).open.read
     hash = JSON.parse(raw_json)
     manifests=[]
     page_uri = hash['first']
@@ -14,7 +14,7 @@ namespace :fromthepage do
     # loop through each sub-page
     while page_uri
       print "fetching collection page #{page_uri}\n"
-      raw_json = URI.open(page_uri).read
+      raw_json = URI.parse(page_uri).open.read
       hash = JSON.parse(raw_json)
       manifests += hash['manifests']
 
@@ -42,12 +42,13 @@ namespace :fromthepage do
   end
 
   desc 'Import an IIIF collection'
-  task :import_iiif_collection, [:sc_collection_id, :manifest_ids, :collection_id, :user_id, :import_ocr] => :environment do |t, args|
+  task :import_iiif_collection, [:sc_collection_id, :manifest_ids, :collection_id, :user_id, :import_ocr, :generate_ai_draft] => :environment do |t, args|
     sc_collection = ScCollection.find_by(id: args.sc_collection_id)
     manifest_indices = args.manifest_ids
     collection_id = args.collection_id
     user_id = args.user_id
     import_ocr = ActiveRecord::Type::Boolean.new.cast(args.import_ocr)
+    generate_ai_draft = ActiveRecord::Type::Boolean.new.cast(args.generate_ai_draft)
     document_set = nil
 
     if md=collection_id.match(/D(\d+)/)
@@ -61,6 +62,7 @@ namespace :fromthepage do
     puts "manifest_indices were #{manifest_indices.inspect}"
     puts "collection_id is #{collection_id.inspect}"
     errors = {}
+    imported_work_ids = []
 
     if sc_collection.v3?
       sc_collection.v3_hash = fetch_manifest(sc_collection.at_id)
@@ -74,8 +76,14 @@ namespace :fromthepage do
           at_id = manifest['@id'] || manifest['id']
           print "\n[#{index}/#{sc_collection.manifests.count}] attempting #{at_id}\n"
           if sc_collection.v3?
-            # TODO
-            sc_manifest = ScManifest.manifest_for_v3_hash(fetch_manifest(at_id)) # fetch the manifest
+            # Try to parse as v3, but fall back to v2 if version mismatch detected
+            begin
+              sc_manifest = ScManifest.manifest_for_v3_hash(fetch_manifest(at_id))
+            rescue ScManifest::VersionMismatchError => version_error
+              puts "Version mismatch detected: #{version_error.message}"
+              puts 'Retrying as v2 manifest...'
+              sc_manifest = ScManifest.manifest_for_at_id(at_id)
+            end
           else
             sc_manifest = ScManifest.manifest_for_at_id(at_id)
           end
@@ -84,6 +92,7 @@ namespace :fromthepage do
           if document_set
             document_set.works << work
           end
+          imported_work_ids << work.id if work
           puts "#{work.title} has been imported"
           unless work.errors.blank?
             error.update(work.errors)
@@ -101,6 +110,49 @@ namespace :fromthepage do
       end
     end
     puts "Collection import has completed with these errors: \n#{errors.flatten.join("\n")}"
+
+    # Trigger AI Draft generation if requested
+    if generate_ai_draft && !imported_work_ids.empty?
+      puts "\n\n=== Starting AI Draft Text Generation ==="
+      imported_work_ids.each do |work_id|
+        work = Work.find(work_id)
+        puts "Generating AI Draft text for work: #{work.title} (ID: #{work.id})"
+
+        success_count = 0
+        error_count = 0
+
+        work.pages.each_with_index do |page, page_index|
+          print "[#{page_index + 1}/#{work.pages.count}] Page #{page.id} (#{page.title}): "
+
+          begin
+            create_result = AiTranscription::Create.new(
+              page: page,
+              user: user,
+              retranscribe: true
+            ).call
+
+            raise create_result.full_errors unless create_result.success?
+
+            AiTranscription::GenerateJob.perform_now(
+              user_id: user.id,
+              ai_transcription_id: create_result.ai_transcription.id
+            )
+
+            print "SUCCESS\n"
+            success_count += 1
+          rescue StandardError => e
+            print "ERROR - #{e}\n#{e.message}"
+            error_count += 1
+          end
+
+          # Small delay to avoid rate limiting
+          sleep(0.5)
+        end
+
+        puts "AI Draft generation completed for #{work.title}: #{success_count} successful, #{error_count} errors"
+      end
+      puts "=== AI Draft Text Generation Complete ===\n\n"
+    end
 
     if SMTP_ENABLED
       begin
@@ -126,7 +178,7 @@ namespace :fromthepage do
 
   def fetch_raw(at_id)
     puts "Importing #{at_id}"
-    connection = URI.open(at_id)
+    connection = URI.parse(at_id).open
     manifest_json = connection.read
 
     manifest_json

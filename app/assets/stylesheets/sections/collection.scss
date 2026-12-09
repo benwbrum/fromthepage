@@ -8,6 +8,7 @@
 .collection-search {
   position: relative;
   padding-right: 75px;
+  margin-bottom: 1rem;
   input[type=search] {
     height: 34px;
     padding-left: 25px;
@@ -42,6 +43,12 @@
     position: absolute;
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
+  }
+}
+
+#suspicious-behaviors-table-form {
+  .dataTables_filter.search input[type=search] {
+    width: 180px;
   }
 }
 
@@ -461,6 +468,12 @@
   float: left;
   padding-left: 2%;
   border-left: 1px solid rgba(#000, 0.15);
+}
+
+#ai-work-metadata-settings {
+  margin-top: $gapSize;
+  padding-top: $gapSize;
+  border-top: 2px solid rgba(#000, 0.15);
 }
 
 .collection-settings {

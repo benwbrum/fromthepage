@@ -34,6 +34,8 @@ class Note < ApplicationRecord
   # automated stuff
   acts_as_tree
 
+  include XmlSourceProcessor
+
   MAX_TITLE_LENGTH = 250
 
   # associations
@@ -68,10 +70,11 @@ class Note < ApplicationRecord
         previous_users = User.joins(:notes).where(notes: { id: self.page.notes.ids }).joins(:notification).where(notifications: { note_added: true }).distinct
       end
       previous_users.each do |user|
-        # send email regarding previous note, if it isn't the same user
-        if user.id != self.user_id && self.work.access_object(user)
+        # send email regarding previous note, if it isn't the same user and the user can still access the work (it may have been made private)
+        access = self.work.access_object(user)
+        if user.id != self.user_id && access
           begin
-            UserMailer.added_note(user, self).deliver!
+            UserMailer.added_note(user, self, access).deliver!
           rescue StandardError => e
             print "SMTP Failed: Exception: #{e.message}"
           end
@@ -82,5 +85,20 @@ class Note < ApplicationRecord
 
   def update_page_last_note
     self.page.update_column(:last_note_updated_at, page.notes.last.updated_at) if self.page
+  end
+
+  def xml_text
+    xml_string = String.new("#{user.display_name}:\n#{body}")
+
+    xml_string = process_latex_snippets(xml_string)
+    xml_string = clean_bad_braces(xml_string)
+    xml_string = clean_script_tags(xml_string)
+    xml_string = process_initial_whitespace(xml_string)
+    xml_string = process_linewise_markup(xml_string)
+    xml_string = process_line_breaks(xml_string)
+    xml_string = valid_xml_from_source(xml_string)
+    xml_string = postprocess_xml_markup(xml_string)
+
+    xml_string
   end
 end

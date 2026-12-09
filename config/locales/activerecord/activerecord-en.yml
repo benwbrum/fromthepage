@@ -9,6 +9,8 @@ en:
       document_set:
         slug: URL
         title: Title
+      document_upload:
+        attachment: File
       page:
         base_image: Page image
       work:
@@ -16,6 +18,10 @@ en:
         title: Title
     errors:
       models:
+        article:
+          attributes:
+            bibliography:
+              invalid_xml: contains invalid XML. Check that tags are balanced and attribute values are quoted. %{detail}
         collection:
           attributes:
             slug:
@@ -26,6 +32,10 @@ en:
             slug:
               blank: is required
               invalid: must have at least one letter
+        document_upload:
+          attributes:
+            attachment:
+              content_type_invalid: 'You are not allowed to upload "%{human_content_type}" files, allowed types: %{authorized_human_content_types}'
         user:
           attributes:
             email:

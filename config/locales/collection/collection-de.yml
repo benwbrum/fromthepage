@@ -1,6 +1,52 @@
 ---
 de:
   collection:
+    ai_transcriptions:
+      create:
+        success: KI-Transkriptionsauftrag gestartet.
+      form:
+        ai_transcription: KI-Transkription
+        contact_us: Wenden Sie sich an %{email}, um auf einen Tarif mit KI-Entwürfen aufzurüsten.
+        description: Starte einen KI-Transkriptionsauftrag für Seiten in dieser Sammlung.
+        description_complete: Alle Seiten dieser Sammlung enthalten KI-Transkriptionen.
+        failed: Fehlgeschlagen
+        failed_transcription_errors: Fehlgeschlagene Transkriptionsfehler
+        failed_transcription_errors_hidden: "%{count} zusätzliche Transkriptionsfehler werden nicht angezeigt."
+        finished: Fertig
+        generate: Erstellen Sie KI-Entwürfe für Seiten ohne diese.
+        in_progress: Im Gange
+        not_started: Nicht gestartet
+        pages: Seiten
+        queued: In der Warteschlange
+        retry: Fehlgeschlagene Aufträge erneut versuchen
+        total_tokens_used: Gesamte verwendete Tokens
+      update:
+        success: KI-Transkriptionsauftrag wird wiederholt.
+    ai_work_metadata:
+      create:
+        success: KI-Metadaten-Entwurfsauftrag gestartet.
+      form:
+        description: Starten Sie KI-Metadatenentwurfsaufträge für Werke ohne diese.
+        description_complete: Alle Werke dieser Sammlung enthalten KI-Metadatenentwürfe.
+        failed: Fehlgeschlagen
+        failed_work_metadata_errors: Fehlgeschlagene Metadatenentwurfsfehler
+        failed_work_metadata_errors_hidden: "%{count} zusätzliche Metadatenentwurfsfehler werden nicht angezeigt."
+        finished: Fertig
+        generate: Erstellen Sie KI-Metadatenentwürfe für Werke ohne diese.
+        heading: KI-Metadatenentwurf
+        in_progress: Im Gange
+        no_metadata_fields: Bitte konfigurieren Sie Metadatenfelder unter Aufgabenkonfiguration, bevor Sie KI-Metadatenentwürfe erstellen.
+        not_started: Nicht gestartet
+        queued: In der Warteschlange
+        total_tokens_used: Gesamte verwendete Tokens
+        works: Werke
+      show:
+        back: Zurück zu KI-Einstellungen
+        fields_heading: Entwurfsfelder
+        heading: 'KI-Metadatenentwurf (%{model}): %{work}'
+        reasoning_heading: Begründung
+        status: 'Status: %{status}'
+        tokens_used: 'Verwendete Token: %{count}'
     approve_all:
       approved_n_pages: Freigegebene %{page_count} Seiten.
     blank_collection:
@@ -169,10 +215,12 @@ de:
         one: "%{title} hat benutzerdefinierte Transkriptionskonventionen"
         other: "%{title} und %{count} andere haben benutzerdefinierte Transkriptionskonventionen"
     edit_look:
-      alphabetize_works: Die Anzeige erfolgt alphabetisch und nicht in der Reihenfolge der erforderlichen Arbeiten.
+      alphabetize_works: Werke alphabetisch auflisten.
       alphabetize_works_description: Die Anzeige erfolgt alphabetisch und nicht nach der Menge der verbleibenden Arbeit.
       default_orientation: Wählen Sie die standardmäßige Seitenausrichtung für die Transkription aus
       default_orientation_description: Wählen Sie die Ausrichtung, die am besten zu den meisten Werken dieser Sammlung passt. Benutzer können die Ausrichtung nach Belieben ändern.
+      default_overview_orientation: Standard-Übersichtsbildschirmausrichtung
+      default_overview_orientation_description: Wählen Sie die Ausrichtung für die Anzeige der Seitenübersichtsregisterkarte.
       document_sets_description: Dokumentensets sind Teilsets der Werke dieser Sammlung, die die Aufmerksamkeit auf ein bestimmtes Merkmal des Editionsprojekts lenken können oder zur Erstellung einer öffentlichen Sammlung mit einem bestimmten Fokus verwendet werden können.
       edit_document_sets: Sätze bearbeiten
       edit_facets: Facetten bearbeiten
@@ -183,6 +231,8 @@ de:
       forums_description: Ermöglicht Mitarbeitern die Diskussion von Themen untereinander und mit Projektinhabern über Message Boards.
       hide_completed: Abgeschlossene Werke standardmäßig ausblenden
       hide_completed_description: Verstecken Sie standardmäßig vollständig transkribierte oder übersetzte Werke.
+      hide_notes: Notizen, Bearbeitungen und Statistiken vor Nicht-Mitarbeitern ausblenden
+      hide_notes_description: Blenden Sie den Abschnitt „Notizen und Fragen“, die letzten Bearbeitungen und den Tab „Statistiken“ für alle außer Sammlungsinhabern und Mitarbeitern aus.
       legend: Legende
       legend_description: HTML-Inhalt zur Anzeige in jeder Seitenansicht, um den Lesern Kontext zu bieten. Dies wird unter der Transkription in der Seitenübersicht angezeigt.
       metadata: Metadaten
@@ -217,11 +267,10 @@ de:
       collection_restricted_description: Die Sammlung kann nur von den unten aufgeführten Eigentümern und Mitarbeitern eingesehen werden. Sie können die Sammlung öffentlich lesbar machen.
       edit_collaborators: Mitarbeitende bearbeiten
       edit_owners: Projektinhaber:innen bearbeiten
-      make_collection_private: Sammlung privat setzen
-      make_collection_public: Sammlung öffentlich setzen
       open_api: API öffnen
       private: Privat
       public: Öffentlich
+      read_only: Nur lesbar
       restrict_completed_works: Sperren Sie die Bearbeitung abgeschlossener Werke
       restrict_editing: Bearbeitung einschränken
       restricted_completed_works_description: Dieser Button schränkt die Bearbeitung von %{work_count} Werken ein, die abgeschlossen sind, aber derzeit nicht auf Projektinhaber:innen oder bestimmte Mitarbeitende beschränkt sind. Sie können diese Einstellung ändern und in den Werk-Einstellungen Mitarbeitende hinzufügen.
@@ -239,6 +288,7 @@ de:
       review_type_restricted: " Eingeschränkt: Alle Transkriptionen müssen überprüft werden und nur autorisierte Reviewer:innen können Transkriptionen genehmigen bzw. freigeben."
       review_type_restricted_description: Alle Transkriptionen müssen überprüft werden, und nur autorisierte Prüfer können Transkriptionen genehmigen.
     edit_tabs:
+      ai: KI
       danger_zone: Gefahrenzone
       general: Allgemein
       help_text: Hilfstext
@@ -247,7 +297,15 @@ de:
       quality_control: Qualitätskontrolle
       task_configuration: Aufgabenkonfiguration
     edit_tasks:
+      ai_draft_disabled: KI-Entwürfe deaktivieren
+      ai_draft_disabled_description: Deaktivieren Sie AI Drafts für alle Benutzer außer dem Sammlungsinhaber.
       alert: Bitte passen Sie die Felder an oder wählen Sie unter Transkriptionstyp die dokumentbasierte Transkription aus.
+      allow_transcriber_segmentation: Transkribierenden das Aufteilen von Werken erlauben
+      allow_transcriber_segmentation_ai_hint: Sollen wahrscheinliche erste Seiten lieber von der KI markiert werden? Führen Sie die Segmentierung über die %{link} des Werks aus.
+      allow_transcriber_segmentation_ai_hint_plain: Sollen wahrscheinliche erste Seiten lieber von der KI markiert werden? Öffnen Sie die Einstellungen eines Werks und führen Sie die Segmentierung über dessen KI-Tab aus.
+      allow_transcriber_segmentation_ai_link: KI-Einstellungen
+      allow_transcriber_segmentation_description: 'Zeigt auf jeder Seite ein Scheren-Symbol. Transkribierende können ein Werk an jeder Seite aufteilen: Die Seiten vor dieser Seite werden in ein neues Werk verschoben, der Rest bleibt im aktuellen Werk.'
+      allow_transcriber_segmentation_unavailable: Diese Einstellung ist für aktive, textbasierte Sammlungen in Organisationstarifen verfügbar.
       disable_ocr: OCR deaktivieren
       document_based_transcription: Dokumentbasierte Transkription
       document_based_transcription_description: Jede Seite in der Sammlung verfügt über einen einzigen Freiform-Texteingabebereich für die Transkription. Auch als „dokumentbasierte Transkription“ bekannt.
@@ -333,7 +391,7 @@ de:
       review: Review
       user: Mitarbeiter:in
     restrict_scribes:
-      success: Abgeschlossene Arbeiten wurden erfolgreich eingeschränkt
+      success: Abgeschlossene Werke wurden erfolgreich eingeschränkt
     reviewer_dashboard:
       one_off_contributions: Einmalige Beiträge
       pages_needing_review: Zu überprüfende Seiten
@@ -350,6 +408,7 @@ de:
       about: Info
       add_a_new_work: Neues Werk hinzufügen
       all_complete: Alle Werke sind vollständig transkribiert.
+      document_sets: Dokumentensets
       help_create_metadata: Aushelfen!
       help_transcribe_or_correct: Aushelfen!
       n_pages:
@@ -375,7 +434,6 @@ de:
       subject_categories: Entitätenkategorien
       this_work_has_not_been_described: Dieses Werk benötigt bessere Metadaten.
       this_work_has_pages_that_need_work: Einige Seiten müssen noch bearbeitet werden.
-      time_ago_in_words: Vor %{time}
       user_wrote_note: "%{user} hat %{note} geschrieben"
       works: Werke
     start_transcribing:

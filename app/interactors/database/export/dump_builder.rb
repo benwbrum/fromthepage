@@ -56,6 +56,11 @@ class Database::Export::DumpBuilder < Database::Base
     @articles ||= Article.where(collection_id: collections.select(:id))
   end
 
+  def article_article_links
+    @article_article_links ||= ArticleArticleLink.where(source_article_id: articles.select(:id))
+                                                 .or(ArticleArticleLink.where(target_article_id: articles.select(:id)))
+  end
+
   def page_article_links
     @page_article_links ||= PageArticleLink.where(article_id: articles.select(:id))
   end
@@ -169,6 +174,10 @@ class Database::Export::DumpBuilder < Database::Base
 
   def work_statistics
     @work_statistics ||= WorkStatistic.where(work_id: works.select(:id))
+  end
+
+  def work_facets
+    @work_facets ||= WorkFacet.where(work_id: works.select(:id))
   end
 
   def transcribe_authorizations

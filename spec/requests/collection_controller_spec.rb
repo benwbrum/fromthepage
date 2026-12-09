@@ -76,6 +76,32 @@ describe CollectionController do
         expect(response).to have_http_status(:ok)
         expect(response.content_type).to eq('application/json; charset=utf-8')
       end
+
+      it 'finds users by display name' do
+        matching_user = create(:unique_user,
+                               login: 'jsmith1776',
+                               email: 'john.smith@google.com',
+                               real_name: 'John Smith')
+
+        expect(matching_user.display_name).to eq('jsmith1776')
+
+        login_as owner
+        get action_path, params: { term: 'jsmith1776' }
+
+        result_ids = JSON.parse(response.body)['results'].map { |result| result['id'] }
+        expect(result_ids).to include(matching_user.id)
+      end
+    end
+  end
+
+  describe '#needs_transcription_pages' do
+    let(:action_path) { collection_needs_transcription_path(owner, collection) }
+
+    it 'returns not found and discourages indexing when logged out' do
+      get action_path
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.headers['X-Robots-Tag']).to eq('noindex, nofollow, noarchive')
     end
   end
 
@@ -124,6 +150,21 @@ describe CollectionController do
 
       expect(response).to have_http_status(:ok)
       expect(response).to render_template(:edit_tasks)
+    end
+
+    it 'hides the "let transcribers split works" setting when the owner is not opted into segmentation' do
+      login_as owner
+      get action_path
+
+      expect(response.body).not_to include('name="collection[allow_transcriber_segmentation]"')
+    end
+
+    it 'shows the "let transcribers split works" setting when the owner is opted into segmentation' do
+      owner.update!(segmentation_enabled: true)
+      login_as owner
+      get action_path
+
+      expect(response.body).to include('name="collection[allow_transcriber_segmentation]"')
     end
 
     context 'when accessed by non-owner user' do
@@ -180,15 +221,9 @@ describe CollectionController do
   end
 
   describe '#edit_privacy' do
-    let!(:collaborator) do
-      create(:user, email: "#{SecureRandom.base64(4)}@email.com", login: SecureRandom.base64(4).to_s)
-    end
-    let!(:noncollaborator) do
-      create(:user, email: "#{SecureRandom.base64(4)}@email.com", login: SecureRandom.base64(4).to_s)
-    end
-    let!(:blocked_user) do
-      create(:user, email: "#{SecureRandom.base64(4)}@email.com", login: SecureRandom.base64(4).to_s)
-    end
+    let!(:collaborator) { create(:unique_user) }
+    let!(:noncollaborator) { create(:unique_user) }
+    let!(:blocked_user) { create(:unique_user) }
 
     let!(:collection) do
       create(:collection, owner_user_id: owner.id, field_based: true, collaborators: [collaborator], blocked_users: [blocked_user])
@@ -468,6 +503,13 @@ describe CollectionController do
         expect(response).to have_http_status(:ok)
         expect(response).to render_template(:update_tasks)
       end
+
+      it 'persists the allow_transcriber_segmentation setting' do
+        login_as owner
+        post action_path, params: { collection: { allow_transcriber_segmentation: '1' } }, as: :turbo_stream
+
+        expect(collection.reload.allow_transcriber_segmentation?).to be(true)
+      end
     end
 
     context 'when scope edit_look' do
@@ -494,6 +536,20 @@ describe CollectionController do
         expect(response).to have_http_status(:ok)
         expect(response).to render_template(:update_look)
         expect(collection.reload.legend).to eq('<p>This is a legend for the look settings</p>')
+      end
+    end
+
+    context 'when scope edit_look with hide_notes' do
+      let(:scope) { 'edit_look' }
+      let(:params) { { collection: { hide_notes: true } } }
+
+      it 'renders status and template and updates hide_notes' do
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response).to render_template(:update_look)
+        expect(collection.reload.hide_notes).to be(true)
       end
     end
 
@@ -723,6 +779,8 @@ describe CollectionController do
     let!(:document_set) { create(:document_set, collection_id: collection.id, owner_user_id: owner.id, works: [work]) }
     let!(:work) { create(:work, collection: collection, owner_user_id: owner.id) }
     let!(:page) { create(:page, work: work) }
+    let!(:category) { create(:category, collection_id: collection.id) }
+    let!(:article) { create(:article, collection: collection, pages: [page]) }
 
     let(:action_path) { collection_search_path(owner, collection) }
     let(:params) { { term: page.title } }
@@ -730,12 +788,19 @@ describe CollectionController do
     let(:subject) { get action_path, params: params }
 
     before do
+      VCR.configure { |c| c.allow_http_connections_when_no_cassette = true }
+
       stub_const('ELASTIC_ENABLED', true)
 
       CollectionsIndex.import collection.reload
       DocumentSetsIndex.import document_set.reload
       WorksIndex.import collection.works
       PagesIndex.import collection.works.flat_map(&:pages)
+      ArticlesIndex.import article
+    end
+
+    after do
+      VCR.configure { |c| c.allow_http_connections_when_no_cassette = false }
     end
 
     it 'renders status and template' do
@@ -784,6 +849,161 @@ describe CollectionController do
 
       expect(response).to have_http_status(:ok)
       expect(response).to render_template(:recent_contributor_list)
+    end
+  end
+
+  describe '#show' do
+    let(:action_path) { collection_path(owner, collection) }
+    let(:subject) { get action_path }
+
+    context 'when collection does not exist' do
+      it 'redirects to dashboard' do
+        get "/#{owner.slug}/nonexistent-collection"
+
+        expect(response).to have_http_status(:redirect)
+        expect(response).to redirect_to(dashboard_path)
+      end
+    end
+
+    context 'when slug starts with a number' do
+      let!(:collection1) { create(:collection, owner_user_id: owner.id, slug: '123-collection', title: "Collection1Title") }
+      let!(:collection2) { create(:collection, owner_user_id: owner.id, slug: "#{collection1.id}-text", title: "Collection2Title") }
+
+      it 'renders the collection show page for the correct collection' do
+        get "/#{owner.slug}/#{collection1.slug}"
+        expect(response.body).to include(collection1.title)
+        get "/#{owner.slug}/#{collection2.slug}"
+        expect(response.body).to include(collection2.title)
+        get "/#{owner.slug}/#{collection1.id}"
+        expect(response.body).to include(collection1.title)
+        get "/#{owner.slug}/#{collection2.id}"
+        expect(response.body).to include(collection2.title)
+
+        login_as owner
+        ['subjects', 'page-notes', 'statistics', 'edit', 'recent_contributor_list', 'export'].each do |subpage|
+          get "/#{owner.slug}/#{collection1.slug}/#{subpage}"
+          expect(response.body).to include(collection1.title)
+          get "/#{owner.slug}/#{collection2.slug}/#{subpage}"
+          expect(response.request.path).to eq("/#{owner.slug}/#{collection2.slug}/#{subpage}")
+          expect(response.body).not_to include(collection1.title)
+          expect(response.body).to include(collection2.title)
+        end
+      end
+    end
+
+
+    context 'when facets are enabled' do
+      let!(:collection) { create(:collection, owner_user_id: owner.id, facets_enabled: true) }
+
+      context 'when user is logged in' do
+        it 'renders the facet form' do
+          login_as user
+          subject
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include('facet-label')
+        end
+      end
+
+      context 'when user is not logged in' do
+        it 'does not render the facet form' do
+          subject
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).not_to include('facet-label')
+        end
+
+        it 'does not process facet search parameters from URL' do
+          get action_path, params: { search: { s1: ['test'] } }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).not_to include('facet-label')
+          # Verify that facet filtering was not applied by checking @search is not set
+          expect(assigns(:search)).to be_nil
+        end
+      end
+    end
+
+    context 'when facets are not enabled' do
+      let!(:collection) { create(:collection, owner_user_id: owner.id, facets_enabled: false) }
+
+      it 'does not render the facet form' do
+        login_as user
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include('facet-label')
+      end
+    end
+
+    context 'when owner has document_sets_on_owner_page flag set' do
+      let(:gri_owner) { create(:unique_user, :owner, document_sets_on_owner_page: true) }
+      let!(:gri_collection) { create(:collection, owner_user_id: gri_owner.id, supports_document_sets: true) }
+      let!(:doc_set) { create(:document_set, collection_id: gri_collection.id, owner_user_id: gri_owner.id, visibility: :public, title: 'My Document Set') }
+      let!(:work) { create(:work, collection: gri_collection, owner_user_id: gri_owner.id) }
+
+      it 'shows document sets instead of works on the collection landing page' do
+        get collection_path(gri_owner, gri_collection)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(doc_set.title)
+        expect(response.body).not_to include(work.title)
+      end
+    end
+
+    context 'when the collection is read only' do
+      before do
+        collection.update!(visibility: :read_only)
+        collection.pages.first.update!(status: :needs_review)
+      end
+
+      it 'hides pages that need work buttons for a regular user' do
+        login_as user
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include('Pages That Need Transcription')
+        expect(response.body).not_to include('Pages That Need Review')
+      end
+    end
+
+    context 'when the document set is read only' do
+      let!(:document_set) do
+        create(:document_set, :read_only, collection: collection, owner: owner, works: collection.works)
+      end
+
+      before do
+        document_set.pages.first.update!(status: :needs_review)
+      end
+
+      it 'hides pages that need work buttons for a regular user' do
+        login_as user
+        get collection_path(owner, document_set)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include('Pages That Need Transcription')
+        expect(response.body).not_to include('Pages That Need Review')
+      end
+    end
+  end
+
+  describe '#deeds' do
+    let(:action_path) { collection_deeds_path(owner, collection) }
+    let(:subject) { get action_path, params: params, as: :turbo_stream }
+
+    let(:params) do
+      {
+        types: DeedType.collection_edits,
+        limit: 20,
+        long_view: true
+      }
+    end
+
+    it 'renders status and template' do
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:_deeds)
     end
   end
 end
