@@ -23,6 +23,18 @@ describe 'fromthepage:check_installation_config' do
     }
   end
 
+  let(:scheduled_tasks) do
+    [
+      'fromthepage:clean_bulk_exports[7]',
+      'fromthepage:summarize_ahoy_activity_for_date',
+      'fromthepage:clean_printable',
+      'fromthepage:guest_cleanup[1]',
+      'fromthepage:nightly_user_activity',
+      'fromthepage:collection_stats_by_owner',
+      'fromthepage:transkribus:check_outstanding_requests'
+    ]
+  end
+
   # Runs the task and returns what it printed and its exit status.
   def run_task
     stub_const('ENV', ENV.to_h.except(*checked_vars).merge(env))
@@ -76,6 +88,7 @@ describe 'fromthepage:check_installation_config' do
     stub_const('NEATO', '/usr/bin/neato')
     stub_const('TEX_PATH', '/usr/bin/')
     stub_const('SMTP_ENABLED', true)
+    stub_const('GUEST_TRANSCRIPTION_ENABLED', true)
     allow(Kernel).to receive(:system).and_return(true)
     allow(File).to receive(:writable?).and_call_original
     allow(File).to receive(:writable?).with(working_directory).and_return(true)
@@ -303,12 +316,62 @@ describe 'fromthepage:check_installation_config' do
       expect(findings_at(:warning)).to include(no_worker)
     end
 
+    it 'errors when the Solid Queue tables have not been migrated' do
+      allow(SolidQueue::Process).to receive(:table_exists?).and_return(false)
+
+      expect(findings_at(:error)).to contain_exactly(a_string_including('Solid Queue tables are missing', 'db:migrate'))
+    end
+
     context 'with the async adapter, as on the F/OSS release' do
       let(:adapter_name) { 'async' }
 
       it 'says nothing' do
         expect(messages).to be_empty
       end
+    end
+  end
+
+  describe 'cron reminder' do
+    def suggested_tasks
+      run_task[:stdout].scan(/bundle exec rake (\S+)'$/).flatten
+    end
+
+    it 'suggests the periodic tasks without reporting a problem' do
+      result = run_task
+
+      expect(suggested_tasks).to match_array(scheduled_tasks)
+      expect(result[:stdout]).to include('No problems found.', 'REMINDER: these rake tasks are meant to run on a schedule')
+      expect(result[:status]).to eq(0)
+    end
+
+    it 'gives crontab lines that survive Capistrano releases' do
+      allow(Rails).to receive(:root).and_return(Pathname.new('/srv/fromthepage/releases/20261210000000'))
+      allow(File).to receive(:writable?).and_return(true)
+
+      expect(run_task[:stdout]).to include(
+        "# Remove guest accounts more than a day old\n" \
+        "0 4 * * * /bin/bash -l -c 'cd /srv/fromthepage/current && RAILS_ENV=test bundle exec rake fromthepage:guest_cleanup[1]'\n"
+      )
+    end
+
+    it 'leaves out tasks for features that are off' do
+      stub_const('GUEST_TRANSCRIPTION_ENABLED', false)
+      stub_const('SMTP_ENABLED', false)
+      env.delete('TRANSKRIBUS_PASSWORD')
+
+      expect(suggested_tasks).to match_array(scheduled_tasks.first(3))
+    end
+
+    it 'leaves clean_printable to Solid Queue when that is the adapter' do
+      allow(ActiveJob::Base).to receive(:queue_adapter_name).and_return('solid_queue')
+
+      expect(suggested_tasks).to match_array(scheduled_tasks - ['fromthepage:clean_printable'])
+    end
+
+    it 'is not shown on a development machine' do
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new('development'))
+
+      expect(run_task[:stdout]).not_to include('REMINDER')
     end
   end
 
