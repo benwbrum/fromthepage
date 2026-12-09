@@ -39,7 +39,10 @@ describe WorkController, 'metadata source text' do
       robot = source_text.at_css('.ai-draft-provenance')
       expect(robot['title']).to eq('AI text generated with claude-3-5-sonnet on October 9, 2026')
       expect(robot.at_css('use')['xlink:href']).to end_with('#icon-robot')
-      expect(robot.parent.at_css('br')).to be_present
+      expect(source_text.at_css('h4.work-page_title .ai-draft-provenance')).to eq(robot)
+      expect(robot.parent.text).to eq(draft_page.title)
+      expect(robot.parent.next_element.at_css('br')).to be_present
+      expect(source_text.at_css('.work-page_text .ai-draft-provenance')).to be_nil
       expect(source_text.css('.ai-draft-provenance').size).to eq(2)
     end
   end

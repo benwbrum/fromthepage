@@ -7,16 +7,20 @@
 
 .work-page_content
   -transcriptions.each do |page, transcription|
-    -if work.pages_are_meaningful
-      h4.work-page_title =page.title
+    -ai_text = show_ai_drafts && !page.status_blank? && transcription.blank? && page.machine_plaintext_for_ai.presence
+    -if work.pages_are_meaningful || ai_text
+      =content_tag(work.pages_are_meaningful ? :h4 : :div, class: 'work-page_title metadata-source-page-heading') do
+        -if work.pages_are_meaningful
+          span dir='auto' =page.title
+        -if ai_text
+          -provenance = ai_transcription_provenance(page.finished_ai_transcription)
+          span.ai-draft-provenance title=provenance role='img' aria-label=provenance
+            =svg_symbol '#icon-robot', class: 'icon', 'aria-hidden': 'true'
 
     .work-page_text[*language_attrs(collection)]
       -if page.status_blank?
         p.nodata_text =t('work.describe.this_page_is_blank')
       -elsif transcription.present?
         ==transcription.force_encoding('utf-8')
-      -elsif show_ai_drafts && (ai_text = page.machine_plaintext_for_ai).present?
-        -provenance = ai_transcription_provenance(page.finished_ai_transcription)
-        span.ai-draft-provenance title=provenance role='img' aria-label=provenance
-          =svg_symbol '#icon-robot', class: 'icon', 'aria-hidden': 'true'
-        =<safe_join(ai_text.split("\n"), tag.br)
+      -elsif ai_text
+        =safe_join(ai_text.split("\n"), tag.br)
