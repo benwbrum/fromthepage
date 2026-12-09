@@ -257,7 +257,7 @@ class ApplicationController < ActionController::Base
 
     return head(:not_found) unless @collection.articles.exists?(@article.id)
     if @document_set
-      return head(:not_found) unless @document_set.show_to?(current_user) && @document_set.articles.exists?(@article.id)
+      return head(:not_found) unless document_set_visible?(@document_set) && @document_set.articles.exists?(@article.id)
     end
     if @article_version && @article_version.article_id != @article.id
       head :not_found
@@ -320,6 +320,11 @@ class ApplicationController < ActionController::Base
     @collection.show_to?(current_user)
   end
   private :collection_visible?
+
+  def document_set_visible?(document_set)
+    document_set.show_to?(current_user)
+  end
+  private :document_set_visible?
 
   def set_fallback_collection
     if @work && @work.collection.supports_document_sets

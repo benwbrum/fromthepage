@@ -319,13 +319,23 @@ class ArticleController < ApplicationController
   def collection_visible?
     return super unless action_name == 'relationship_graph'
 
-    if @document_set
-      return false unless @collection == @document_set || @collection == @document_set.collection
+    context = @document_set || @collection
+    if context.is_a?(DocumentSet)
+      return false unless @collection == context || @collection == context.collection
 
-      return @document_set.show_to?(current_user)
+      return document_set_visible?(context)
     end
 
     return true if @collection.is_a?(Collection) && (@collection.is_public || @collection.api_access?)
+
+    super
+  end
+
+  def document_set_visible?(document_set)
+    if action_name == 'relationship_graph' && !user_signed_in?
+      parent_collection = document_set.collection
+      return true if parent_collection&.visibility_private? && parent_collection.api_access?
+    end
 
     super
   end
