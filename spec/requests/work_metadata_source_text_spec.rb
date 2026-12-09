@@ -9,6 +9,19 @@ describe WorkController, 'metadata source text' do
     Current.user = owner
   end
 
+  it 'uses the wide layout for the metadata overview, description, and AI draft' do
+    create(:page, work: work)
+    create(:ai_work_metadata, work: work, status: :finished)
+    login_as owner
+
+    %i[metadata_overview_collection_work_path describe_collection_work_path collection_work_ai_metadata_path].each do |path_helper|
+      get public_send(path_helper, owner, collection, work)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.at_css('body.layout-wide main.page-area > .page-body')).to be_present
+    end
+  end
+
   %i[describe_collection_work_path collection_work_ai_metadata_path].each do |path_helper|
     it "shows saved transcriptions and labels AI Draft fallbacks on #{path_helper}" do
       create(:ai_work_metadata, work: work, status: :finished)

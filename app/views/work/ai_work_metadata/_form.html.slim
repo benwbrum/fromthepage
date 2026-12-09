@@ -11,7 +11,9 @@ table.form.collection-settings data-controller=(running ? 'auto-refresh' : nil) 
         p =t('.description')
         -unless running
           -action = latest&.status_error? ? t('.retry') : (drafts.any? ? t('.regenerate') : t('.generate'))
-          =button_to action, collection_work_ai_work_metadata_path(collection.owner, collection, work), class: 'button action-btn', form: { data: { turbo: true } }
+          div[style='margin: 5px 0']
+            =button_to collection_work_ai_work_metadata_path(collection.owner, collection, work), class: 'button action-btn', form: { data: { turbo: true } } do
+              span =action
       -elsif !collection.metadata_fields.exists?
         p =t('.no_metadata_fields')
       -if latest&.status_error?

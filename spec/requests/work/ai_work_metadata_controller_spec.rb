@@ -64,6 +64,14 @@ describe Work::AiWorkMetadataController do
         expect(response).to render_template(:create)
       end
 
+      it 'renders regeneration as a text button in a Turbo POST form' do
+        get edit_collection_work_ai_transcriptions_path(owner, collection, work)
+
+        form = response.parsed_body.at_css('#ai-work-metadata-settings form[data-turbo="true"][method="post"]')
+        expect(form['action']).to eq(action_path)
+        expect(form.at_css('button.button.action-btn[type="submit"] span').text).to eq('Regenerate AI metadata draft')
+      end
+
       it 'queues a new draft with the saved fields and instructions and preserves the finished draft' do
         collection.update!(description_instructions: 'Use the new instructions')
         text_field.update!(label: 'Updated title')
