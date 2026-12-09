@@ -1,6 +1,9 @@
 class AiWorkMetadata::GenerateJob < ApplicationJob
   queue_as :ai_work_metadata
 
+  # Solid Queue shares the application database. Store the work-level attempt and its job together.
+  self.enqueue_after_transaction_commit = :never
+
   retry_on StandardError, attempts: 1
 
   # All AI Work Metadata generation calls must go through this job
@@ -15,10 +18,17 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
   #   - valid ai_work_metadata record id to be used for generation
   def perform(user_id:, ai_work_metadata_id:)
     ai_work_metadata = AiWorkMetadata.find(ai_work_metadata_id)
-    user = User.find(user_id)
+    if ai_work_metadata.generation_configuration
+      claimed = AiWorkMetadata.status_new.where(id: ai_work_metadata.id)
+                              .update_all(status: :processing, updated_at: Time.current)
+      return if claimed.zero?
+
+      ai_work_metadata.reload
+    end
+    user = User.find_by(id: user_id)
     collection = ai_work_metadata.work.collection
 
-    unless user.admin? || user.like_owner?(collection)
+    unless user && (user.admin? || user.like_owner?(collection))
       error_message = 'User has no permission to create AiWorkMetadata on this work'
       store_error!(ai_work_metadata, error_message)
 

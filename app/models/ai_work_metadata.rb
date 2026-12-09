@@ -3,6 +3,7 @@
 # Table name: ai_work_metadata
 #
 #  id                         :bigint           not null, primary key
+#  generation_configuration   :text(16777215)
 #  metadata                   :text(4294967295)
 #  metadata_json              :text(65535)
 #  model                      :string(255)      not null
@@ -45,6 +46,7 @@ class AiWorkMetadata < ApplicationRecord
   # AI subject heading suggestions, keyed by subject heading field id like metadata_json:
   # { '<field id>' => [{ 'heading' => ..., 'uri' => ... }, ...] }
   serialize :subject_heading_candidates, coder: JSON
+  serialize :generation_configuration, coder: JSON
   has_one :collection, through: :work
 
   # TODO: We need to upgrade our DB version to utilize native json column field.
@@ -67,6 +69,14 @@ class AiWorkMetadata < ApplicationRecord
     finished: 'finished',
     error: 'error'
   }, prefix: :status
+
+  scope :active, -> { where(status: %i[new processing]) }
+
+  def draft_fields
+    return AiWorkMetadata::Lib::Configuration.fields(generation_configuration) if generation_configuration
+
+    collection.metadata_fields.order(:line_number, :position)
+  end
 
   def self.validate_generation_model!(model)
     raise ArgumentError, 'AI Draft Metadata generation only supports Gemini models' unless model.to_s.start_with?('gemini-')

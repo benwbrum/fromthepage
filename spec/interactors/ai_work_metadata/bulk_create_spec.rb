@@ -134,6 +134,26 @@ describe AiWorkMetadata::BulkCreate do
     end
   end
 
+  context 'when a collection run overlaps work-level drafting' do
+    let!(:run) { collection.ai_work_metadata_runs.create!(kind: 'all', user: owner) }
+    let!(:finished) { create(:ai_work_metadata, work: work_1, status: :finished) }
+    let!(:queued) do
+      create(:ai_work_metadata, work: work_2, status: :new,
+             generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection))
+    end
+
+    it 'preserves completed drafts and leaves queued work-level attempts alone' do
+      result = described_class.new(collection: collection, user: owner, run: run).call
+
+      expect(result.success?).to be(true)
+      expect(run.ai_work_metadata.pluck(:work_id)).to eq([work_1.id])
+      expect(finished.reload).to be_status_finished
+      expect(finished.ai_work_metadata_run_id).to be_nil
+      expect(queued.reload).to be_status_new
+      expect(queued.ai_work_metadata_run_id).to be_nil
+    end
+  end
+
   context 'when user has no permission' do
     let!(:user) { create(:unique_user) }
     let!(:collection) { create(:collection, owner_user_id: owner.id, visibility: :private, blocked_users: [user], works: []) }

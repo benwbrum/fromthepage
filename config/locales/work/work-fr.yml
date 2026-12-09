@@ -6,6 +6,8 @@ fr:
       heading: Brouillon de métadonnées par IA
       imported_metadata: Métadonnées importées
       reasoning: Raisonnement
+      replacement_failed: La dernière tentative a échoué. Le dernier brouillon créé avec succès est affiché.
+      replacement_pending: Un nouveau brouillon est en cours de création. Le dernier brouillon créé avec succès est affiché.
       select_model: Sélectionner le modèle d’IA
       source_material: Documents sources
     ai_transcriptions:
@@ -43,13 +45,21 @@ fr:
         success: Nouvelle tentative de transcription par IA.
     ai_work_metadata:
       create:
-        success: Tâche de brouillon de métadonnées par IA lancée.
+        already_running: La génération des métadonnées par IA est déjà en cours.
+        success: Le brouillon de métadonnées par IA est en file d’attente.
+        unable_to_queue: Impossible de mettre le brouillon de métadonnées par IA en file d’attente. Réessayez.
       form:
+        attempt: "%{model} · %{status} · %{date}"
+        current: Brouillon actuel
         description: Générer des brouillons de métadonnées de cette œuvre par IA avec Gemini.
-        drafts_heading: Brouillons
+        drafts_heading: Historique des brouillons
         generate: Générer un brouillon de métadonnées par IA
         heading: Brouillon de métadonnées par IA
         no_metadata_fields: Veuillez configurer les champs de métadonnées dans la configuration des tâches avant de générer des brouillons de métadonnées par IA.
+        previous_settings: Généré avec les anciens paramètres du projet
+        regenerate: Régénérer le brouillon de métadonnées par IA
+        retry: Relancer la génération du brouillon de métadonnées par IA
+        view_current: Voir le brouillon IA actuel
       show:
         back: Retour aux paramètres IA
         fields_heading: Champs du brouillon

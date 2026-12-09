@@ -358,7 +358,7 @@ class Work < ApplicationRecord
   def finished_ai_work_metadata_by_engine
     @finished_ai_work_metadata_by_engine ||= ai_work_metadata
       .status_finished
-      .order(created_at: :desc)
+      .order(created_at: :desc, id: :desc)
       .group_by(&:engine)
       .transform_values(&:first)
   end

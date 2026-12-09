@@ -6,6 +6,8 @@ es:
       heading: Borrador de Metadatos de IA
       imported_metadata: Metadatos importados
       reasoning: Razonamiento
+      replacement_failed: El último intento falló. Se muestra el último borrador generado correctamente.
+      replacement_pending: Se está generando un borrador nuevo. Se muestra el último borrador generado correctamente.
       select_model: Seleccionar modelo de IA
       source_material: Material de origen
     ai_transcriptions:
@@ -43,13 +45,21 @@ es:
         success: Reintentando la tarea de transcripción de IA.
     ai_work_metadata:
       create:
-        success: Se ha lanzado un trabajo de borrador de metadatos con IA.
+        already_running: La generación de metadatos con IA ya está en curso.
+        success: El borrador de metadatos con IA está en cola.
+        unable_to_queue: No se pudo poner en cola el borrador de metadatos con IA. Inténtalo de nuevo.
       form:
+        attempt: "%{model} · %{status} · %{date}"
+        current: Borrador actual
         description: Genera borradores de IA de los metadatos de esta obra usando Gemini.
-        drafts_heading: Borradores
+        drafts_heading: Historial de borradores
         generate: Generar borrador de metadatos con IA
         heading: Borrador de metadatos con IA
         no_metadata_fields: Configure los campos de metadatos en Configuración de tareas antes de generar borradores de metadatos con IA.
+        previous_settings: Generado con una configuración anterior del proyecto
+        regenerate: Volver a generar el borrador de metadatos con IA
+        retry: Reintentar el borrador de metadatos con IA
+        view_current: Ver el borrador de IA actual
       show:
         back: Volver a la configuración de IA
         fields_heading: Campos del borrador

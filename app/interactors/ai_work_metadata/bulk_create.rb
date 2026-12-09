@@ -22,14 +22,24 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
 
     @sanitized_model = sanitize_model
 
+    # Serialize setup with work-level generation so both paths see queued attempts.
+    @collection.with_lock { prepare_drafts }
+  end
+
+  private
+
+  def prepare_drafts
     ai_work_metadata_records = []
 
     works.find_each do |work|
       @work = work
-      sanitized_prompt = build_prompt
       existing = latest_ai_work_metadata_for_model_engine(work)
+      next if existing&.status_processing? || (existing&.status_new? && (existing.ai_work_metadata_run_id || existing.generation_configuration))
 
-      if existing.nil?
+      sanitized_prompt = build_prompt
+      new_run_draft = @run && existing && existing.ai_work_metadata_run_id != @run.id &&
+                      (existing.status_finished? || existing.generation_configuration)
+      if existing.nil? || new_run_draft
         ai_work_metadata_records << AiWorkMetadata.new(
           work_id: work.id,
           model: @sanitized_model,
@@ -37,7 +47,7 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
           status: @initial_status,
           ai_work_metadata_run_id: @run&.id
         )
-      elsif existing.regenerable? || (@run && existing.status_finished? && existing.ai_work_metadata_run_id != @run.id)
+      elsif existing.regenerable? && existing.generation_configuration.nil?
         existing.status = @initial_status
         existing.model = @sanitized_model
         existing.prompt = sanitized_prompt
@@ -51,8 +61,6 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
                            on_duplicate_key_update: [:status, :model, :prompt, :ai_work_metadata_run_id, :reviewed_at],
                            batch_size: BATCH_SIZE
   end
-
-  private
 
   def works
     return @works if defined?(@works)
