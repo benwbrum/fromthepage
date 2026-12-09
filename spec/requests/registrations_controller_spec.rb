@@ -22,26 +22,41 @@ RSpec.describe RegistrationsController, type: :request do
     end
   end
 
-  describe 'POST /users/new_trial' do
-    it 'sets trial account privileges and expiration on the server' do
-      expected_paid_date = 2.weeks.from_now
-
-      post users_new_trial_path, params: {
-        user: user_attributes.merge(owner: false, paid_date: 10.years.from_now, account_type: 'Staff')
-      }
-
-      user = User.find_by!(email: user_attributes[:email])
-      expect(user).to be_owner
-      expect(user.account_type).to eq('Trial')
-      expect(user.paid_date).to be_within(1.minute).of(expected_paid_date)
+  describe 'trial owner signup' do
+    it 'is not routed' do
+      ['GET', 'POST'].each do |method|
+        route = Rails.application.routes.recognize_path('/users/new_trial', method: method)
+        expect(route[:controller]).not_to eq('registrations')
+      rescue ActionController::RoutingError
+        next
+      end
     end
 
-    it 'renders the trial form again when registration fails' do
-      post users_new_trial_path, params: {
-        user: user_attributes.merge(real_name: '')
-      }
+    it 'does not create an owner account when posting to the old trial path' do
+      begin
+        post '/users/new_trial', params: { user: user_attributes }
+      rescue ActionController::RoutingError
+        nil
+      end
 
-      expect(response).to render_template(:new_trial)
+      user = User.find_by(email: user_attributes[:email])
+      expect(user).to be_nil.or(satisfy { |u| !u.owner })
+    end
+
+    it 'leaves no trial signup links on pages that used to have them' do
+      [
+        -> { get new_user_session_path },
+        -> { get landing_path },
+        -> { get signup_path },
+        -> { get about_path },
+        -> { get pricing_path },
+        -> { post send_contact_email_path }
+      ].each do |visit_page|
+        instance_exec(&visit_page)
+
+        expect(response).to have_http_status(:ok), request.path
+        expect(response.body).not_to include('/users/new_trial'), request.path
+      end
     end
   end
 end
