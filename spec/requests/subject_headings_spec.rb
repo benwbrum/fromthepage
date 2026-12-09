@@ -297,10 +297,41 @@ describe SubjectHeadingsController, :subject_headings do
 
     it 'shows a failed validation with a retry' do
       validation_for(field, status: 'failed', error_message: 'Validation failed and no report could be produced. Please try again.')
+      get editor_path
+      failure = Nokogiri::HTML(response.body).at_css("a.subject-heading-failure[href='#{validation_path}']")
+      expect(failure.text).to eq('Validation Failed')
+      expect(failure.ancestors('.subject-heading-buttons').first['data-controller']).to be_nil
       get validation_path, headers: xhr
       html = Nokogiri::HTML(response.body)
       expect(html.at_css('.validation[role="alert"]').text).to include('no report could be produced')
       expect(html.at_css("form[action='#{retry_path}'] button").text).to eq('Try Validation Again')
+    end
+
+    it 'shows an interrupted validation through polling and allows it to resume' do
+      validation = validation_for(field, status: 'running', updated_at: 1.hour.ago)
+      get collection_subject_headings_buttons_path(owner, collection, field), headers: xhr
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css("a.subject-heading-failure[href='#{validation_path}']").text).to eq('Validation Interrupted')
+      expect(html.at_css('progress')).to be_nil
+
+      get validation_path, headers: xhr
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css('.validation[role="alert"]').text).to include('stopped reporting progress')
+      expect(html.at_css("form[action='#{retry_path}'] button").text).to eq('Try Validation Again')
+
+      expect { post retry_path, headers: xhr }.to have_enqueued_job(SubjectHeadings::ValidateJob)
+      expect(validation.reload.status).to eq('queued')
+    end
+
+    it 'returns to a visible failure if the queue cannot accept a retry' do
+      validation = validation_for(field, status: 'failed')
+      allow(SubjectHeadings::ValidateJob).to receive(:perform_later).and_raise(SolidQueue::Job::EnqueueError)
+
+      post retry_path, headers: xhr
+      expect(response).to have_http_status(:created)
+      expect(validation.reload).to have_attributes(status: 'failed', error_message: /could not be started/)
+      get editor_path
+      expect(Nokogiri::HTML(response.body).at_css('.subject-heading-failure').text).to eq('Validation Failed')
     end
 
     it 'serves reports through an authorized private endpoint' do

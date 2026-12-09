@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Connects to data-controller="subject-heading-status"
 // While a subject heading validation runs, refreshes the field row buttons
-// so progress and the finished Review Validation button appear without a reload.
+// so progress and the outcome appear without a reload.
 export default class extends Controller {
   static values = { url: String, interval: { type: Number, default: 5000 } }
 
@@ -16,8 +16,11 @@ export default class extends Controller {
 
   async refresh() {
     try {
-      const response = await fetch(this.urlValue, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-      if (response.ok) {
+      const response = await fetch(this.urlValue, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (response.ok && !response.redirected) {
         this.element.outerHTML = await response.text();
         return;
       }

@@ -1,9 +1,13 @@
--validation = field.subject_heading_validation
+-validation = SubjectHeadingValidation.select(:status, :updated_at, :processed_count, :total_count, :report_csv).find_by(transcription_field_id: field.id)
+-stalled = validation&.stalled?
 -inventory = field.subject_heading_inventory
 -collection = field.collection
 .subject-heading-buttons data-controller=(validation&.in_progress? ? 'subject-heading-status' : nil) data-subject-heading-status-url-value=collection_subject_headings_buttons_path(collection.owner, collection, field)
   -if validation.nil?
     =link_to 'Validate Subject Headings', collection_new_subject_headings_validation_path(collection.owner, collection, field), class: 'button', data: { controller: 'litebox' }
+  -elsif stalled || validation.status == 'failed'
+    =link_to collection_subject_headings_validation_path(collection.owner, collection, field), class: 'button subject-heading-failure', data: { controller: 'litebox' } do
+      span role="status" =(stalled ? 'Validation Interrupted' : 'Validation Failed')
   -elsif validation.in_progress?
     button.subject-heading-validating type="button" disabled=true
       span role="status" ="Validating… #{validation.progress_percent}%"
