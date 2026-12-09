@@ -263,6 +263,55 @@ describe 'fromthepage:check_installation_config' do
     end
   end
 
+  describe 'background jobs' do
+    def register_worker(kind: 'Worker', last_heartbeat_at: Time.current)
+      SolidQueue::Process.create!(kind: kind, name: "#{kind}-spec", pid: 1, last_heartbeat_at: last_heartbeat_at)
+    end
+
+    let(:adapter_name) { 'solid_queue' }
+    let(:no_worker) { a_string_starting_with('No Solid Queue worker is running') }
+
+    before do
+      SolidQueue::Process.delete_all
+      allow(ActiveJob::Base).to receive(:queue_adapter_name).and_return(adapter_name)
+    end
+
+    after { SolidQueue::Process.delete_all }
+
+    it 'warns with both fixes when no Solid Queue worker is running' do
+      expect(findings_at(:warning)).to contain_exactly(
+        no_worker.and(a_string_including('bin/jobs', 'config.active_job.queue_adapter = :async'))
+      )
+      expect(run_task[:status]).to eq(0)
+    end
+
+    it 'says nothing when a worker is running' do
+      register_worker
+
+      expect(messages).to be_empty
+    end
+
+    it 'warns when the only worker has stopped sending heartbeats' do
+      register_worker(last_heartbeat_at: 10.minutes.ago)
+
+      expect(findings_at(:warning)).to include(no_worker)
+    end
+
+    it 'does not count other Solid Queue processes as workers' do
+      register_worker(kind: 'Dispatcher')
+
+      expect(findings_at(:warning)).to include(no_worker)
+    end
+
+    context 'with the async adapter, as on the F/OSS release' do
+      let(:adapter_name) { 'async' }
+
+      it 'says nothing' do
+        expect(messages).to be_empty
+      end
+    end
+  end
+
   describe 'report' do
     it 'lists errors first, then warnings, then notices' do
       hide_const('TEX_PATH')
