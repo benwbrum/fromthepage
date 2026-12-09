@@ -506,6 +506,15 @@ Fromthepage::Application.routes.draw do
       get 'export', as: :export, to: 'export#index'
       get 'edit_fields', as: :edit_fields, to: 'transcription_field#edit_fields'
       get 'edit_metadata_fields', as: :edit_metadata_fields, to: 'transcription_field#edit_metadata_fields'
+      get 'metadata_fields/:field_id/subject_headings', as: :subject_headings, to: 'subject_headings#show'
+      patch 'metadata_fields/:field_id/subject_headings', to: 'subject_headings#update'
+      get 'metadata_fields/:field_id/subject_headings/template', as: :subject_headings_template, to: 'subject_headings#template'
+      get 'metadata_fields/:field_id/subject_headings/buttons', as: :subject_headings_buttons, to: 'subject_headings#buttons'
+      get 'metadata_fields/:field_id/subject_headings/validation/new', as: :new_subject_headings_validation, to: 'subject_headings#new_validation'
+      get 'metadata_fields/:field_id/subject_headings/validation', as: :subject_headings_validation, to: 'subject_headings#validation'
+      post 'metadata_fields/:field_id/subject_headings/validation', to: 'subject_headings#create_validation'
+      get 'metadata_fields/:field_id/subject_headings/validation/report', as: :subject_headings_report, to: 'subject_headings#report'
+      post 'metadata_fields/:field_id/subject_headings/validation/retry', as: :subject_headings_retry, to: 'subject_headings#retry_validation'
       get 'facets'
       post 'search', to: 'collection#facet_search', as: 'facet_search'
       get 'search', to: 'collection#search', as: 'search'
@@ -521,7 +530,11 @@ Fromthepage::Application.routes.draw do
       scope module: :collection do
         resource :ai_transcriptions, only: [:edit, :create, :update]
         resources :ai_transcriptions, only: [:show], controller: 'ai_transcriptions'
-        resource :ai_work_metadata, only: [:create], controller: 'ai_work_metadata'
+        resource :ai_work_metadata, only: [:create], controller: 'ai_work_metadata' do
+          post :sample
+          post :remainder
+          post :retry
+        end
         resources :ai_work_metadata, only: [:show], controller: 'ai_work_metadata'
       end
 

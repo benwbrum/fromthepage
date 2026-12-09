@@ -7,6 +7,15 @@ class UserMailer < ActionMailer::Base
 
   before_action :add_inline_attachments!
 
+  def subject_heading_validation_finished(validation, recipient: nil)
+    @validation = validation
+    @field = validation.transcription_field
+    @collection = @field.collection
+    @review_url = collection_subject_headings_validation_url(@collection.owner, @collection, @field)
+    subject = validation.status == 'failed' ? 'Your subject heading validation failed' : 'Your subject heading validation is ready to review'
+    mail to: (recipient || @collection.owner).email, subject: subject
+  end
+
   # Subject can be set in your I18n file at config/locales/en.yml
   # with the following lookup:
   #

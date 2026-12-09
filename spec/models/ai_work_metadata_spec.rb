@@ -72,6 +72,14 @@ RSpec.describe AiWorkMetadata, type: :model do
       expect(ai_work_metadata).not_to be_regenerable
     end
 
+    it 'is not blank when a finished draft has only subject heading candidates' do
+      ai_work_metadata.status = :finished
+      ai_work_metadata.subject_heading_candidates = { '7' => [{ 'heading' => 'Agriculture' }] }
+
+      expect(ai_work_metadata).not_to be_blank_result
+      expect(ai_work_metadata).not_to be_regenerable
+    end
+
     it 'is regenerable when new or errored' do
       ai_work_metadata.status = :new
       expect(ai_work_metadata).to be_regenerable
@@ -121,6 +129,19 @@ RSpec.describe AiWorkMetadata, type: :model do
   describe 'status enum' do
     it 'defaults to new' do
       expect(create(:ai_work_metadata)).to be_status_new
+    end
+  end
+
+  describe '#draft_values' do
+    it 'adds suggested subject headings to the draft values by field id' do
+      draft = AiWorkMetadata.new(metadata_json: { '1' => 'A title' },
+                                 subject_heading_candidates: { '7' => [{ 'heading' => 'Agriculture', 'uri' => 'http://id.loc.gov/x' }, { 'heading' => 'Cotton' }], '8' => [] })
+      expect(draft.draft_values).to eq('1' => 'A title', '7' => ['Agriculture', 'Cotton'])
+      expect(draft.metadata_json).to eq('1' => 'A title')
+    end
+
+    it 'handles drafts without metadata or candidates' do
+      expect(AiWorkMetadata.new.draft_values).to eq({})
     end
   end
 end

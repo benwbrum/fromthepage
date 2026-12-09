@@ -108,6 +108,22 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_160000) do
     t.index ["status"], name: "index_ai_work_metadata_on_status"
     t.index ["work_id"], name: "index_ai_work_metadata_on_work_id"
     t.check_constraint "json_valid(`metadata`)", name: "metadata"
+    t.text "subject_heading_candidates", size: :medium
+    t.bigint "ai_work_metadata_run_id"
+    t.datetime "reviewed_at"
+    t.index ["ai_work_metadata_run_id"], name: "index_ai_work_metadata_on_ai_work_metadata_run_id"
+  end
+
+  create_table "ai_work_metadata_runs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "collection_id", null: false
+    t.integer "user_id"
+    t.string "kind", null: false
+    t.text "example_work_ids"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "started_at"
+    t.index ["collection_id"], name: "index_ai_work_metadata_runs_on_collection_id"
+    t.index ["user_id"], name: "index_ai_work_metadata_runs_on_user_id"
   end
 
   create_table "article_article_links", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
@@ -1030,6 +1046,43 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_160000) do
     t.check_constraint "json_valid(`metadata`)", name: "metadata"
   end
 
+  create_table "subject_heading_inventories", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "transcription_field_id", null: false
+    t.string "filename", null: false
+    t.integer "row_count", null: false
+    t.text "source_rows", size: :medium, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["transcription_field_id"], name: "index_subject_heading_inventories_on_transcription_field_id", unique: true
+  end
+
+  create_table "subject_heading_validations", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "transcription_field_id", null: false
+    t.string "filename", null: false
+    t.integer "row_count", null: false
+    t.text "source_rows", size: :medium, null: false
+    t.text "report_csv", size: :medium
+    t.string "status", default: "queued", null: false
+    t.string "token"
+    t.text "error_message"
+    t.integer "processed_count", default: 0, null: false
+    t.integer "total_count", default: 0, null: false
+    t.datetime "completed_at"
+    t.datetime "notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["transcription_field_id"], name: "index_subject_heading_validations_on_transcription_field_id", unique: true
+  end
+
+  create_table "subject_headings", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "subject_heading_inventory_id", null: false
+    t.string "heading", limit: 1000, null: false
+    t.string "uri", limit: 1000
+    t.string "normalized_key", limit: 64, null: false
+    t.index ["subject_heading_inventory_id", "normalized_key"], name: "index_headings_on_inventory_and_key", unique: true
+    t.index ["subject_heading_inventory_id"], name: "index_headings_on_inventory"
+  end
+
   create_table "table_cells", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
     t.integer "work_id"
     t.integer "page_id"
@@ -1315,6 +1368,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_160000) do
     t.float "bottom_offset", default: 1.0
     t.boolean "row_highlight", default: false
     t.string "field_type", default: "transcription"
+    t.text "subject_heading_instructions"
   end
 
   create_table "users", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
@@ -1498,7 +1552,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_160000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "ai_transcriptions", "pages", on_delete: :cascade
+  add_foreign_key "ai_work_metadata", "ai_work_metadata_runs", on_delete: :nullify
   add_foreign_key "ai_work_metadata", "works", on_delete: :cascade
+  add_foreign_key "ai_work_metadata_runs", "collections", on_delete: :cascade
+  add_foreign_key "ai_work_metadata_runs", "users", on_delete: :nullify
   add_foreign_key "bulk_exports", "collections"
   add_foreign_key "bulk_exports", "document_sets"
   add_foreign_key "bulk_exports", "users"
@@ -1534,4 +1591,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_160000) do
   add_foreign_key "thredded_user_post_notifications", "users", on_delete: :cascade
   add_foreign_key "work_facets", "works"
   add_foreign_key "works", "metadata_description_versions"
+  add_foreign_key "subject_heading_inventories", "transcription_fields", on_delete: :cascade
+  add_foreign_key "subject_heading_validations", "transcription_fields", on_delete: :cascade
+  add_foreign_key "subject_headings", "subject_heading_inventories", on_delete: :cascade
 end
