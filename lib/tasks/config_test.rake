@@ -70,6 +70,25 @@ namespace :fromthepage do
                    "On Debian and Ubuntu: sudo apt-get install #{package}")
     end
 
+    # Accessible PDF export. The grover gem loads without Node.js, Puppeteer or
+    # Chrome and only fails when it makes a PDF, so make a small one.
+    begin
+      Grover.new('<p>Test</p>').to_pdf
+    rescue SystemCallError, Grover::Error => e
+      fix =
+        case e
+        when Errno::ENOENT
+          "Install Node.js, then run `npm ci --omit=dev` in #{Rails.root}"
+        when Grover::DependencyError
+          "Run `npm ci --omit=dev` in #{Rails.root}"
+        else
+          "As the user that runs the app, run `npx puppeteer browsers install chrome` in #{Rails.root}; " \
+          'if Chrome is installed but does not start, see https://pptr.dev/troubleshooting'
+        end
+      warning.call("Grover could not make a PDF, so accessible PDF export will not work. #{fix}. " \
+                   "The error was: #{e.message.squish.truncate(300)}")
+    end
+
     # Image processing
     working_directory = File.join('public', 'images', 'working')
     unless File.writable?(Rails.root.join(working_directory))

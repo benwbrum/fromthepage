@@ -8,6 +8,7 @@ describe 'fromthepage:check_installation_config' do
   end
 
   let(:task) { Rake::Task['fromthepage:check_installation_config'] }
+  let(:grover) { instance_double(Grover, to_pdf: '%PDF-') }
   let(:working_directory) { Rails.root.join('public', 'images', 'working') }
   # Every variable the task reads; the real ENV's values are hidden so each example controls them.
   let(:checked_vars) do
@@ -90,6 +91,7 @@ describe 'fromthepage:check_installation_config' do
     stub_const('SMTP_ENABLED', true)
     stub_const('GUEST_TRANSCRIPTION_ENABLED', true)
     allow(Kernel).to receive(:system).and_return(true)
+    allow(Grover).to receive(:new).and_return(grover)
     allow(File).to receive(:writable?).and_call_original
     allow(File).to receive(:writable?).with(working_directory).and_return(true)
     allow(ActionMailer::Base).to receive(:default_url_options).and_return(host: 'transcribe.example.org')
@@ -172,6 +174,45 @@ describe 'fromthepage:check_installation_config' do
       run_task
 
       expect(Kernel).to have_received(:system).with('command -v xelatex > /dev/null 2>&1')
+    end
+  end
+
+  describe 'accessible PDF export' do
+    def pdf_warning_for(error)
+      allow(grover).to receive(:to_pdf).and_raise(error)
+      warnings = findings_at(:warning)
+
+      expect(warnings).to contain_exactly(a_string_starting_with('Grover could not make a PDF'))
+      warnings.first
+    end
+
+    it 'makes a PDF to check that Grover works' do
+      run_task
+
+      expect(grover).to have_received(:to_pdf)
+    end
+
+    it 'warns to install Node.js when it is missing' do
+      expect(pdf_warning_for(Errno::ENOENT.new('node'))).to include('Install Node.js', 'npm ci --omit=dev')
+    end
+
+    it 'warns to install the npm packages when Puppeteer is missing' do
+      warning = pdf_warning_for(Grover::DependencyError.new("Cannot find module 'puppeteer'."))
+
+      expect(warning).to include('Run `npm ci --omit=dev`', "Cannot find module 'puppeteer'.")
+      expect(warning).not_to include('Install Node.js')
+    end
+
+    it 'warns to install Chrome when it is missing or does not start, with the error on one line' do
+      warning = pdf_warning_for(Grover::JavaScript::Error.new("Could not find Chrome (ver. 1).\n This can occur"))
+
+      expect(warning).to include('npx puppeteer browsers install chrome', 'Could not find Chrome (ver. 1). This can occur')
+    end
+
+    it 'does not fail the check' do
+      allow(grover).to receive(:to_pdf).and_raise(Grover::Error)
+
+      expect(run_task[:status]).to eq(0)
     end
   end
 
