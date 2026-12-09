@@ -74,17 +74,7 @@
     .page-columns(data-layout-mode="#{@layout_mode}")
       .page-column.page-imagescan(id="leftColumn")
         .page-preview(*language_attrs(@collection))
-          .work-page_content
-            -@work.pages.each do |page|
-              -if page.work.pages_are_meaningful
-                h4.work-page_title =page.title
-
-              .work-page_text[*language_attrs(@collection)]
-                -transcription = xml_to_html(page.xml_text, false)
-                -if page.status_blank?
-                  p.nodata_text ==t('.this_page_is_blank')
-                -elsif transcription.present?
-                  ==transcription.force_encoding('utf-8')
+          =render 'metadata_source_text', work: @work, collection: @collection
         .page-imagescan.page-image
           =render :partial => '/shared/osd_div'
         .page-original

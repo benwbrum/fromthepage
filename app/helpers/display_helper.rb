@@ -1,6 +1,11 @@
 module DisplayHelper
   include AbstractXmlHelper
 
+  def ai_transcription_provenance(ai_transcription)
+    t('display.ai_text.ai_text_generated_with', model: ai_transcription.model,
+      date: ai_transcription.created_at.strftime('%B %e, %Y'))
+  end
+
   # Render a transcription_json hash as the same HTML format produced by
   # TranscriptionField::Lib::Utils.parse_fields — i.e. what the overview tab
   # displays.  Works for both the human page.transcription_json and the AI
