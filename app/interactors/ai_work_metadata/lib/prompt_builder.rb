@@ -7,10 +7,10 @@ class AiWorkMetadata::Lib::PromptBuilder
     collection = work.collection
     @description_instructions = configuration ? configuration.fetch('instructions') : collection.description_instructions
     ordered_fields = if configuration
-                       AiWorkMetadata::Lib::Configuration.fields(configuration)
-                     else
-                       collection.metadata_fields.order(:line_number, :position)
-                     end
+      AiWorkMetadata::Lib::Configuration.fields(configuration)
+    else
+      collection.metadata_fields.order(:line_number, :position)
+    end
     @prompt_fields = ordered_fields.reject { |field| field.input_type == 'subject_headings' }
     @fields = @prompt_fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
   end
