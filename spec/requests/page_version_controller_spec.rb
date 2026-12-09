@@ -17,10 +17,11 @@ RSpec.describe PageVersionController do
       login_as(owner, scope: :user)
     end
 
-    it 'lists page versions for a page' do
+    it 'lists page versions in the wide layout' do
       get collection_page_version_path(owner, collection, work, page)
 
       expect(response).to have_http_status(:ok)
+      expect(Capybara.string(response.body)).to have_css('body.layout-wide main.page-area > .page-body .diff-versions')
     end
 
     it 'uses the requested comparison version' do
@@ -40,6 +41,7 @@ RSpec.describe PageVersionController do
 
       rendered_page = Capybara.string(response.body)
 
+      expect(rendered_page).to have_css('body.layout-wide main.page-area > .page-body .diff-versions')
       expect(rendered_page).to have_css(
         "form.diff-title-action input[type='submit'][value='Restore'][title='Replace the current text with the transcription from this version']"
       )

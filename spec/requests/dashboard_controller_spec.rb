@@ -10,6 +10,18 @@ describe DashboardController do
   let!(:guest) { create(:unique_user, :with_real_name, guest: true) }
   let!(:collection) { create(:collection, owner_user_id: owner.id) }
 
+  it 'renders dashboards and Find a Project in the shared narrow layout' do
+    login_as owner
+
+    [dashboard_owner_path, dashboard_watchlist_path, landing_page_path].each do |path|
+      get path
+
+      expect(response).to have_http_status(:ok)
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css('html.layout-tiered body:not(.layout-wide) main.page-area > .page-body')).to be_present
+    end
+  end
+
   describe '#dashboard_role' do
     let(:action_path) { dashboard_role_path }
 

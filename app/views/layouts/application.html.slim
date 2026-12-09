@@ -3,12 +3,11 @@
 -if content_for?(:thredded) && @collection
   =render partial: '/shared/collection_tabs', locals: { selected: 14, collection_id: @collection.id }
 
--tiered_layout = content_for?(:page_header)
--# Views with a shared page header can opt in with `content_for :layout_tier, 'wide'`.
--layout_classes = [('monitor-view' if @is_monitor_view), ('layout-wide' if tiered_layout && yield(:layout_tier) == 'wide')]
+-# Views can opt in with `content_for :layout_tier, 'wide'`.
+-layout_classes = [('monitor-view' if @is_monitor_view), ('layout-wide' if yield(:layout_tier) == 'wide')]
 
 doctype html
-html lang="en-US" class=('layout-tiered' if tiered_layout)
+html lang="en-US" class=('layout-tiered' unless @is_monitor_view)
   head
     meta(charset="utf-8")
     meta(http-equiv="X-UA-Compatible" content="IE=edge")
@@ -108,19 +107,13 @@ html lang="en-US" class=('layout-tiered' if tiered_layout)
 
     =(yield :content_above).force_encoding 'UTF-8'
 
-    main.wrapper class=('page-area' if tiered_layout)
+    main.wrapper.page-area
       -if content_for?(:thredded)
         =javascript_include_tag 'thredded'
-      -if tiered_layout
-        .page-header
-          =render partial: '/shared/breadcrumbs'
-          =yield :page_header
-        .page-body
-          =yield.force_encoding 'UTF-8'
-          =(yield :content_below).force_encoding 'UTF-8'
-          =render partial: '/shared/user_collection_footer'
-      -else
+      .page-header
         =render partial: '/shared/breadcrumbs'
+        =yield :page_header
+      .page-body
         -if content_for?(:thredded) && @collection.nil?
           =render partial: '/admin/header'
         =yield.force_encoding 'UTF-8'
