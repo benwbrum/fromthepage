@@ -136,14 +136,15 @@
   max-width: none;
 }
 
-.page-area .page-body {
+.page-area > .page-body {
   // The old wrapper cap included 3rem of padding on each side.
   max-width: $widthMax - 6 * $remSize;
   margin-left: 0;
   margin-right: auto;
 }
 
-.layout-wide .page-area .page-body {
+.layout-wide .page-area > .page-body,
+.monitor-view .page-area > .page-body {
   max-width: none;
 }
 

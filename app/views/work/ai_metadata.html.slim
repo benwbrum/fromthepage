@@ -1,3 +1,4 @@
+-content_for :layout_tier, 'wide'
 =javascript_include_tag "transcribe"
 =render partial: '/shared/description_tabs', locals: { selected: 10, page_id: @work.slug }
 
@@ -21,20 +22,15 @@
             =select_tag :engine, options_for_select(@finished_ai_work_metadata_by_engine.map { |engine, draft| ["#{draft.model} (#{l(draft.updated_at, format: :short)})", engine] }, @selected_ai_engine), onchange: 'this.form.submit()', 'aria-label': t('.select_model')
         -else
           =t('.generated_with', model: @ai_work_metadata.model, date: l(@ai_work_metadata.updated_at, format: :long))
+        -if @latest_ai_metadata_attempt&.status_new? || @latest_ai_metadata_attempt&.status_processing?
+          p =t('.replacement_pending')
+        -elsif @latest_ai_metadata_attempt&.status_error?
+          p =t('.replacement_failed')
 
   #work-ai-metadata.page-columns(data-layout-mode="ltr")
     .page-column.page-imagescan
       .page-preview
-        .work-page_content
-          -@work.pages.each do |page|
-            -if page.work.pages_are_meaningful
-              h4.work-page_title =page.title
-            .work-page_text[*language_attrs(@collection)]
-              -transcription =xml_to_html(page.xml_text, false)
-              -if page.status_blank?
-                p.nodata_text =t('work.describe.this_page_is_blank')
-              -elsif transcription.present?
-                ==transcription.force_encoding('utf-8')
+        =render 'metadata_source_text', work: @work, collection: @collection
       .page-imagescan.page-image
         =render partial: '/shared/osd_div'
       .page-original
@@ -45,7 +41,7 @@
     .page-column
       .page-preview
         -if (values = @ai_work_metadata.draft_values).present?
-          -@collection.metadata_fields.order(:line_number, :position).each do |field|
+          -@ai_work_metadata.draft_fields.each do |field|
             -value = values[field.id.to_s]
             -next if value.nil?
             p

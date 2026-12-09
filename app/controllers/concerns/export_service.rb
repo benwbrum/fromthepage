@@ -128,8 +128,8 @@ module ExportService
     )
   end
 
-  def export_work_metadata_csv(path:, collection:)
-    result = Work::Metadata::ExportCsv.new(collection: collection, works: collection.works).call
+  def export_work_metadata_csv(path:, collection:, works:)
+    result = Work::Metadata::ExportCsv.new(collection: collection, works: works).call
     write_artifact(
       base: path,
       relative: 'work_metadata.csv',

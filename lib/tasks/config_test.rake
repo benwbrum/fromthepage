@@ -126,6 +126,16 @@ namespace :fromthepage do
         warning.call('There is no admin account, so nobody can make project owners. ' \
                      'Sign up, then run in the Rails console: User.find_by(login: "your_login").update!(admin: true)')
       end
+
+      # Solid Queue only runs jobs while its own process is up; without one they
+      # queue forever. Other adapters, like Rails' default :async, need no check.
+      if ActiveJob::Base.queue_adapter_name == 'solid_queue' &&
+         !SolidQueue::Process.where(kind: 'Worker', last_heartbeat_at: SolidQueue.process_alive_threshold.ago..).exists?
+        warning.call('No Solid Queue worker is running, so background jobs will be queued but never run. ' \
+                     "Either keep `RAILS_ENV=#{Rails.env} bin/jobs` running alongside the web server, or set " \
+                     "config.active_job.queue_adapter = :async in #{environment_file} to run jobs inside the web server " \
+                     '(no extra process, but queued jobs are lost when it restarts)')
+      end
     rescue ActiveRecord::ActiveRecordError => e
       error.call("Could not query the database (#{e.class}); check config/database.yml")
     end

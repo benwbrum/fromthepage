@@ -11,27 +11,27 @@ describe AiWorkMetadata::Create do
 
   let(:user) { owner }
   let(:model) { nil }
-  let(:retranscribe) { false }
 
   let(:result) do
-    described_class.new(work: work, user: user, model: model, retranscribe: retranscribe).call
+    described_class.new(work: work, user: user, model: model).call
   end
 
   before do
     Current.user = user
   end
 
-  it 'initializes a processing ai_work_metadata record' do
+  it 'queues a new ai_work_metadata record' do
     expect(result.success?).to be_truthy
     expect(result.ai_work_metadata).to have_attributes(
       work_id: work.id,
       model: AiWorkMetadata::DEFAULT_MODEL,
-      status: 'processing'
+      status: 'new'
     )
   end
 
   it 'builds a prompt referencing the metadata fields' do
     expect(result.ai_work_metadata.prompt).to include(text_field.id.to_s)
+    expect(result.ai_work_metadata.generation_configuration.fetch('fields')).to include(a_hash_including('id' => text_field.id, 'label' => 'Title'))
   end
 
   context 'when a custom model is used' do
@@ -84,61 +84,22 @@ describe AiWorkMetadata::Create do
     end
   end
 
-  context 'when an ai_work_metadata for the same engine already exists' do
-    context 'when status is new' do
-      let!(:ai_work_metadata) { create(:ai_work_metadata, work_id: work.id, status: :new) }
-
-      it 'updates the existing record to processing' do
-        expect(result.success?).to be_truthy
-        expect(result.ai_work_metadata.id).to eq(ai_work_metadata.id)
-        expect(result.ai_work_metadata.status).to eq('processing')
-      end
-    end
-
-    context 'when status is processing' do
-      let!(:ai_work_metadata) { create(:ai_work_metadata, work_id: work.id, status: :processing) }
+  %i[new processing].each do |status|
+    context "when a draft is #{status}" do
+      before { create(:ai_work_metadata, work: work, status: status) }
 
       it 'blocks the user from creating a duplicate' do
-        expect(result.success?).to be_falsey
-        expect(result.full_errors.message).to eq('AI Work Metadata generation is either in progress or completed!')
-      end
-
-      context 'when retranscribe is true' do
-        let(:retranscribe) { true }
-
-        it 'creates a new processing record' do
-          expect(result.success?).to be_truthy
-          expect(result.ai_work_metadata.id).not_to eq(ai_work_metadata.id)
-        end
+        expect { result }.not_to change { work.ai_work_metadata.count }
+        expect(result.full_errors).to be_a(described_class::AlreadyRunning)
       end
     end
+  end
 
-    context 'when status is finished' do
-      let!(:ai_work_metadata) do
-        create(:ai_work_metadata, work_id: work.id, status: :finished,
-                                  metadata_json: { text_field.id.to_s => 'A title' })
-      end
+  it 'rolls back the attempt when the job cannot be queued' do
+    allow(AiWorkMetadata::GenerateJob).to receive(:perform_later).and_return(false)
 
-      it 'blocks the user from creating a duplicate' do
-        expect(result.success?).to be_falsey
-        expect(result.full_errors.message).to eq('AI Work Metadata generation is either in progress or completed!')
-      end
-    end
-
-    context 'when status is finished but every field came back null' do
-      let!(:ai_work_metadata) do
-        create(:ai_work_metadata, work_id: work.id, status: :finished, prompt: 'Old prompt',
-                                  metadata_json: { text_field.id.to_s => nil })
-      end
-
-      it 'requeues the existing record with a rebuilt prompt' do
-        expect { result }.not_to change(AiWorkMetadata, :count)
-        expect(result.success?).to be_truthy
-        expect(result.ai_work_metadata.id).to eq(ai_work_metadata.id)
-        expect(ai_work_metadata.reload).to be_status_processing
-        expect(ai_work_metadata.prompt).to include(text_field.id.to_s)
-      end
-    end
+    expect { result }.not_to change { work.ai_work_metadata.count }
+    expect(result.full_errors).to be_a(ActiveJob::EnqueueError)
   end
 
   context 'when user has no permission' do

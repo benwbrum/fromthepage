@@ -35,6 +35,16 @@ describe AiWorkMetadata::Generate do
     end
   end
 
+  it 'validates work-level responses against the field options saved with the prompt' do
+    text_field.update!(input_type: 'select', options: 'A great title')
+    ai_work_metadata.update!(generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection))
+    text_field.update!(options: 'A different title')
+    create(:transcription_field, :as_metadata, :text_field, collection: collection, label: 'New field')
+
+    expect(result.success?).to be(true)
+    expect(ai_work_metadata.reload.metadata_json).to eq(text_field.id.to_s => 'A great title')
+  end
+
   it 'calls the Gemini handler with the stored model and prompt' do
     handler = instance_double(AiWorkMetadata::Lib::Gemini::GenerateHandler, perform: handler_response)
     expect(AiWorkMetadata::Lib::Gemini::GenerateHandler).to receive(:new)

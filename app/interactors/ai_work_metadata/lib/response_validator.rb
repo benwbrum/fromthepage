@@ -1,10 +1,10 @@
 class AiWorkMetadata::Lib::ResponseValidator
   SKIP_TYPES = %w[instruction subject_headings].freeze
 
-  def initialize(collection:, response_text:)
-    @subject_field_ids = collection.metadata_fields.select(&:subject_headings?).map { |f| f.id.to_s }
+  def initialize(response_text:, collection: nil, fields: collection.metadata_fields)
+    @subject_field_ids = fields.select { |field| field.input_type == 'subject_headings' }.map { |field| field.id.to_s }
     @response_text = response_text
-    @fields = collection.metadata_fields.reject { |f| SKIP_TYPES.include?(f.input_type) }
+    @fields = fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
     @errors = []
     @parsed_json = nil
   end

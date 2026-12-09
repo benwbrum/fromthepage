@@ -1,8 +1,12 @@
 <% if @result.success? %>
   <%= turbo_flash(t('.success'), :notice) %>
+<% elsif @result.full_errors.is_a?(AiWorkMetadata::Create::AlreadyRunning) %>
+  <%= turbo_flash(t('.already_running'), :notice) %>
+<% elsif @result.full_errors.is_a?(AiWorkMetadata::Create::NoFields) %>
+  <%= turbo_flash(t('work.ai_work_metadata.form.no_metadata_fields'), :error) %>
 <% else %>
-  <%= turbo_flash(t('errors.error'), :error) %>
+  <%= turbo_flash(t('.unable_to_queue'), :error) %>
 <% end %>
-<% if ai_work_metadata_form_available?(@collection) %>
+<% if ai_work_metadata_form_available?(@collection) || (feature_enabled?(:ai_work_metadata) && @work.ai_work_metadata.exists?) %>
   <%= turbo_stream.update('ai-work-metadata-settings', partial: 'work/ai_work_metadata/form', locals: { collection: @collection, work: @work }) %>
 <% end %>

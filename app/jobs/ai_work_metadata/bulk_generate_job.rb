@@ -15,6 +15,7 @@ class AiWorkMetadata::BulkGenerateJob < ApplicationJob
     ai_work_metadata_records = works.flat_map(&:ai_work_metadata)
 
     ai_work_metadata_records.each do |ai_work_metadata|
+      next if ai_work_metadata.generation_configuration
       next unless ai_work_metadata.status_processing? || ai_work_metadata.status_new?
 
       AiWorkMetadata::GenerateJob.perform_later(

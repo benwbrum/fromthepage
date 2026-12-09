@@ -106,6 +106,31 @@ describe WorkController, '#ai_metadata' do
     )
   end
 
+  it 'keeps the previous draft visible until a new attempt succeeds' do
+    field = create(:transcription_field, :as_metadata, :text_field, collection: collection, label: 'Original label')
+    previous = create(:ai_work_metadata, work: work, status: :finished, created_at: 1.hour.ago,
+                        generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection),
+                        metadata_json: { field.id.to_s => 'Original value' })
+    field.update!(label: 'New label')
+    replacement = create(:ai_work_metadata, work: work, status: :new,
+                           generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection))
+    login_as owner
+    path = collection_work_ai_metadata_path(owner, collection, work)
+
+    get path
+    expect(response.body).to include('Original label', 'Original value', 'A new draft is in progress.')
+
+    replacement.update!(status: :error)
+    get path
+    expect(response.body).to include('Original value', 'The latest attempt failed.')
+
+    replacement.update!(status: :finished, metadata_json: { field.id.to_s => 'Updated value' })
+    get path
+    expect(response.body).to include('New label', 'Updated value')
+    expect(response.body).not_to include('Original value', 'The latest attempt failed.')
+    expect(previous.reload).to be_status_finished
+  end
+
   it 'redirects a non-owner visitor when the collection has ai drafts disabled' do
     collection.update!(ai_draft_disabled: true)
     create(
