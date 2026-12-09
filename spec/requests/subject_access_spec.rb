@@ -157,7 +157,7 @@ RSpec.describe 'Subject access', type: :request do
       if action == :relationship_graph
         it 'allows a subject through a public set whose parent collection is private' do
           collection.update!(visibility: :private, supports_document_sets: true)
-          set = create(:document_set, :public, collection: collection, owner: owner, works: [work])
+          set = create(:document_set, :public, collection_id: collection.id, owner_user_id: owner.id, works: [work])
 
           get subject_path(context: set)
 
@@ -240,7 +240,7 @@ RSpec.describe 'Subject access', type: :request do
 
   context 'for relationship graph access through a document set' do
     let(:endpoint) { :relationship_graph }
-    let(:set) { create(:document_set, :public, collection: collection, owner: owner, works: [work]) }
+    let(:set) { create(:document_set, :public, collection_id: collection.id, owner_user_id: owner.id, works: [work]) }
 
     before { collection.update!(visibility: :private, supports_document_sets: true) }
 
@@ -294,24 +294,53 @@ RSpec.describe 'Subject access', type: :request do
     end
 
     it 'rejects conflicting set contexts' do
-      other_set = create(:document_set, :public, collection: collection, owner: owner, works: [work])
+      other_set = create(:document_set, :public, collection_id: collection.id, owner_user_id: owner.id, works: [work])
 
       get subject_path(context: set), params: { document_set_id: other_set.slug }
 
       expect_subject_not_found
     end
 
-    it 'requires access to a private set even when its parent collection allows API access' do
-      collection.update!(api_access: true)
-      set.update!(visibility: :private)
+    context 'when a private set has a parent collection with Open API enabled' do
+      before do
+        collection.update!(api_access: true)
+        set.update!(visibility: :private)
+      end
 
-      get subject_path(context: set)
-      expect_subject_not_found
+      it 'serves the set graph to a signed-out visitor and checks API access on each request' do
+        outside_work = create(:work, collection: collection, owner: owner)
+        article.pages << create(:page, work: outside_work)
 
-      login_as visitor
-      get subject_path, params: { document_set_id: set.slug }
+        get subject_path(context: set)
 
-      expect_subject_not_found
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)['nodes'].pluck('id')).to contain_exactly("S#{article.id}", "D#{page.id}")
+
+        collection.update!(api_access: false)
+        get subject_path(context: set)
+
+        expect_subject_not_found
+      end
+
+      it 'serves the set graph when a signed-out visitor selects the set under the parent URL' do
+        get subject_path, params: { document_set_id: set.slug }
+
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)['nodes'].pluck('id')).to contain_exactly("S#{article.id}", "D#{page.id}")
+      end
+
+      it 'keeps the subject page private' do
+        get collection_article_show_path(owner, set, article)
+
+        expect_subject_not_found
+      end
+
+      it 'requires a signed-in visitor to have access to the private set' do
+        login_as visitor
+        get subject_path, params: { document_set_id: set.slug }
+
+        expect_subject_not_found
+      end
     end
 
     it 'allows an authorized collaborator to view a private set graph' do
