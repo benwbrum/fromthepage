@@ -1,75 +1,46 @@
 class AiWorkMetadata::Create < ApplicationInteractor
   include AiWorkMetadata::Lib::Common
 
-  attr_accessor :ai_work_metadata
+  class AlreadyRunning < StandardError; end
+  class NoFields < StandardError; end
 
-  # All AiWorkMetadata db record creation MUST go through this interactor
-  # This interactor will handle sanitation of params and defaults
-  # as well as permission checking to prevent abuse
-  #
-  # @params work: required
-  #   - Work record to create ai_work_metadata for
-  # @params user: required
-  #   - User record to create ai_work_metadata
-  #   - User must be admin OR like_owner? to create ai_work_metadata
-  # @params model: optional
-  #   - AI Model to be used. ex: 'gemini-3.7-flash'
-  #   - defaults to `AiWorkMetadata::DEFAULT_MODEL`
-  # @params retranscribe
-  #   - If ai_work_metadata exists, checks if we want to regenerate a new one
-  #   - default: false
-  def initialize(work:, user:, model: nil, retranscribe: false)
+  attr_reader :ai_work_metadata
+
+  # Starts one work-level attempt using the currently saved project settings.
+  # @params work: required Work
+  # @params user: required collection owner or admin
+  # @params model: optional Gemini model
+  def initialize(work:, user:, model: nil)
     @work = work
     @collection = work.collection
     @user = user
-
     @model = model
-    @retranscribe = retranscribe
 
     super
   end
 
   def perform
     check_user_permission
+    model = sanitize_model
 
-    raise ArgumentError, 'Collection has no metadata fields configured' unless @collection.metadata_fields.exists?
+    @collection.with_lock do
+      if @work.ai_work_metadata.active.exists?
+        raise AlreadyRunning, 'AI metadata generation is already in progress'
+      end
 
-    @sanitized_model = sanitize_model
-    @sanitized_prompt = build_prompt
+      configuration = AiWorkMetadata::Lib::Configuration.capture(@collection)
+      raise NoFields, 'Collection has no metadata fields configured' if configuration.fetch('fields').empty?
 
-    @ai_work_metadata = find_or_generate_ai_work_metadata
-  end
-
-  private
-
-  def find_or_generate_ai_work_metadata
-    ai_work_metadata = latest_ai_work_metadata_for_model_engine
-
-    if ai_work_metadata.nil? || ((ai_work_metadata.status_finished? || ai_work_metadata.status_processing?) && @retranscribe)
-      return AiWorkMetadata.create!(
-        work_id: @work.id,
-        status: :processing,
-        model: @sanitized_model,
-        prompt: @sanitized_prompt
-      )
-    elsif ai_work_metadata.regenerable?
-      ai_work_metadata.update!(
-        status: :processing,
-        model: @sanitized_model,
-        prompt: @sanitized_prompt
+      @ai_work_metadata = @work.ai_work_metadata.create!(
+        model: model,
+        status: :new,
+        prompt: AiWorkMetadata::Lib::PromptBuilder.new(work: @work, configuration: configuration).build,
+        generation_configuration: configuration
       )
 
-      return ai_work_metadata
+      unless AiWorkMetadata::GenerateJob.perform_later(user_id: @user.id, ai_work_metadata_id: @ai_work_metadata.id)
+        raise ActiveJob::EnqueueError, 'AI metadata generation could not be queued'
+      end
     end
-
-    raise StandardError, 'AI Work Metadata generation is either in progress or completed!'
-  end
-
-  def latest_ai_work_metadata_for_model_engine
-    engine = AiWorkMetadata.engine_for_model(@sanitized_model)
-
-    @work.ai_work_metadata
-         .order(created_at: :desc)
-         .detect { |ai_work_metadata| ai_work_metadata.engine == engine }
   end
 end

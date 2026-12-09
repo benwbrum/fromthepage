@@ -88,6 +88,9 @@ class WorkController < ApplicationController
     @finished_ai_work_metadata_by_engine = @work.finished_ai_work_metadata_by_engine
     @selected_ai_engine = params[:engine].presence_in(@finished_ai_work_metadata_by_engine.keys) || @finished_ai_work_metadata_by_engine.keys.first
     @ai_work_metadata = @finished_ai_work_metadata_by_engine[@selected_ai_engine]
+    if current_user.like_owner?(@work.collection)
+      @latest_ai_metadata_attempt = @work.ai_work_metadata.order(created_at: :desc, id: :desc).first
+    end
     @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
   end
 

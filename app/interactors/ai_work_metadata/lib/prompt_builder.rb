@@ -1,11 +1,16 @@
 class AiWorkMetadata::Lib::PromptBuilder
   SKIP_TYPES = %w[instruction].freeze
 
-  def initialize(work:, examples: [])
+  def initialize(work:, examples: [], configuration: nil)
     @work = work
     @examples = examples
-    @collection = work.collection
-    ordered_fields = @collection.metadata_fields.order(:line_number, :position)
+    collection = work.collection
+    @description_instructions = configuration ? configuration.fetch('instructions') : collection.description_instructions
+    ordered_fields = if configuration
+                       AiWorkMetadata::Lib::Configuration.fields(configuration)
+                     else
+                       collection.metadata_fields.order(:line_number, :position)
+                     end
     @prompt_fields = ordered_fields.reject { |field| field.input_type == 'subject_headings' }
     @fields = @prompt_fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
   end
@@ -59,9 +64,9 @@ class AiWorkMetadata::Lib::PromptBuilder
   end
 
   def instructions
-    return '' if @collection.description_instructions.blank?
+    return '' if @description_instructions.blank?
 
-    "\nAdditional instructions from the project owner:\n#{@collection.description_instructions}\n"
+    "\nAdditional instructions from the project owner:\n#{@description_instructions}\n"
   end
 
   def field_list

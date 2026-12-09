@@ -21,6 +21,10 @@
             =select_tag :engine, options_for_select(@finished_ai_work_metadata_by_engine.map { |engine, draft| ["#{draft.model} (#{l(draft.updated_at, format: :short)})", engine] }, @selected_ai_engine), onchange: 'this.form.submit()', 'aria-label': t('.select_model')
         -else
           =t('.generated_with', model: @ai_work_metadata.model, date: l(@ai_work_metadata.updated_at, format: :long))
+        -if @latest_ai_metadata_attempt&.status_new? || @latest_ai_metadata_attempt&.status_processing?
+          p =t('.replacement_pending')
+        -elsif @latest_ai_metadata_attempt&.status_error?
+          p =t('.replacement_failed')
 
   #work-ai-metadata.page-columns(data-layout-mode="ltr")
     .page-column.page-imagescan
@@ -36,7 +40,7 @@
     .page-column
       .page-preview
         -if (values = @ai_work_metadata.draft_values).present?
-          -@collection.metadata_fields.order(:line_number, :position).each do |field|
+          -@ai_work_metadata.draft_fields.each do |field|
             -value = values[field.id.to_s]
             -next if value.nil?
             p

@@ -17,7 +17,7 @@
             td(colspan="2")
               h4 =t('.fields_heading')
               table
-                -@collection.metadata_fields.order(:line_number, :position).each do |field|
+                -@ai_work_metadata.draft_fields.each do |field|
                   -value = values[field.id.to_s]
                   -next if value.nil?
                   tr

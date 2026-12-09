@@ -6,6 +6,8 @@ pt:
       heading: Rascunho de Metadados de IA
       imported_metadata: Metadados importados
       reasoning: Raciocínio
+      replacement_failed: A última tentativa falhou. O último rascunho gerado com sucesso está sendo exibido.
+      replacement_pending: Um novo rascunho está sendo gerado. O último rascunho gerado com sucesso está sendo exibido.
       select_model: Selecionar modelo de IA
       source_material: Material de origem
     ai_transcriptions:
@@ -43,13 +45,21 @@ pt:
         success: Tentando novamente a tarefa de transcrição por IA.
     ai_work_metadata:
       create:
-        success: Trabalho de rascunho de metadados por IA iniciado.
+        already_running: A geração de metadados com IA já está em andamento.
+        success: O rascunho de metadados com IA entrou na fila.
+        unable_to_queue: Não foi possível colocar o rascunho de metadados com IA na fila. Tente novamente.
       form:
+        attempt: "%{model} · %{status} · %{date}"
+        current: Rascunho atual
         description: Gere rascunhos de metadados desta obra usando IA com Gemini.
-        drafts_heading: Rascunhos
+        drafts_heading: Histórico de rascunhos
         generate: Gerar rascunho de metadados com IA
         heading: Rascunho de metadados com IA
         no_metadata_fields: Configure os campos de metadados em Configuração de tarefas antes de gerar rascunhos de metadados com IA.
+        previous_settings: Gerado com configurações anteriores do projeto
+        regenerate: Gerar novamente o rascunho de metadados com IA
+        retry: Tentar novamente gerar o rascunho de metadados com IA
+        view_current: Ver o rascunho de IA atual
       show:
         back: Voltar às configurações de IA
         fields_heading: Campos do rascunho

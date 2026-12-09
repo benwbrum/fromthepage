@@ -6,6 +6,8 @@ de:
       heading: KI-Metadatenentwurf
       imported_metadata: Importierte Metadaten
       reasoning: Begründung
+      replacement_failed: Der letzte Versuch ist fehlgeschlagen. Der letzte erfolgreiche Entwurf wird angezeigt.
+      replacement_pending: Ein neuer Entwurf wird erstellt. Der letzte erfolgreiche Entwurf wird angezeigt.
       select_model: KI-Modell auswählen
       source_material: Quellmaterial
     ai_transcriptions:
@@ -43,13 +45,21 @@ de:
         success: KI-Transkriptionsauftrag wird wiederholt.
     ai_work_metadata:
       create:
-        success: KI-Metadaten-Entwurfsauftrag gestartet.
+        already_running: KI-Metadaten werden bereits erstellt.
+        success: Der KI-Metadatenentwurf wurde in die Warteschlange gestellt.
+        unable_to_queue: Der KI-Metadatenentwurf konnte nicht in die Warteschlange gestellt werden. Versuchen Sie es erneut.
       form:
+        attempt: "%{model} · %{status} · %{date}"
+        current: Aktueller Entwurf
         description: Erstellen Sie KI-Entwürfe der Metadaten dieses Werks mit Gemini.
-        drafts_heading: Entwürfe
+        drafts_heading: Entwurfsverlauf
         generate: KI-Metadatenentwurf erstellen
         heading: KI-Metadatenentwurf
         no_metadata_fields: Bitte konfigurieren Sie Metadatenfelder unter Aufgabenkonfiguration, bevor Sie KI-Metadatenentwürfe erstellen.
+        previous_settings: Mit früheren Projekteinstellungen erstellt
+        regenerate: KI-Metadatenentwurf neu erstellen
+        retry: KI-Metadatenentwurf erneut versuchen
+        view_current: Aktuellen KI-Entwurf anzeigen
       show:
         back: Zurück zu KI-Einstellungen
         fields_heading: Entwurfsfelder

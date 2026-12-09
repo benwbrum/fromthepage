@@ -6,6 +6,8 @@ en:
       heading: AI Metadata Draft
       imported_metadata: Imported Metadata
       reasoning: Reasoning
+      replacement_failed: The latest attempt failed. Showing the last successful draft.
+      replacement_pending: A new draft is in progress. Showing the last successful draft.
       select_model: Select AI model
       source_material: Source Material
     ai_transcriptions:
@@ -43,13 +45,21 @@ en:
         success: Retrying AI transcription job.
     ai_work_metadata:
       create:
-        success: AI metadata draft job launched.
+        already_running: AI metadata generation is already in progress.
+        success: AI metadata draft queued.
+        unable_to_queue: Could not queue the AI metadata draft. Try again.
       form:
+        attempt: "%{model} · %{status} · %{date}"
+        current: Current draft
         description: Generate AI drafts of this work's metadata using Gemini.
-        drafts_heading: Drafts
+        drafts_heading: Draft history
         generate: Generate AI metadata draft
         heading: AI Metadata Draft
         no_metadata_fields: Please configure metadata fields under Task Configuration before generating AI metadata drafts.
+        previous_settings: Generated with previous project settings
+        regenerate: Regenerate AI metadata draft
+        retry: Retry AI metadata draft
+        view_current: View current AI draft
       show:
         back: Back to AI Settings
         fields_heading: Draft fields

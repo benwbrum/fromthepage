@@ -1,20 +1,35 @@
-table.form.collection-settings
+-drafts = work.ai_work_metadata.order(created_at: :desc, id: :desc).to_a
+-current = work.finished_ai_work_metadata_by_engine.values
+-running = drafts.any? { |draft| draft.status_new? || draft.status_processing? }
+-latest = drafts.first
+-status_labels = { 'new' => t('work.ai_transcriptions.form.queued'), 'processing' => t('work.ai_transcriptions.form.in_progress'), 'finished' => t('work.ai_transcriptions.form.finished'), 'error' => t('work.ai_transcriptions.form.failed') }
+table.form.collection-settings data-controller=(running ? 'auto-refresh' : nil) data-auto-refresh-url-value=edit_collection_work_ai_transcriptions_path(collection.owner, collection, work)
   tr
     td(colspan="2")
       h3 =t('.heading')
-      -if collection.metadata_fields.exists?
+      -if ai_work_metadata_form_available?(collection)
         p =t('.description')
-        div[style='margin: 5px 0']
-          =link_to(collection_work_ai_work_metadata_path(collection.owner, collection, work), class: 'button action-btn', data: { turbo: true, turbo_method: :post })
-            span =t('.generate')
-      -else
+        -unless running
+          -action = latest&.status_error? ? t('.retry') : (drafts.any? ? t('.regenerate') : t('.generate'))
+          =button_to action, collection_work_ai_work_metadata_path(collection.owner, collection, work), class: 'button action-btn', form: { data: { turbo: true } }
+      -elsif !collection.metadata_fields.exists?
         p =t('.no_metadata_fields')
-
-    -if work.ai_work_metadata.any?
-      tr
-        td(colspan="2")
-          h4 =t('.drafts_heading')
-          ul
-            -work.ai_work_metadata.order(created_at: :desc).each do |ai_work_metadata|
-              li
-                =link_to("#{ai_work_metadata.model} (#{ai_work_metadata.status})", collection_work_ai_work_metadatum_path(collection.owner, collection, work, ai_work_metadata))
+      -if latest&.status_error?
+        p.fgerror =latest.short_error_message
+      -if current.any?
+        p =link_to t('.view_current'), collection_work_ai_metadata_path(collection.owner, collection, work)
+  -if drafts.any?
+    -configuration = AiWorkMetadata::Lib::Configuration.capture(work.collection) if current.any?(&:generation_configuration)
+    tr
+      td(colspan="2")
+        h4 =t('.drafts_heading')
+        ul
+          -drafts.each do |draft|
+            -is_current = current.include?(draft)
+            -date = draft.status_finished? ? draft.updated_at : draft.created_at
+            li
+              =link_to t('.attempt', model: draft.model, status: status_labels.fetch(draft.status), date: l(date, format: :short)), collection_work_ai_work_metadatum_path(collection.owner, collection, work, draft)
+              -if is_current
+                = " · #{t('.current')}"
+                -if draft.generation_configuration && draft.generation_configuration != configuration
+                  = " · #{t('.previous_settings')}"
