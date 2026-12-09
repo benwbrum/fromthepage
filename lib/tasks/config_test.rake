@@ -1,5 +1,3 @@
-require 'open3'
-
 namespace :fromthepage do
   desc "Check email configuration and sendability.\n\nUsage: rake fromthepage:check_email_config[target@address.com]"
   task :check_email_config, [:target] => :environment  do  |t, args|
@@ -138,53 +136,13 @@ namespace :fromthepage do
       elsif solid_queue &&
             !SolidQueue::Process.where(kind: 'Worker', last_heartbeat_at: SolidQueue.process_alive_threshold.ago..).exists?
         warning.call('No Solid Queue worker is running, so background jobs will be queued but never run. ' \
-                     "Keep `RAILS_ENV=#{Rails.env} bin/jobs` running alongside the web server (recommended). " \
-                     "A small or trial install can instead set config.active_job.queue_adapter = :async in #{environment_file}, " \
-                     'which needs no extra process, but unfinished jobs are lost when the web server restarts or the rake ' \
-                     'task that queued them exits, and config/recurring.yml is not run')
+                     "Either keep `RAILS_ENV=#{Rails.env} bin/jobs` running alongside the web server, or set " \
+                     "config.active_job.queue_adapter = :async in #{environment_file}. Async needs no extra process, but " \
+                     'unfinished jobs are lost when the web server restarts or the rake task that queued them exits, ' \
+                     'and config/recurring.yml is not run')
       end
     rescue ActiveRecord::ActiveRecordError => e
       error.call("Could not query the database (#{e.class}); check config/database.yml")
-    end
-
-    # Scheduled tasks: rake task => [schedule, what happens without it]. Only
-    # those for features that are on. A development machine doesn't need them.
-    unless Rails.env.development?
-      scheduled = {
-        'fromthepage:clean_bulk_exports[7]' => ['0 2 * * *', 'old bulk exports will fill the disk'],
-        'fromthepage:summarize_ahoy_activity_for_date' => ['0 1 * * *', 'time spent transcribing will be missing from reports']
-      }
-      # Solid Queue runs this one itself, from config/recurring.yml
-      unless solid_queue
-        scheduled['fromthepage:clean_printable'] = ['30 2 * * *', 'old printable exports will fill the disk']
-      end
-      if Object.const_defined?(:GUEST_TRANSCRIPTION_ENABLED) && GUEST_TRANSCRIPTION_ENABLED
-        scheduled['fromthepage:guest_cleanup[1]'] = ['0 4 * * *', 'old guest accounts will never be removed']
-      end
-      if Object.const_defined?(:SMTP_ENABLED) && SMTP_ENABLED
-        scheduled['fromthepage:nightly_user_activity'] = ['0 3 * * *', 'transcribers will not get nightly activity email']
-        scheduled['fromthepage:collection_stats_by_owner'] = ['30 3 * * *', 'project owners will not get nightly activity email']
-      end
-      if blank_vars.call(['TRANSKRIBUS_USERNAME', 'TRANSKRIBUS_PASSWORD']).empty?
-        scheduled['fromthepage:transkribus:check_outstanding_requests'] =
-          ['*/10 * * * *', 'finished Transkribus results will not be fetched']
-      end
-
-      system_crontabs = Dir.glob(['/etc/crontab', '/etc/cron.d/*']).select { |path| File.file?(path) && File.readable?(path) }
-      crontab = [Open3.capture2('crontab -l 2>/dev/null').first, *system_crontabs.map { |path| File.read(path) }]
-                .flat_map(&:lines).grep_v(/\A\s*#/).join
-      unscheduled = scheduled.reject { |name, _| crontab.include?(name[/[^\[]+/]) }
-
-      # Capistrano deletes old releases, so cron has to go through its `current` link
-      app_directory = Rails.root.to_s.sub(%r{/releases/\d+\z}, '/current')
-      unscheduled.each do |name, (schedule, consequence)|
-        warning.call("#{name} is not in cron, so #{consequence}. Add to the crontab: #{schedule} " \
-                     "/bin/bash -l -c 'cd #{app_directory} && RAILS_ENV=#{Rails.env} bundle exec rake #{name}'")
-      end
-      if unscheduled.any?
-        notice.call("Cron was checked in this user's crontab, /etc/crontab and /etc/cron.d; " \
-                    'ignore the cron warnings for tasks scheduled another way')
-      end
     end
 
     levels = [:error, :warning, :notice]
@@ -196,6 +154,40 @@ namespace :fromthepage do
         puts "#{level.to_s.upcase.ljust(8)} #{message}"
       end
     end
+
+    # A reminder only: crontabs aren't read and this never affects the result.
+    # Lists just the tasks for features that are on: rake task => [schedule, purpose]
+    unless Rails.env.development?
+      scheduled = {
+        'fromthepage:summarize_ahoy_activity_for_date' => ['0 1 * * *', 'Add up time spent transcribing, for reports'],
+        'fromthepage:clean_bulk_exports[7]' => ['0 2 * * *', 'Delete bulk exports more than 7 days old']
+      }
+      # Solid Queue runs this one itself, from config/recurring.yml
+      unless solid_queue
+        scheduled['fromthepage:clean_printable'] = ['30 2 * * *', 'Delete printable exports more than a week old']
+      end
+      if Object.const_defined?(:SMTP_ENABLED) && SMTP_ENABLED
+        scheduled['fromthepage:nightly_user_activity'] = ['0 3 * * *', 'Email transcribers about new activity']
+        scheduled['fromthepage:collection_stats_by_owner'] = ['30 3 * * *', 'Email project owners about new activity']
+      end
+      if Object.const_defined?(:GUEST_TRANSCRIPTION_ENABLED) && GUEST_TRANSCRIPTION_ENABLED
+        scheduled['fromthepage:guest_cleanup[1]'] = ['0 4 * * *', 'Remove guest accounts more than a day old']
+      end
+      if blank_vars.call(['TRANSKRIBUS_USERNAME', 'TRANSKRIBUS_PASSWORD']).empty?
+        scheduled['fromthepage:transkribus:check_outstanding_requests'] = ['*/10 * * * *', 'Fetch finished Transkribus results']
+      end
+
+      # Capistrano deletes old releases, so cron has to go through its `current` link
+      app_directory = Rails.root.to_s.sub(%r{/releases/\d+\z}, '/current')
+      puts "\nREMINDER: these rake tasks are meant to run on a schedule. This check does not look at cron;\n" \
+           "if you have not set them up, here are suggested crontab lines for the ones you want:\n\n"
+      scheduled.each do |name, (schedule, purpose)|
+        puts "# #{purpose}",
+             "#{schedule} /bin/bash -l -c 'cd #{app_directory} && RAILS_ENV=#{Rails.env} bundle exec rake #{name}'"
+      end
+      puts
+    end
+
     abort 'Configuration check found errors.' if findings.any? { |level, _| level == :error }
 
     puts 'Configuration check completed. Consider running rake fromthepage:check_email_config next.'
