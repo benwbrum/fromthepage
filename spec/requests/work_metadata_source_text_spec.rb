@@ -21,11 +21,11 @@ describe WorkController, 'metadata source text' do
       create(:ai_transcription, page: transcribed_page, status: :finished, source_text: 'Superseded draft')
       create(:ai_transcription, page: blank_page, status: :finished, source_text: 'Draft of a blank page')
       create(:ai_transcription, page: draft_page, status: :finished, source_text: 'Older draft',
-                                created_at: Time.utc(2026, 10, 10))
+                                created_at: Time.utc(2026, 10, 8))
       create(:ai_transcription, page: draft_page, status: :finished, source_text: "First draft line\nSecond <em>draft</em> line",
-                                model: 'claude-3-5-sonnet', created_at: Time.utc(2026, 10, 12))
+                                model: 'claude-3-5-sonnet', created_at: Time.utc(2026, 10, 9))
       create(:ai_transcription, page: draft_page, status: :processing, source_text: 'Unfinished draft',
-                                created_at: Time.utc(2026, 10, 13))
+                                created_at: Time.utc(2026, 10, 10))
       create(:ai_transcription, page: draft_only_page, status: :finished, source_text: 'Draft with no saved markup')
       login_as owner
 
@@ -37,7 +37,7 @@ describe WorkController, 'metadata source text' do
                                           'Draft with no saved markup', 'This page is blank')
       expect(source_text.text).not_to include('Superseded draft', 'Older draft', 'Unfinished draft', 'Draft of a blank page')
       robot = source_text.at_css('.ai-draft-provenance')
-      expect(robot['title']).to eq('AI text generated with claude-3-5-sonnet on October 12, 2026')
+      expect(robot['title']).to eq('AI text generated with claude-3-5-sonnet on October 9, 2026')
       expect(robot.at_css('use')['xlink:href']).to end_with('#icon-robot')
       expect(robot.parent.at_css('br')).to be_present
       expect(source_text.css('.ai-draft-provenance').size).to eq(2)

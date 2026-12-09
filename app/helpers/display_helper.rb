@@ -3,7 +3,7 @@ module DisplayHelper
 
   def ai_transcription_provenance(ai_transcription)
     t('display.ai_text.ai_text_generated_with', model: ai_transcription.model,
-      date: ai_transcription.created_at.strftime('%B %e, %Y'))
+      date: ai_transcription.created_at.strftime('%B %-d, %Y'))
   end
 
   def metadata_source_transcription(page)
