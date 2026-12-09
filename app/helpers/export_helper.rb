@@ -114,7 +114,7 @@ module ExportHelper
     end
 
     if bulk_export.work_metadata_csv
-      export_work_metadata_csv(path: path, collection: bulk_export.collection)
+      export_work_metadata_csv(path: path, collection: bulk_export.collection, works: works)
     end
 
     if bulk_export.static
