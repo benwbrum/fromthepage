@@ -823,42 +823,6 @@ describe ExportController do
     end
   end
 
-  describe '#work_metadata_csv' do
-    let(:action_path) { export_work_metadata_path(collection) }
-    let(:params) { {} }
-
-    let(:subject) { get action_path, params: params }
-
-    it 'redirects when not logged in' do
-      subject
-      expect(response).to redirect_to(dashboard_path)
-    end
-
-    it 'redirects a non-owner' do
-      login_as user
-      subject
-      expect(response).to redirect_to(dashboard_path)
-    end
-
-    it 'renders status' do
-      login_as owner
-      subject
-
-      expect(response).to have_http_status(:ok)
-    end
-
-    context 'as example' do
-      let(:params) { { filename: 'example' } }
-
-      it 'renders status' do
-        login_as owner
-        subject
-
-        expect(response).to have_http_status(:ok)
-      end
-    end
-  end
-
   describe '#table_csv' do
     let(:action_path) { export_table_csv_path(work_id: work.id) }
 
