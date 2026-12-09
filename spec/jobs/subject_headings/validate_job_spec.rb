@@ -79,6 +79,65 @@ describe SubjectHeadings::ValidateJob, :subject_headings do
     expect(ActionMailer::Base.deliveries.size).to eq(1)
   end
 
+  it 'resumes an 8,000-heading validation from a checkpoint after losing its database connection' do
+    headings = 8_000.times.map { |index| "Term #{index}" }
+    set_rows(headings)
+    ActiveJob::Base.queue_adapter = :test
+    failure = true
+    calls = Hash.new(0)
+    allow(lookup).to receive(:call) do |heading|
+      calls[heading] += 1
+      if heading == 'Term 1035' && failure
+        failure = false
+        raise ActiveRecord::ConnectionFailed, 'Lost connection to server during query'
+      end
+      []
+    end
+
+    expect { run_job }.to have_enqueued_job(described_class)
+    expect(validation.reload).to have_attributes(status: 'running', processed_count: 1035)
+    expect(validation.checkpoint.fetch('processed_count')).to eq(1000)
+    expect(ActionMailer::Base.deliveries).to be_empty
+
+    # Perform the serialized retry to preserve its Active Job identity and execution count.
+    ActiveJob::Base.execute(ActiveJob::Base.queue_adapter.enqueued_jobs.last)
+    expect(validation.reload).to have_attributes(status: 'completed', processed_count: 8000, checkpoint: nil)
+    expect(validation.report_rows.map { |row| row['heading'] }).to eq(headings)
+    expect(calls['Term 999']).to eq(1)
+    expect(calls['Term 1000']).to eq(2)
+    expect(ActionMailer::Base.deliveries.size).to eq(1)
+  end
+
+  it 'can schedule a retry when the queue database briefly shares the outage' do
+    ActiveJob::Base.queue_adapter = :test
+    allow(lookup).to receive(:call).and_raise(ActiveRecord::ConnectionFailed)
+    job = described_class.new(user_id: owner.id, validation_id: validation.id, token: token)
+    allow(job).to receive(:sleep)
+    enqueue_calls = 0
+    allow(ActiveJob::Base.queue_adapter).to receive(:enqueue_at).and_wrap_original do |enqueue, *args|
+      enqueue_calls += 1
+      if enqueue_calls == 1
+        raise SolidQueue::Job::EnqueueError.new('Queue unavailable'), cause: ActiveRecord::ConnectionNotEstablished.new
+      end
+      enqueue.call(*args)
+    end
+
+    expect { job.perform_now }.to have_enqueued_job(described_class)
+    expect(job).to have_received(:sleep).with(5)
+    expect(enqueue_calls).to eq(2)
+  end
+
+  it 'records a visible failure after database connection retries run out' do
+    ActiveJob::Base.queue_adapter = :test
+    allow(lookup).to receive(:call).and_raise(ActiveRecord::ConnectionFailed, 'Lost connection to server during query')
+    run_job
+    4.times { ActiveJob::Base.execute(ActiveJob::Base.queue_adapter.enqueued_jobs.last) }
+
+    expect(validation.reload).to have_attributes(status: 'failed', error_message: /database connection was interrupted/)
+    expect(validation).to be_retryable
+    expect(ActionMailer::Base.deliveries.last.subject).to eq('Your subject heading validation failed')
+  end
+
   it 'never saves suggestions or headings to the field' do
     allow(lookup).to receive(:call).and_return([{ 'aLabel' => 'Different term', 'uri' => 'http://id.loc.gov/authorities/subjects/sh1' }])
     run_job
@@ -241,6 +300,20 @@ describe SubjectHeadings::ValidateJob, :subject_headings do
     run_job
     expect(validation.reload.status).to eq('completed')
     expect(ActionMailer::Base.deliveries.size).to eq(1)
+  end
+
+  it 'keeps saved progress when an owner retries an interrupted worker' do
+    set_rows(%w[First Second])
+    validation.update!(status: 'running', updated_at: 20.minutes.ago, processed_count: 1,
+      checkpoint: { 'results' => [{ 'heading' => 'First', 'result' => 'no_match_found' }], 'processed_count' => 1 })
+
+    ActiveJob::Base.queue_adapter = :test
+    expect { validation.queue!(user: owner) }.to have_enqueued_job(described_class)
+    expect(validation.reload).to have_attributes(status: 'queued', processed_count: 1)
+    ActiveJob::Base.execute(ActiveJob::Base.queue_adapter.enqueued_jobs.last)
+    expect(lookup).to have_received(:call).with('Second').once
+    expect(lookup).not_to have_received(:call).with('First')
+    expect(report_results).to eq([['First', 'no_match_found'], ['Second', 'no_match_found']])
   end
 
   it 'does not let a stale delivery overwrite a recovered claim' do

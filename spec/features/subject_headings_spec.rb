@@ -108,6 +108,23 @@ describe 'Project owner subject heading configuration', js: true do
     file&.close!
   end
 
+  it 'replaces validation progress with a failure link without reloading the page' do
+    validation = validation_for(field, status: 'running')
+    visit collection_edit_metadata_fields_path(owner, collection)
+    expect(page).to have_button(text: 'Validating… 0%', disabled: true)
+
+    validation.update!(status: 'failed', error_message: 'The database connection was interrupted.')
+    using_wait_time(10) do
+      expect(page).to have_link(text: 'Validation Failed', class: 'subject-heading-failure')
+    end
+    expect(page).not_to have_css('.subject-heading-buttons progress')
+    click_link 'Validation Failed'
+    within('.litebox-embed') do
+      expect(page).to have_css('[role="alert"]', text: 'The database connection was interrupted.')
+      expect(page).to have_button('Try Validation Again')
+    end
+  end
+
   it 'fits desktop and mobile screens and cancels guideline edits without saving' do
     visit collection_edit_metadata_fields_path(owner, collection)
     click_link 'Configure Subject Headings'

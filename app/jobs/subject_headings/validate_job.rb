@@ -1,6 +1,16 @@
 class SubjectHeadings::ValidateJob < ApplicationJob
   queue_as :subject_headings
 
+  DATABASE_CONNECTION_ERRORS = [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].freeze
+  CHECKPOINT_INTERVAL = 100
+  CHECKPOINT_MAX_AGE = 1.minute
+
+  class LeaseLost < StandardError; end
+
+  retry_on(*DATABASE_CONNECTION_ERRORS, wait: 30.seconds, attempts: 5) do |job, _error|
+    job.send(:mark_database_failure)
+  end
+
   def perform(user_id:, validation_id:, token:)
     path = SubjectHeadings::ValidationLog.path
     Rails.logger.info("LC_AUTHORITY job_log #{ { validation_id: validation_id, job_id: job_id, path: path.to_s }.to_json}")
@@ -16,9 +26,43 @@ class SubjectHeadings::ValidateJob < ApplicationJob
         log_event('execution_ended')
       end
     end
+  ensure
+    @validation_logger = nil
+  end
+
+  # Solid Queue can lose its database connection at the same time as the validation.
+  def retry_job(options = {})
+    return super unless database_connection_error?(options[:error])
+
+    retries = 0
+    begin
+      super
+    rescue SolidQueue::Job::EnqueueError => e
+      raise unless database_connection_error?(e.cause) && retries < 3
+
+      retries += 1
+      sleep(5 * retries)
+      retry
+    end
   end
 
   private
+
+  def database_connection_error?(error)
+    DATABASE_CONNECTION_ERRORS.any? { |type| error.is_a?(type) }
+  end
+
+  def mark_database_failure
+    args = arguments.first
+    validation = SubjectHeadingValidation.find_by(id: args[:validation_id], token: args[:token])
+    return unless validation && (validation.status == 'queued' || same_worker?(validation))
+
+    updated = current_state(validation).update_all(status: 'failed', completed_at: Time.current,
+      error_message: 'The database connection was interrupted. Try again to resume validation.')
+    return unless updated == 1
+    requester = User.find_by(id: args[:user_id])
+    notify(validation, validation.token, requester) if authorized_requester?(requester, validation)
+  end
 
   def validate(user_id:, validation_id:, token:)
     validation = SubjectHeadingValidation.find_by(id: validation_id, token: token)
@@ -27,100 +71,55 @@ class SubjectHeadings::ValidateJob < ApplicationJob
       return
     end
     requester = User.find_by(id: user_id)
-    unless requester && (requester.admin? || requester.like_owner?(validation.transcription_field.collection))
-      log_event('requester_no_longer_authorized', user_id: user_id)
-      SubjectHeadingValidation.where(id: validation_id, token: token, status: 'queued')
-        .update_all(status: 'failed', completed_at: Time.current,
-          error_message: 'The requester no longer has project access. Please validate the file again.')
-      return
-    end
+    authorized = authorized_requester?(requester, validation)
     if validation.finished?
       log_event('already_finalized', status: validation.status)
-      notify(validation, token, requester)
+      notify(validation, token, requester) if authorized
       return
     end
-    # Compare-and-set prevents two deliveries from validating the same upload.
+    # Redelivery of this job can resume immediately. Another job must wait for the lease to expire.
+    return unless validation.status == 'queued' || validation.stalled? || earlier_execution?(validation)
+
+    unless authorized
+      log_event('requester_no_longer_authorized', user_id: user_id)
+      current_state(validation).update_all(status: 'failed', completed_at: Time.current,
+        error_message: 'The requester no longer has project access. Please validate the file again.')
+      return
+    end
+
     claim_stamp = Time.current
-    attempts = SubjectHeadingValidation.where(id: validation_id, token: token)
-    claimable = attempts.where(status: 'queued').or(
-      attempts.where(status: 'running').where('updated_at < ?', SubjectHeadingValidation::CLAIM_TIMEOUT.ago)
-    )
-    claimed = claimable.update_all(status: 'running', updated_at: claim_stamp)
+    worker_attempt = "#{job_id}:#{executions}"
+    claimed = current_state(validation).update_all(status: 'running', updated_at: claim_stamp, worker_attempt: worker_attempt)
     log_event('claim_result', claimed: claimed, previous_status: validation.status)
     return unless claimed == 1
 
-    begin
-      heartbeat = lambda do
-        next_stamp = Time.current
-        owned = attempts.where(status: 'running', updated_at: claim_stamp).update_all(updated_at: next_stamp)
-        raise SubjectHeadings::AuthorityLookup::LookupError, 'Validation attempt is no longer current.' unless owned == 1
-        claim_stamp = next_stamp
-        log_event('lease_renewed', row: @row_index, at: claim_stamp.iso8601(6))
-      end
-      lookup = SubjectHeadings::AuthorityLookup.new(heartbeat: heartbeat, logger: @validation_logger)
-      failures = 0
-      consecutive_failures = 0
-      skipped = 0
-      memo = {}
-      processed = 0
-      # A retry rechecks only the lookup errors and unchecked headings of the previous report.
-      retrying = validation.report_csv.present?
-      rows = retrying ? validation.report_rows : validation.source_rows
-      log_event('processing_started', total_rows: rows.size, retrying: retrying)
-      results = rows.each_with_index.map do |row, index|
-        @row_index = index + 1
-        next row if retrying && !SubjectHeadingValidation::ERROR_RESULTS.include?(row['result'])
+    attempts = SubjectHeadingValidation.where(id: validation_id, token: token, status: 'running', worker_attempt: worker_attempt)
+    renew_lease = lambda do |**attributes|
+      next_stamp = Time.current
+      owned = attempts.where(updated_at: claim_stamp).update_all(**attributes, updated_at: next_stamp)
+      raise LeaseLost unless owned == 1
+      claim_stamp = next_stamp
+    end
 
-        row = row.slice('heading', 'uri')
-        log_event('row_started', row: @row_index, total_rows: rows.size, heading: row['heading'], uri: row['uri'])
-        # Replacing the validation deletes this record; stop spending requests immediately.
-        next_stamp = Time.current
-        owned = attempts.where(status: 'running', updated_at: claim_stamp)
-          .update_all(updated_at: next_stamp, processed_count: processed)
-        unless owned == 1
-          log_event('ownership_lost', row: @row_index)
-          return
-        end
-        processed += 1
-        claim_stamp = next_stamp
-        begin
-          memo_key = [row['heading'], row['uri']]
-          if consecutive_failures >= 3 && !memo.key?(memo_key)
-            skipped += 1
-            log_event('row_not_checked', row: @row_index, skipped: skipped, failures: failures)
-            next row.merge('result' => 'not_checked', 'rationale' => 'No request made: further lookups stopped after three consecutive failed heading lookups. Please retry lookup errors later.')
-          end
-          log_event('row_memo_hit', row: @row_index) if memo.key?(memo_key)
-          hits = memo[memo_key] ||= row['uri'].present? ? lookup.call(row['heading'], identifier: row['uri']) : lookup.call(row['heading'])
-          consecutive_failures = 0
-          result = SubjectHeadings::Report.result(row, hits)
-          log_event('row_finished', row: @row_index, result: result['result'], failures: failures, skipped: skipped)
-          result
-        rescue SubjectHeadings::AuthorityLookup::LookupError => e
-          failures += 1
-          consecutive_failures += 1
-          log_event('row_lookup_error', row: @row_index, error: e.message, failures: failures, consecutive_failures: consecutive_failures)
-          row.merge('result' => 'lookup_error', 'rationale' => e.message)
-        end
-      end
-      log_event('report_generation_started', rows: results.size, failures: failures, skipped: skipped)
-      report = SubjectHeadings::Report.generate(results)
-      log_event('report_generated', bytes: report.bytesize)
-      raise ArgumentError, 'Validation report exceeds storage limit' if report.bytesize >= 16.megabytes
-      issues = results.any? { |row| SubjectHeadingValidation::ERROR_RESULTS.include?(row['result']) }
-      attributes = { report_csv: report, completed_at: Time.current, processed_count: processed,
-        status: issues ? 'completed_with_issues' : 'completed',
-        error_message: nil }
+    begin
+      attributes = process_rows(validation, renew_lease)
+    rescue LeaseLost
+      log_event('ownership_lost', row: @row_index)
+      return
+    rescue *DATABASE_CONNECTION_ERRORS
+      raise
     rescue StandardError => e
       log_exception('processing_failed', e)
       attributes = { status: 'failed', completed_at: Time.current,
         error_message: 'Validation failed and no report could be produced. Please try again.' }
     end
     # Never attach old results to a replacement validation or a newer attempt.
-    scope = SubjectHeadingValidation.where(id: validation_id, token: token, status: 'running', updated_at: claim_stamp)
+    scope = attempts.where(updated_at: claim_stamp)
     begin
       updated = scope.update_all(attributes)
       log_event('final_state_write', updated: updated, status: attributes[:status])
+    rescue *DATABASE_CONNECTION_ERRORS
+      raise
     rescue ActiveRecord::StatementInvalid => e
       log_exception('report_storage_failed', e)
       # A report-storage failure must not strand the validation in running.
@@ -129,6 +128,87 @@ class SubjectHeadings::ValidateJob < ApplicationJob
       log_event('failure_state_write', updated: updated)
     end
     notify(validation, token, requester) if updated == 1
+  end
+
+  def authorized_requester?(requester, validation)
+    requester && (requester.admin? || requester.like_owner?(validation.transcription_field.collection))
+  end
+
+  def current_state(validation)
+    SubjectHeadingValidation.where(id: validation.id, token: validation.token, status: validation.status,
+      updated_at: validation.updated_at, worker_attempt: validation.worker_attempt)
+  end
+
+  def earlier_execution?(validation)
+    worker_job_id, execution = validation.worker_attempt.to_s.split(':', 2)
+    worker_job_id == job_id && execution.to_i < executions
+  end
+
+  def same_worker?(validation)
+    validation.status == 'running' &&
+      (validation.worker_attempt == "#{job_id}:#{executions}" || earlier_execution?(validation))
+  end
+
+  def process_rows(validation, renew_lease)
+    heartbeat = lambda do
+      renew_lease.call
+      log_event('lease_renewed', row: @row_index)
+    end
+    lookup = SubjectHeadings::AuthorityLookup.new(heartbeat: heartbeat, logger: @validation_logger)
+    checkpoint = validation.checkpoint || {}
+    results = checkpoint.fetch('results', [])
+    processed = checkpoint.fetch('processed_count', 0)
+    consecutive_failures = checkpoint.fetch('consecutive_failures', 0)
+    retrying = validation.report_csv.present?
+    rows = retrying ? validation.report_rows : validation.source_rows
+    start_index = results.size
+    renew_lease.call(processed_count: processed)
+    log_event('processing_started', total_rows: rows.size, retrying: retrying, resumed_at: start_index)
+
+    memo = {}
+    last_checkpoint = Time.current
+    rows.drop(start_index).each_with_index do |row, index|
+      @row_index = start_index + index + 1
+      if !retrying || SubjectHeadingValidation::ERROR_RESULTS.include?(row['result'])
+        row = row.slice('heading', 'uri')
+        log_event('row_started', row: @row_index, total_rows: rows.size, heading: row['heading'], uri: row['uri'])
+        # Check ownership before doing work, including when the authority response is cached.
+        renew_lease.call(processed_count: processed)
+        row, consecutive_failures = check_heading(row, lookup, consecutive_failures, memo)
+        processed += 1
+      end
+      results << row
+      if (@row_index % CHECKPOINT_INTERVAL).zero? || last_checkpoint <= CHECKPOINT_MAX_AGE.ago
+        renew_lease.call(processed_count: processed,
+          checkpoint: { 'results' => results, 'processed_count' => processed, 'consecutive_failures' => consecutive_failures })
+        last_checkpoint = Time.current
+      end
+    end
+
+    log_event('report_generation_started', rows: results.size)
+    report = SubjectHeadings::Report.generate(results)
+    log_event('report_generated', bytes: report.bytesize)
+    raise ArgumentError, 'Validation report exceeds storage limit' if report.bytesize >= 16.megabytes
+    issues = results.any? { |row| SubjectHeadingValidation::ERROR_RESULTS.include?(row['result']) }
+    { report_csv: report, checkpoint: nil, completed_at: Time.current, processed_count: processed,
+      status: issues ? 'completed_with_issues' : 'completed', error_message: nil }
+  end
+
+  def check_heading(row, lookup, consecutive_failures, memo)
+    key = [row['heading'], row['uri']]
+    if consecutive_failures >= 3 && !memo.key?(key)
+      log_event('row_not_checked', row: @row_index)
+      return [row.merge('result' => 'not_checked', 'rationale' => 'No request made: further lookups stopped after three consecutive failed heading lookups. Please retry lookup errors later.'), consecutive_failures]
+    end
+
+    log_event('row_memo_hit', row: @row_index) if memo.key?(key)
+    hits = memo[key] ||= row['uri'].present? ? lookup.call(row['heading'], identifier: row['uri']) : lookup.call(row['heading'])
+    result = SubjectHeadings::Report.result(row, hits)
+    log_event('row_finished', row: @row_index, result: result['result'])
+    [result, 0]
+  rescue SubjectHeadings::AuthorityLookup::LookupError => e
+    log_event('row_lookup_error', row: @row_index, error: e.message, consecutive_failures: consecutive_failures + 1)
+    [row.merge('result' => 'lookup_error', 'rationale' => e.message), consecutive_failures + 1]
   end
 
   def notify(validation, token, requester)
@@ -147,7 +227,7 @@ class SubjectHeadings::ValidateJob < ApplicationJob
   end
 
   def log_event(event, **data)
-    @validation_logger.info("LC_AUTHORITY #{event} #{data.to_json}")
+    (@validation_logger || Rails.logger).info("LC_AUTHORITY #{event} #{data.to_json}")
   end
 
   def log_exception(event, error)

@@ -5,6 +5,7 @@ require 'csv'
 class SubjectHeadingValidation < ApplicationRecord
   belongs_to :transcription_field
   serialize :source_rows, coder: JSON
+  serialize :checkpoint, coder: JSON
 
   STATUSES = %w[queued running completed completed_with_issues failed].freeze
   FINISHED_STATUSES = %w[completed completed_with_issues failed].freeze
@@ -41,10 +42,9 @@ class SubjectHeadingValidation < ApplicationRecord
     status == 'running' && updated_at < CLAIM_TIMEOUT.ago
   end
 
-  # A finished check can be retried when it left lookup errors or produced no report;
-  # a stalled one can always be recovered.
+  # Interrupted or failed checks can resume. Finished reports can be retried for lookup errors.
   def retryable?
-    stalled? || (finished? && (report_csv.blank? || lookup_errors?))
+    stalled? || status == 'failed' || (finished? && (report_csv.blank? || lookup_errors?))
   end
 
   def progress_percent
@@ -88,15 +88,17 @@ class SubjectHeadingValidation < ApplicationRecord
   end
 
   # Re-runs the check. When a report exists, only lookup errors and unchecked headings are
-  # retried; otherwise the whole file is checked again. Returns false if not retryable.
+  # retried. Interrupted attempts keep their checkpoint. Returns false if a retry is unavailable.
   def queue!(user:)
     with_lock do
       return false unless retryable?
-      update!(status: 'queued', token: SecureRandom.uuid, processed_count: 0,
+      update!(status: 'queued', token: SecureRandom.uuid, worker_attempt: nil,
+              processed_count: checkpoint.to_h.fetch('processed_count', 0),
               total_count: report_csv.present? ? counts.to_h.fetch(:errors, 0) : unique_count,
               error_message: nil, completed_at: nil, notified_at: nil)
     end
     enqueue!(user)
+    true
   end
 
   private
@@ -105,7 +107,8 @@ class SubjectHeadingValidation < ApplicationRecord
     job = SubjectHeadings::ValidateJob.perform_later(user_id: user.id, validation_id: id, token: token)
     raise ActiveJob::EnqueueError, 'Validation enqueue failed' unless job
     job
-  rescue ActiveJob::EnqueueError
+  rescue ActiveJob::EnqueueError, SolidQueue::Job::EnqueueError => e
+    Rails.logger.error("Subject heading validation #{id} could not be queued (#{e.class})")
     update!(status: 'failed', completed_at: Time.current, error_message: 'Validation could not be started. Please try again.')
     false
   end
