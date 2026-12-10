@@ -1,3 +1,5 @@
+require 'uri'
+
 class ContactController < ApplicationController
   include ApplicationHelper
   include ContactHelper
@@ -10,14 +12,22 @@ class ContactController < ApplicationController
 
   def send_email
     render
-    unless params[email_param].blank?
-      ContactMailer.contact(
-        first_name: params[:first_name],
-        last_name:  params[:last_name],
-        email:      params[email_param],
-        reason:     params[:reason],
-        more:       params[:more]
-      ).deliver!
-    end
+    email = params[email_param]
+    return unless allowed_contact_email?(email)
+
+    ContactMailer.contact(
+      first_name: params[:first_name],
+      last_name:  params[:last_name],
+      email:      email,
+      reason:     params[:reason],
+      more:       params[:more]
+    ).deliver!
+  end
+
+  private
+
+  def allowed_contact_email?(email)
+    email.is_a?(String) && URI::MailTo::EMAIL_REGEXP.match?(email) &&
+      !email.casecmp?('testing@example.com') && !email.match?(/phema/i)
   end
 end

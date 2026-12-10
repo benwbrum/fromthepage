@@ -1,6 +1,8 @@
 require 'spec_helper'
 
 RSpec.describe 'Restoring transcription drafts after a session change', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let!(:owner) { create(:unique_user, :owner) }
   let!(:collection) { create(:collection, owner_user_id: owner.id) }
   let!(:work) { create(:work, collection: collection, owner_user_id: owner.id, supports_translation: true) }
@@ -51,6 +53,19 @@ RSpec.describe 'Restoring transcription drafts after a session change', type: :r
     Rack::Utils.parse_nested_query(URI(url).query)['recovery_id']
   end
 
+  def submit_sign_in(user)
+    token = response.parsed_body.at_css('form[action="/users/sign_in"] input[name="authenticity_token"]')['value']
+    post user_session_path, params: { authenticity_token: token, user: { login_id: user.login, password: 'password' } }
+  end
+
+  def sign_in_from_draft(user = owner)
+    link = response.parsed_body.at_css('section.signon a')
+    expect(link['target']).to be_nil
+    expect(recovery_id(link['href'])).to be_present
+    get link['href']
+    submit_sign_in(user)
+  end
+
   def expect_no_save
     saved = page.reload.attributes
     versions = PageVersion.count
@@ -91,34 +106,63 @@ RSpec.describe 'Restoring transcription drafts after a session change', type: :r
     expect(response.body).not_to include(I18n.t('transcribe.save_session_recovery.unavailable'))
   end
 
-  it 'styles logged-out recovery in the application layout and resumes after login in the other tab' do
+  it 'styles logged-out recovery in the application layout and resumes in the same tab after sign-in' do
     open_original_form
     collection.update!(visibility: :private)
     reset!
     get editor_path
     expect(flash[:error]).to be_present
-    resume = nil
     expect_no_save do
       patch save_path, params: draft_params
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body.at_css('header.header')).to be_present
       expect(response.body).to include('/assets/application')
       expect(response.parsed_body.css('#flash_wrapper .flash')).to be_empty
-      expect(response.parsed_body.css('ol.recovery-steps > li').length).to eq(2)
       expect(response.parsed_body.at_css('details.recovery-preview')['open']).to be_nil
       expect(response.parsed_body.at_css('pre#submitted_text')).to be_present
       expect(response.parsed_body.css('textarea, [contenteditable]')).to be_empty
-      expect(response.parsed_body.at_css('section.signon a[target="_blank"][href="/users/sign_in"]')).to be_present
-      resume = response.parsed_body.at_css('ol.recovery-steps li:last-child a')['href']
-      expect(recovery_id(resume)).to be_present
       expect(response.parsed_body.at_css('#submitted_text').text.delete_prefix("\n")).to eq(text)
-    end
-    login_as owner
-    expect_no_save do
-      get resume
+      sign_in_from_draft
+      expect(response).to redirect_to(collection_transcribe_page_path(owner, collection, work, page, recovery_id: recovery_id))
+      follow_redirect!
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.at_css('#page_source_text').text.delete_prefix("\n")).to eq(text)
       expect(response.body).to include(I18n.t('transcribe.save_session_recovery.restored'))
+    end
+  end
+
+  it 'preserves a draft when the save itself detects the inactivity timeout' do
+    get new_user_session_path
+    submit_sign_in(owner)
+    get editor_path
+    @original_form = form
+
+    travel 24.hours + 1.minute do
+      expect_no_save do
+        patch save_path, params: draft_params
+        expect(response).to have_http_status(:unprocessable_entity)
+        sign_in_from_draft
+        follow_redirect!
+        expect(response.parsed_body.at_css('#page_source_text').text.delete_prefix("\n")).to eq(text)
+      end
+      fresh = form
+      patch fresh[:action], params: draft_params.merge(authenticity_token: fresh[:csrf],
+        save_recovery_token: fresh[:recovery], recovery_id: fresh[:id])
+      expect(response).to have_http_status(:redirect)
+      expect(page.reload.source_text).to eq(text)
+    end
+  end
+
+  it 'does not send a different account to the draft after signing in from recovery' do
+    open_original_form
+    reset!
+    visitor = create(:unique_user)
+
+    expect_no_save do
+      patch save_path, params: draft_params
+      expect(response).to have_http_status(:unprocessable_entity)
+      sign_in_from_draft(visitor)
+      expect(response).to redirect_to(landing_page_path)
     end
   end
 

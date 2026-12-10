@@ -178,9 +178,8 @@ Devise.setup do |config|
   config.email_regexp = /\A[^@\s]+@[^@\s]+\z/
 
   # ==> Configuration for :timeoutable
-  # The time you want to timeout the user session without activity. After this
-  # time the user will be asked for credentials again. Default is 30 minutes.
-  config.timeout_in = 30.minutes
+  # Ask users to sign in again after this period of inactivity.
+  config.timeout_in = 24.hours
 
   # ==> Configuration for :lockable
   # Defines which strategy will be used to lock an account.
@@ -313,6 +312,14 @@ Devise.setup do |config|
   # When set to false, does not sign a user in automatically after their password is
   # changed. Defaults to true, so a user is signed in automatically after changing a password.
   # config.sign_in_after_change_password = true
+end
+
+# Timeoutable clears the Warden session before calling the failure app.
+Warden::Manager.before_logout do |user, warden, options|
+  next unless options[:scope] == :user && user
+
+  page = warden.request.session[SessionResume::LAST_PAGE]
+  warden.env[SessionTimeoutFailure::LAST_PAGE_ENV] = page if page && page['user_id'] == user.id
 end
 
 # After sign in Warden/Devise hook

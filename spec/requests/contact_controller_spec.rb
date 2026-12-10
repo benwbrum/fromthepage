@@ -48,5 +48,23 @@ RSpec.describe ContactController do
 
       expect(response).to have_http_status(:ok)
     end
+
+    [
+      '(select 198766*667891 from DUAL)',
+      '@@gJWQo',
+      'testing@example.com',
+      'Testing@EXAMPLE.COM',
+      'sender+Phema@example.com',
+      'sender@phema.example.com',
+      ['ada@example.com']
+    ].each do |email|
+      it "does not send contact mail for #{email.inspect}" do
+        expect(ContactMailer).not_to receive(:contact)
+
+        post send_contact_email_path, params: { email_param => email }
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
   end
 end

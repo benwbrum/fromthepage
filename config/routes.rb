@@ -12,7 +12,7 @@ Fromthepage::Application.routes.draw do
   get '/landing', to: 'static#landing_page'
   get '/blog' => redirect('https://fromthepage.com/blog/')
 
-  devise_for :users, controllers: {
+  devise_for :users, failure_app: 'SessionTimeoutFailure', controllers: {
     masquerades: 'masquerades',
     registrations: 'registrations',
     sessions: 'sessions',

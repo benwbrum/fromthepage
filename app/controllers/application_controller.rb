@@ -12,6 +12,7 @@ class ApplicationController < ActionController::Base
     Rack::MiniProfiler.authorize_request
   end
 
+  before_action :redirect_to_sign_in_for_timed_out_page, unless: :devise_controller?
   before_action :load_objects_from_params
   before_action :authorize_article_context
   before_action :record_new_relic_request_attributes
@@ -25,6 +26,7 @@ class ApplicationController < ActionController::Base
   before_action :masquerade_user!
   before_action :check_search_attempt
   after_action :track_action
+  after_action :remember_page_for_timeout, unless: :devise_controller?
   around_action :switch_locale
 
   layout :set_layout
@@ -346,12 +348,11 @@ class ApplicationController < ActionController::Base
     devise_parameter_sanitizer.permit(:account_update) { |u| u.permit(:login, :email, :password, :current_password, :password_confirmation, :real_name) }
   end
 
-  # Redirect to admin or owner dashboard after sign in
-  # Always send admins to admin dashboard
-  # Everyone else should go back to where they came from if their previous page is set
-  # Otherwise owners should go to their dashboards
-  # And everyone else should go to user dashboard/watchlist
+  # Resume an interrupted session before applying the usual sign-in redirects.
   def after_sign_in_path_for(resource)
+    resume_path = SessionResume.take(session, resource)
+    return resume_path if resume_path
+
     if current_user.admin
       admin_path
     elsif !session[:user_return_to].blank? && session[:user_return_to] != '/' && !session[:user_return_to].include?('/landing')
@@ -505,6 +506,16 @@ def require_login_for_work_queue
 end
 
 private
+
+def redirect_to_sign_in_for_timed_out_page
+  if SessionResume.pending_page?(request) && !user_signed_in?
+    redirect_to new_user_session_path, alert: t('devise.failure.timeout')
+  end
+end
+
+def remember_page_for_timeout
+  SessionResume.remember(request, response, current_user)
+end
 
 def store_current_location
   return unless request.get? && request.format == Mime[:html]
