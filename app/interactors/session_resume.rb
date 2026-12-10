@@ -2,7 +2,7 @@ class SessionResume
   LAST_PAGE = :last_authenticated_page
   RETURN_TO = :resume_after_sign_in
   EXPIRES_IN = 30.minutes
-  NAVIGATION_PARAMS = %w[page page_range needs_review locale].freeze
+  NAVIGATION_PARAMS = %w[page page_range needs_review locale page_id work_id collection_id document_set_id].freeze
 
   def self.remember(request, response, user)
     return unless user && !user.guest? && browser_page?(request)

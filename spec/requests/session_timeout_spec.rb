@@ -78,6 +78,41 @@ describe 'Session timeout' do
       end
     end
 
+    it 'returns to a legacy display URL with its page and collection IDs' do
+      legacy_path = display_display_page_path(collection_id: collection.slug, page_id: page.id)
+      sign_in
+      get legacy_path, params: { unused: 'discarded' }
+      expect(response).to have_http_status(:ok)
+
+      travel 31.minutes do
+        get legacy_path
+        expect(response).to redirect_to(new_user_session_path)
+        sign_in
+        expect(response).to redirect_to(legacy_path)
+        follow_redirect!
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    it 'returns to a legacy reading URL with its work ID and document-set context' do
+      document_set = create(:document_set, :private, collection_id: collection.id, owner_user_id: user.id, works: [work])
+      legacy_path = display_read_work_path(collection_id: document_set.slug, document_set_id: document_set.slug,
+        page: 1, work_id: work.id)
+      sign_in
+      get legacy_path
+      expect(response).to have_http_status(:ok)
+
+      travel 31.minutes do
+        get legacy_path
+        expect(response).to redirect_to(new_user_session_path)
+        sign_in
+        expect(response).to redirect_to(legacy_path)
+        follow_redirect!
+        expect(response).to have_http_status(:ok)
+        expect(assigns(:collection)).to eq(document_set)
+      end
+    end
+
     it 'only resumes the expired account and consumes the destination on sign-in' do
       visitor = create(:unique_user)
       sign_in
