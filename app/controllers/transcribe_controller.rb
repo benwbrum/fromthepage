@@ -12,7 +12,11 @@ class TranscribeController  < ApplicationController
   # The default strategy is null_session, which can clear an already-authorized
   # user's session and then continue into the save action with no current_user.
   protect_from_forgery with: :exception, prepend: true, except: [:zoom, :unzoom]
-  rescue_from ActionController::InvalidAuthenticityToken, with: :recover_unverified_save
+  prepend_around_action :recover_interrupted_save, only: [:save_transcription, :save_translation]
+  prepend_before_action only: :still_editing do
+    # The editor's timer checks whether the session is active without extending it.
+    request.env['devise.skip_trackable'] = true
+  end
   # this prevents failed redirects after sign up
   skip_before_action :store_current_location
   skip_before_action :load_objects_from_params, only: :still_editing
@@ -634,25 +638,43 @@ class TranscribeController  < ApplicationController
     render_save_session_recovery(:unauthorized, :missing_user) unless current_user
   end
 
-  def recover_unverified_save(exception)
-    raise exception unless ['save_transcription', 'save_translation'].include?(action_name)
-
-    context = Transcribe::Lib::DraftRecovery.verify_form(params[:save_recovery_token], page_id: params[:page_id], mode: recovery_mode)
-    if context && (!current_user || context['user_id'] == current_user.id)
-      draft = { 'context' => context, 'page' => recovery_page_attributes,
-                'fields' => params[:fields].is_a?(ActionController::Parameters) ? params[:fields].to_unsafe_h : nil,
-                'ai_draft_used' => ActiveModel::Type::Boolean.new.cast(params[:ai_draft_used]) }
-      if !current_user || recovery_context(context)
-        @resume_recovery_id = Transcribe::Lib::DraftRecovery.store(draft)
-        @recovery_editor_path = recovered_editor_path(context, @resume_recovery_id) if @resume_recovery_id
-        if current_user && @resume_recovery_id
-          no_store_recovery_response
-          return redirect_to @recovery_editor_path, status: :see_other
-        end
+  def recover_interrupted_save
+    failure = catch(:warden) do
+      begin
+        yield
+      rescue ActionController::InvalidAuthenticityToken => exception
+        recover_unverified_save(exception)
       end
+      return
+    end
+    throw :warden, failure unless failure[:message] == :timeout
+
+    recover_submitted_draft
+    render_save_session_recovery(:unprocessable_entity, :timeout)
+  end
+
+  def recover_unverified_save(exception)
+    recover_submitted_draft
+    if current_user && @resume_recovery_id
+      no_store_recovery_response
+      return redirect_to @recovery_editor_path, status: :see_other
     end
 
     render_save_session_recovery(:unprocessable_entity, :invalid_csrf, error: exception)
+  end
+
+  def recover_submitted_draft
+    context = Transcribe::Lib::DraftRecovery.verify_form(params[:save_recovery_token], page_id: params[:page_id], mode: recovery_mode)
+    return unless context
+    return if current_user && (context['user_id'] != current_user.id || !recovery_context(context))
+
+    draft = { 'context' => context, 'page' => recovery_page_attributes,
+              'fields' => params[:fields].is_a?(ActionController::Parameters) ? params[:fields].to_unsafe_h : nil,
+              'ai_draft_used' => ActiveModel::Type::Boolean.new.cast(params[:ai_draft_used]) }
+    @resume_recovery_id = Transcribe::Lib::DraftRecovery.store(draft)
+    if @resume_recovery_id
+      @recovery_editor_path = Transcribe::Lib::DraftRecovery.editor_path(context, @resume_recovery_id)
+    end
   end
 
   def recovery_mode
@@ -678,15 +700,6 @@ class TranscribeController  < ApplicationController
     return unless collection.active? && collection.show_to?(current_user) && current_user.can_transcribe?(page.work, collection)
 
     [page, collection]
-  end
-
-  def recovered_editor_path(context, id)
-    options = { recovery_id: id }
-    if context['mode'] == 'translation'
-      collection_translate_page_path(context['owner_slug'], context['collection_slug'], context['work_slug'], context['page_id'], **options)
-    else
-      collection_transcribe_page_path(context['owner_slug'], context['collection_slug'], context['work_slug'], context['page_id'], **options)
-    end
   end
 
   def restore_recovered_draft

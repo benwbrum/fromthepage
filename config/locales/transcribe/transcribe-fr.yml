@@ -86,7 +86,7 @@ fr:
       manual_recovery: Nous n’avons pas pu restaurer ces modifications automatiquement. Copiez le contenu ci-dessous avant de rouvrir l’éditeur. Vos modifications n’ont pas été enregistrées.
       open_editor: Reprendre la saisie
       restored: Votre session a changé pendant la saisie. Votre brouillon a été restauré, mais n’a pas été enregistré. Vérifiez-le et cliquez de nouveau sur Enregistrer.
-      resume_explanation: Votre session s’est terminée avant l’enregistrement de ces modifications. Nous avons conservé une copie temporaire de votre brouillon pour que vous puissiez reprendre la saisie après la connexion. Gardez cette page ouverte jusqu’à l’enregistrement de vos modifications.
+      resume_explanation: Votre session s’est terminée avant l’enregistrement de ces modifications. Reconnectez-vous avec le même compte pour rouvrir l’éditeur avec votre brouillon temporaire.
       return_here: Après la connexion, revenez dans cet onglet pour continuer.
       sign_in: Se connecter dans un nouvel onglet
       submitted_fields: Champs envoyés (JSON)

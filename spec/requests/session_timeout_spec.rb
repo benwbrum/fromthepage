@@ -6,8 +6,8 @@ describe 'Session timeout' do
 
   let(:user) { create(:unique_user) }
 
-  def sign_in(remember_me: '0')
-    post user_session_path, params: { user: { login_id: user.login, password: 'password', remember_me: remember_me } }
+  def sign_in(account = user, remember_me: '0')
+    post user_session_path, params: { user: { login_id: account.login, password: 'password', remember_me: remember_me } }
   end
 
   # The edit-account page needs a signed-in user; it redirects to sign-in otherwise.
@@ -28,6 +28,7 @@ describe 'Session timeout' do
 
     travel_to(31.minutes.from_now) do
       expect(signed_in?).to be(false)
+      expect(response).to redirect_to(new_user_session_path)
       expect(flash[:alert]).to eq(I18n.t('devise.failure.timeout'))
     end
   end
@@ -36,5 +37,101 @@ describe 'Session timeout' do
     sign_in(remember_me: '1')
 
     travel_to(31.minutes.from_now) { expect(signed_in?).to be(true) }
+  end
+
+  context 'when returning to a page' do
+    let(:user) { create(:unique_user, :owner) }
+    let(:collection) { create(:collection, owner_user_id: user.id, visibility: :private) }
+    let(:work) { create(:work, collection: collection, owner_user_id: user.id) }
+    let!(:page) { create(:page, work: work) }
+    let(:settings_path) { edit_collection_path(user, collection) }
+    let(:reading_path) { collection_read_work_path(user, collection, work, page: 1) }
+
+    it 'returns an owner to collection settings after signing in again' do
+      sign_in
+      get settings_path
+      expect(response).to have_http_status(:ok)
+
+      travel 31.minutes do
+        get settings_path
+        expect(response).to redirect_to(new_user_session_path)
+        follow_redirect!
+        sign_in
+        expect(response).to redirect_to(settings_path)
+        follow_redirect!
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    it 'returns to the exact reading page of a private work with its pagination' do
+      sign_in
+      get reading_path
+      expect(response).to have_http_status(:ok)
+
+      travel 31.minutes do
+        get reading_path
+        expect(response).to redirect_to(new_user_session_path)
+        sign_in
+        expect(response).to redirect_to(reading_path)
+        follow_redirect!
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    it 'only resumes the expired account and consumes the destination on sign-in' do
+      visitor = create(:unique_user)
+      sign_in
+      get reading_path
+
+      travel 31.minutes do
+        get reading_path
+        expect(response).to redirect_to(new_user_session_path)
+        sign_in(visitor)
+        expect(response).to redirect_to(landing_page_path)
+        delete destroy_user_session_path
+        sign_in
+        expect(response).to redirect_to(dashboard_owner_path)
+      end
+    end
+
+    it 'uses the current access rules after reauthentication' do
+      collaborator = create(:unique_user)
+      collection.collaborators << collaborator
+      sign_in(collaborator)
+      get reading_path
+      expect(response).to have_http_status(:ok)
+
+      travel 31.minutes do
+        get reading_path
+        expect(response).to redirect_to(new_user_session_path)
+        collection.collaborators.delete(collaborator)
+        sign_in(collaborator)
+        expect(response).to redirect_to(reading_path)
+        follow_redirect!
+        expect(response).to redirect_to(user_profile_path(user))
+      end
+    end
+
+    it 'expires an untouched editor even when its periodic heartbeat is running' do
+      editor_path = collection_transcribe_page_path(user, collection, work, page)
+      heartbeat_path = collection_transcribe_still_editing_path(user, collection, work, page)
+      sign_in
+      get editor_path
+      expect(response).to have_http_status(:ok)
+
+      started_at = Time.current
+      travel_to(started_at + 20.minutes) do
+        get heartbeat_path, xhr: true
+        expect(response).to have_http_status(:ok)
+      end
+      travel_to(started_at + 31.minutes) do
+        get heartbeat_path, xhr: true
+        expect(response).to have_http_status(:unauthorized)
+        get editor_path
+        expect(response).to redirect_to(new_user_session_path)
+        sign_in
+        expect(response).to redirect_to(editor_path)
+      end
+    end
   end
 end
