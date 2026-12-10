@@ -1,17 +1,27 @@
 class DocumentSetsController < ApplicationController
   DEFAULT_WORKS_PER_PAGE = 15
 
-  before_action :authorized?
-  before_action :set_document_set, only: [:show, :edit, :update, :destroy]
+  enforce_permission_checks
+  # Every action calls require_permission, so the legacy visibility filter only gets in the
+  # way: it runs first, and it would redirect admins before the check.
+  skip_before_action :authorize_collection
 
   respond_to :html
 
+  # @collection is loaded from params[:collection_id] by ApplicationController. It's the
+  # Collection on the collection-level pages (index, new, transfer, ...) and the DocumentSet
+  # itself on the set's settings pages. A set named by another param is only ever looked up
+  # through the checked collection, so a set from another collection isn't found.
+
   def transfer_form
+    require_permission(:collection_owner, @collection)
   end
 
   def transfer
-    source_set = @collection.document_sets.where(slug: params[:source_set]).first
-    target_set = @collection.document_sets.where(slug: params[:target_set]).first
+    require_permission(:collection_owner, @collection)
+
+    source_set = @collection.document_sets.find_by!(slug: params[:source_set])
+    target_set = @collection.document_sets.find_by!(slug: params[:target_set])
 
     if source_set == target_set
       flash[:error] = t('.source_and_target_can_not_be_the_same')
@@ -42,6 +52,8 @@ class DocumentSetsController < ApplicationController
   end
 
   def index
+    require_permission(:collection_owner, @collection)
+
     page = params[:page].presence || 1
 
     if params[:search]
@@ -51,26 +63,26 @@ class DocumentSetsController < ApplicationController
     end
   end
 
-  def show
-    @collection = @document_set.collection
-  end
-
   def new
+    require_permission(:collection_owner, @collection)
+
     @document_set = DocumentSet.new
     @document_set.collection = @collection
     respond_with(@document_set)
   end
 
-  def edit
-    respond_with(@document_set)
-  end
-
   def edit_set_collaborators
+    require_permission(:collection_owner, @collection)
+
+    @document_set = @collection
     @collaborators = @document_set.collaborators
     @noncollaborators = User.where.not(id: @collaborators.select(:id)).order(:display_name).limit(100)
   end
 
   def search_collaborators
+    require_permission(:collection_owner, @collection)
+
+    @document_set = @collection
     query = "%#{params[:term].to_s.downcase}%"
     excluded_ids = @document_set.collaborators.pluck(:id) + [@document_set.owner.id]
     users = User.where('LOWER(real_name) LIKE :search OR LOWER(email) LIKE :search', search: query)
@@ -81,7 +93,10 @@ class DocumentSetsController < ApplicationController
   end
 
   def create
+    require_permission(:collection_owner, @collection)
+
     @document_set = DocumentSet.new(document_set_params)
+    @document_set.collection = @collection.is_a?(DocumentSet) ? @collection.collection : @collection
     if current_user.account_type != 'Staff'
       @document_set.owner = current_user
     else
@@ -97,6 +112,8 @@ class DocumentSetsController < ApplicationController
   end
 
   def assign_works
+    require_permission(:collection_owner, @collection)
+
     set_work_map = params.to_unsafe_hash[:work_assignment]
     set_work_map&.each_key do |work_id|
       work = @collection.works.find(work_id)
@@ -112,19 +129,11 @@ class DocumentSetsController < ApplicationController
     redirect_to action: :index, collection_id: @collection.id, page: params[:page]
   end
 
-  def assign_to_set
-    unless @collection
-      @collection = DocumentSet.friendly.find(params[:collection_id])
-    end
-    new_ids = params[:work].keys.map { |id| id.to_i }
-    ids = @collection.work_ids + new_ids
-    @collection.work_ids = ids
-    @collection.save!
-    redirect_to collection_works_list_path(@collection.owner, @collection)
-  end
-
   def update_works
-    document_set = DocumentSet.friendly.find(update_works_params[:document_set_id])
+    require_permission(:collection_owner, @collection)
+
+    collection = @collection.is_a?(DocumentSet) ? @collection.collection : @collection
+    document_set = collection.document_sets.friendly.find(update_works_params[:document_set_id])
     @result = DocumentSet::UpdateWorks.new(
       document_set: document_set,
       work_params: update_works_params[:works]
@@ -133,16 +142,12 @@ class DocumentSetsController < ApplicationController
     respond_to(&:turbo_stream)
   end
 
-  def remove_from_set
-    @collection = DocumentSet.friendly.find(params[:collection_id])
-    ids = params[:work].keys.map { |id| id.to_i }
-    new_ids = @collection.work_ids - ids
-    @collection.work_ids = new_ids
-    @collection.save!
-    redirect_to collection_works_list_path(@collection.owner, @collection)
-  end
-
   def update
+    require_permission(:collection_owner, @collection)
+
+    collection = @collection.is_a?(DocumentSet) ? @collection.collection : @collection
+    @document_set = collection.document_sets.friendly.find(params[:id])
+
     @result = DocumentSet::Update.new(
       document_set: @document_set,
       document_set_params: document_set_params,
@@ -166,18 +171,24 @@ class DocumentSetsController < ApplicationController
   end
 
   def settings
-    @document_set ||= @collection
+    require_permission(:collection_owner, @collection)
+
+    @document_set = @collection
   end
 
   def settings_privacy
-    @document_set ||= @collection
+    require_permission(:collection_owner, @collection)
+
+    @document_set = @collection
     @collaborators = @document_set.collaborators
     @works_to_restrict_count = works_to_restrict_count
   end
 
   def settings_works
+    require_permission(:collection_owner, @collection)
+
     filtered_set_works
-    @document_set ||= @collection
+    @document_set = @collection
 
     respond_to do |format|
       format.html
@@ -186,6 +197,9 @@ class DocumentSetsController < ApplicationController
   end
 
   def add_set_collaborator
+    require_permission(:collection_owner, @collection)
+
+    @document_set = @collection
     collaborator = User.find(params[:collaborator_id])
     @collection.collaborators << collaborator
     if collaborator.notification.add_as_collaborator && SMTP_ENABLED
@@ -200,6 +214,9 @@ class DocumentSetsController < ApplicationController
   end
 
   def remove_set_collaborator
+    require_permission(:collection_owner, @collection)
+
+    @document_set = @collection
     collaborator = User.find(params[:collaborator_id])
     @collection.collaborators.delete(collaborator)
 
@@ -207,27 +224,18 @@ class DocumentSetsController < ApplicationController
   end
 
   def destroy
-    @document_set.destroy
-    redirect_to action: 'index', collection_id: @document_set.collection_id
+    require_permission(:collection_owner, @collection)
+
+    collection = @collection.is_a?(DocumentSet) ? @collection.collection : @collection
+    collection.document_sets.friendly.find(params[:id]).destroy
+
+    redirect_to document_sets_path(collection_id: collection), status: :see_other
   end
 
   private
 
-  def authorized?
-    unless user_signed_in? && @collection && current_user.like_owner?(@collection)
-      ajax_redirect_to dashboard_path
-    end
-  end
-
-  def set_document_set
-    unless (defined? @document_set) && @document_set
-      id = params[:document_set_id] || params[:id]
-      @document_set = DocumentSet.friendly.find(id)
-    end
-  end
-
   def document_set_params
-    params.require(:document_set).permit(:visibility, :owner_user_id, :collection_id, :title, :description, :picture, :slug)
+    params.require(:document_set).permit(:visibility, :title, :description, :picture, :slug)
   end
 
   def filtered_set_works

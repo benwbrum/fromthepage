@@ -26,7 +26,7 @@ ul
           td
             =link_to t('.edit'), collection_settings_path(@collection.owner, document_set)
           td
-            =link_to t('.delete'), document_sets_destroy_path(:document_set_id => document_set.id), data: { :confirm => t('.delete_document_set_confirm_message') }
+            =link_to t('.delete'), document_set_path(document_set, collection_id: @collection), method: :delete, data: { :confirm => t('.delete_document_set_confirm_message') }
 
 
 br
