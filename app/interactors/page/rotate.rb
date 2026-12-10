@@ -12,36 +12,36 @@ class Page::Rotate < ApplicationInteractor
   end
 
   def perform
-    if !ACTIVE_STORAGE_ENABLED && !@page.image.attached?
-      Page::Lib::LocalImage.rotate(page: @page, orientation: @orientation)
-      @page.save!
+    if ACTIVE_STORAGE_ENABLED
+      ensure_active_storage_image!
 
-      return
+      filename = @page.image.filename.to_s
+      content_type = @page.image.content_type
+
+      downloaded = @page.image.download
+      image = Magick::Image.from_blob(downloaded).first
+
+      # NOTE: This is needed to `bake` the rotation
+      # metadata into the image instead of rotate only
+      # applying to exif metadata. Our exports will not
+      # rotate properly unless we do this.
+      image = image.auto_orient
+      image.strip!
+      image = image.rotate(@orientation.to_i)
+
+      @page.image.purge
+
+      @page.image.attach(
+        io: StringIO.new(image.to_blob),
+        filename: filename,
+        content_type: content_type
+      )
+    else
+      0.upto(@page.shrink_factor) do |i|
+        rotate_file(@page.scaled_image(i), @orientation)
+      end
+      assign_dimensions
     end
-
-    ensure_active_storage_image!
-
-    filename = @page.image.filename.to_s
-    content_type = @page.image.content_type
-
-    downloaded = @page.image.download
-    image = Magick::Image.from_blob(downloaded).first
-
-    # NOTE: This is needed to `bake` the rotation
-    # metadata into the image instead of rotate only
-    # applying to exif metadata. Our exports will not
-    # rotate properly unless we do this.
-    image = image.auto_orient
-    image.strip!
-    image = image.rotate(@orientation.to_i)
-
-    @page.image.purge
-
-    @page.image.attach(
-      io: StringIO.new(image.to_blob),
-      filename: filename,
-      content_type: content_type
-    )
   end
 
   private

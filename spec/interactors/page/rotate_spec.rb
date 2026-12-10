@@ -13,6 +13,8 @@ describe Page::Rotate do
     described_class.new(page: page, orientation: orientation).call
   end
 
+  before { stub_const('ACTIVE_STORAGE_ENABLED', true) }
+
   it 'no changes' do
     expect(result.success?).to be_truthy
 
@@ -50,8 +52,6 @@ describe Page::Rotate do
     let(:orientation) { 90 }
 
     it 'moves the image to ActiveStorage when it is set up' do
-      stub_const('ACTIVE_STORAGE_ENABLED', true)
-
       expect(result.success?).to be_truthy
 
       page.reload
@@ -67,8 +67,6 @@ describe Page::Rotate do
       FileUtils.mkdir_p(File.dirname(path))
       FileUtils.cp(Rails.root.join('test_data/images/pages/sanskrit.jpg'), path)
       page.update!(base_image: path)
-      page.thumbnail_image
-      expect(File.exist?(page.thumbnail_filename)).to be_truthy
 
       expect(result.success?).to be_truthy
 
@@ -78,7 +76,8 @@ describe Page::Rotate do
       expect(page.base_height).to eq(original_base_width)
       rotated = Magick::Image.ping(path).first
       expect([rotated.columns, rotated.rows]).to eq([original_base_height, original_base_width])
-      expect(File.exist?(page.thumbnail_filename)).to be_falsey
+      thumbnail = Magick::Image.ping(page.thumbnail_filename).first
+      expect(thumbnail.rows).to be > thumbnail.columns
     ensure
       FileUtils.rm_f([path, page.thumbnail_filename])
     end

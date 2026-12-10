@@ -1,6 +1,6 @@
 module Page::Lib::Common
   def process_uploaded_file(image_file)
-    unless Page::ACCEPTED_FILE_TYPES.include?(uploaded_content_type(image_file))
+    unless Page::ACCEPTED_FILE_TYPES.include?(image_file.content_type)
       error_msg = I18n.t('errors.unsupported_file_type')
       @page.errors.add(:base_image, error_msg)
       raise StandardError, error_msg
@@ -8,33 +8,33 @@ module Page::Lib::Common
 
     if ACTIVE_STORAGE_ENABLED
       @page.image.attach(image_file)
+
       @page.save!
     else
-      store_local_image(image_file)
+      filename = "#{Rails.root}/public/images/working/upload/#{@page.id}.jpg"
+
+      dirname = File.dirname(filename)
+      FileUtils.mkdir_p(dirname) unless Dir.exist? dirname
+
+      FileUtils.mv(image_file.tempfile, filename)
+      FileUtils.chmod('u=wr,go=r', filename)
+      @page.base_image = filename
+      @page.shrink_factor = 0
+      assign_dimensions
     end
   rescue StandardError => e
     context.errors = e.message
     context.fail!
   end
 
-  private
+  def assign_dimensions
+    File.unlink @page.thumbnail_filename if File.exist?(@page.thumbnail_filename)
 
-  def uploaded_content_type(image_file)
-    return image_file.content_type if ACTIVE_STORAGE_ENABLED
-
-    # The file will be served from public/, so check its contents, not what the browser says it is
-    Marcel::MimeType.for(Pathname.new(image_file.path))
-  end
-
-  def store_local_image(image_file)
-    Page::Lib::LocalImage.store(
-      page: @page,
-      source: image_file.path,
-      destination: Page::Lib::LocalImage::UPLOAD_DIR.join("#{@page.id}.jpg")
-    )
+    image = Magick::ImageList.new(@page.base_image)
+    @page.base_width = image.columns
+    @page.base_height = image.rows
     @page.save!
 
-    # An attachment from when ActiveStorage was on would hide the new file
-    @page.image.purge_later if @page.image.attached?
+    @page.thumbnail_image
   end
 end

@@ -63,23 +63,6 @@ describe Page::Create do
     end
   end
 
-  context 'with a file that only claims to be an image' do
-    let(:page_params) do
-      {
-        title: 'New page',
-        image: Rack::Test::UploadedFile.new(Rails.root.join('test_data/transcripts/sanskrit.txt'), 'image/jpeg')
-      }
-    end
-
-    it 'does not save it under public/images' do
-      stub_const('ACTIVE_STORAGE_ENABLED', false)
-      expect(Page::Lib::LocalImage).not_to receive(:store)
-
-      expect(result.success?).to be_falsey
-      expect(result.page.errors).to include(:base_image)
-    end
-  end
-
   context 'with invalid image' do
     let(:file_path) { Rails.root.join('test_data/transcripts/sanskrit.txt') }
     let(:file_type) { 'text/plain' }

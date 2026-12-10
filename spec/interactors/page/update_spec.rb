@@ -45,19 +45,19 @@ describe Page::Update do
       expect(result.page.image.attached?).to be_truthy
     end
 
-    it 'replaces an earlier attachment with a file under public/images when ActiveStorage is off' do
+    it 'saves the image under public/images when ActiveStorage is off' do
       stub_const('ACTIVE_STORAGE_ENABLED', false)
+      page = create(:page, work: work)
       path = Rails.root.join('public/images/working/upload', "#{page.id}.jpg").to_s
 
-      expect(page.image.attached?).to be_truthy
-      expect(result.success?).to be_truthy
+      result = described_class.new(page: page, page_params: page_params).call
 
-      updated = Page.find(page.id)
-      expect(updated.image.attached?).to be_falsey
-      expect(updated.base_image).to eq(path)
+      expect(result.success?).to be_truthy
+      expect(page.reload).to have_attributes(base_image: path, base_width: 1581, base_height: 570)
+      expect(page.image.attached?).to be_falsey
       expect(File.exist?(path)).to be_truthy
     ensure
-      FileUtils.rm_f(path)
+      FileUtils.rm_f([path, page.thumbnail_filename])
     end
   end
 

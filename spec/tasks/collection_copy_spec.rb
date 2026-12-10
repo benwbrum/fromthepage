@@ -53,6 +53,8 @@ RSpec.describe 'Collection Copy Rake Task' do
       let(:target_page) { create(:page, work: target_work) }
 
       it 'copies the base image file to active_storage' do
+        stub_const('ACTIVE_STORAGE_ENABLED', true)
+
         # Call the helper method directly
         CollectionCopyHelper.copy_page_image_files(source_page, target_page)
 
