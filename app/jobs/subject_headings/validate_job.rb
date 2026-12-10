@@ -2,6 +2,7 @@ class SubjectHeadings::ValidateJob < ApplicationJob
   queue_as :subject_headings
 
   DATABASE_CONNECTION_ERRORS = [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].freeze
+  RECONNECT_DELAYS = [1, 2, 4].freeze
   CHECKPOINT_INTERVAL = 100
   CHECKPOINT_MAX_AGE = 1.minute
 
@@ -93,10 +94,13 @@ class SubjectHeadings::ValidateJob < ApplicationJob
     log_event('claim_result', claimed: claimed, previous_status: validation.status)
     return unless claimed == 1
 
-    attempts = SubjectHeadingValidation.where(id: validation_id, token: token, status: 'running', worker_attempt: worker_attempt)
+    worker = SubjectHeadingValidation.where(id: validation_id, token: token, worker_attempt: worker_attempt)
+    attempts = worker.where(status: 'running')
     renew_lease = lambda do |**attributes|
       next_stamp = Time.current
-      owned = attempts.where(updated_at: claim_stamp).update_all(**attributes, updated_at: next_stamp)
+      owned = write_validation_state(attempts.where(updated_at: claim_stamp),
+        attributes.merge(updated_at: next_stamp),
+        committed: attempts.where(updated_at: next_stamp), operation: 'renew_lease')
       raise LeaseLost unless owned == 1
       claim_stamp = next_stamp
     end
@@ -116,18 +120,49 @@ class SubjectHeadings::ValidateJob < ApplicationJob
     # Never attach old results to a replacement validation or a newer attempt.
     scope = attempts.where(updated_at: claim_stamp)
     begin
-      updated = scope.update_all(attributes)
+      updated = write_validation_state(scope, attributes,
+        committed: worker.where(status: attributes[:status], completed_at: attributes[:completed_at]),
+        operation: 'finalize')
       log_event('final_state_write', updated: updated, status: attributes[:status])
     rescue *DATABASE_CONNECTION_ERRORS
       raise
     rescue ActiveRecord::StatementInvalid => e
       log_exception('report_storage_failed', e)
       # A report-storage failure must not strand the validation in running.
-      updated = scope.update_all(status: 'failed', completed_at: Time.current,
-        error_message: 'The validation report could not be saved. Please try again.')
+      failure = { status: 'failed', completed_at: Time.current,
+        error_message: 'The validation report could not be saved. Please try again.' }
+      updated = write_validation_state(scope, failure,
+        committed: worker.where(status: failure[:status], completed_at: failure[:completed_at]),
+        operation: 'record_storage_failure')
       log_event('failure_state_write', updated: updated)
     end
     notify(validation, token, requester) if updated == 1
+  end
+
+  # These writes are fenced by the validation token, worker attempt and lease timestamp.
+  # MySQL can commit an update before its connection drops. Check for that outcome
+  # after reconnecting so a committed heartbeat does not look like a lost lease.
+  def write_validation_state(scope, attributes, committed:, operation:)
+    attempt = 0
+    begin
+      SubjectHeadingValidation.connection_pool.with_connection do |connection|
+        if attempt.positive?
+          connection.reconnect!
+          log_event('database_reconnected', operation: operation, attempt: attempt, row: @row_index)
+          return 1 if committed.exists?
+        end
+        scope.update_all(attributes)
+      end
+    rescue *DATABASE_CONNECTION_ERRORS => e
+      delay = RECONNECT_DELAYS[attempt]
+      raise unless delay
+
+      attempt += 1
+      log_event('database_reconnecting', operation: operation, attempt: attempt, row: @row_index,
+        error_class: e.class.name, delay_seconds: delay)
+      sleep(delay)
+      retry
+    end
   end
 
   def authorized_requester?(requester, validation)

@@ -79,6 +79,42 @@ describe SubjectHeadings::ValidateJob, :subject_headings do
     expect(ActionMailer::Base.deliveries.size).to eq(1)
   end
 
+  [false, true].each do |committed|
+    it "reconnects during a lookup when MySQL #{committed ? 'committed' : 'did not commit'} the heartbeat" do
+      set_rows(%w[First Second])
+      ActiveJob::Base.queue_adapter = :test
+      job = described_class.new(user_id: owner.id, validation_id: validation.id, token: token)
+      allow(job).to receive(:sleep)
+
+      connection = SubjectHeadingValidation.lease_connection
+      # Keep the spec's wrapping transaction intact while simulating a fresh connection.
+      allow(connection).to receive(:reconnect!)
+      fail_next_write = false
+      allow(connection).to receive(:update).and_wrap_original do |update, *args|
+        if fail_next_write
+          fail_next_write = false
+          update.call(*args) if committed
+          raise ActiveRecord::ConnectionFailed, 'Lost connection to server during query'
+        end
+        update.call(*args)
+      end
+      allow(SubjectHeadings::AuthorityLookup).to receive(:new) do |heartbeat:, **|
+        allow(lookup).to receive(:call) do |heading|
+          fail_next_write = true if heading == 'Second'
+          heartbeat.call
+          []
+        end
+        lookup
+      end
+
+      expect { job.perform_now }.not_to have_enqueued_job(described_class)
+      expect(connection).to have_received(:reconnect!).once
+      expect(lookup).to have_received(:call).exactly(2).times
+      expect(validation.reload).to have_attributes(status: 'completed', processed_count: 2)
+      expect(ActionMailer::Base.deliveries.size).to eq(1)
+    end
+  end
+
   it 'resumes an 8,000-heading validation from a checkpoint after losing its database connection' do
     headings = 8_000.times.map { |index| "Term #{index}" }
     set_rows(headings)
