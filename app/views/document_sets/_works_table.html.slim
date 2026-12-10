@@ -1,4 +1,4 @@
-=form_tag(document_sets_update_works_path, data: { controller: 'form', action: 'change->form#requestSubmit', turbo: true }) do
+=form_tag(document_sets_update_works_path(collection_id: @document_set), data: { controller: 'form', action: 'change->form#requestSubmit', turbo: true }) do
   =hidden_field_tag :document_set_id, @document_set.slug
 
   table.datagrid.striped.dataTable.no-footer
