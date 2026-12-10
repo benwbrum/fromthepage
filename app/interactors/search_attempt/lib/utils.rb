@@ -1,16 +1,33 @@
 class SearchAttempt::Lib::Utils
+  # Wraps each search term in transcription HTML with a highlight span. The text is changed as
+  # Nokogiri nodes, never parsed again as markup, so escaped text like "&lt;img&gt;" stays text.
   def self.highlight_terms(transcription, search_string)
     doc = Nokogiri::HTML.fragment(transcription)
-    words_regex = /\b(#{search_string.split(' ').join('|')})\b/i
+    terms = search_string.to_s.split.map { |term| Regexp.escape(term) }
+    return doc.to_html.html_safe if terms.empty?
 
-    doc.traverse do |node|
-      if node.text? && node.parent.name != 'script'
-        node.replace(
-          node.text.gsub(words_regex) do |match|
-            "<span class=\"highlighted\">#{match}</span>"
-          end
-        )
+    words_regex = /\b(#{terms.join('|')})\b/i
+
+    text_nodes = []
+    doc.traverse { |node| text_nodes << node if node.text? && node.parent.name != 'script' }
+
+    text_nodes.each do |node|
+      # With one capture group, split puts the matches at the odd indexes
+      parts = node.content.split(words_regex)
+      next if parts.length < 2
+
+      parts.each_with_index do |part, index|
+        next if part.empty?
+
+        if index.odd?
+          highlight = doc.document.create_element('span', class: 'highlighted')
+          highlight.content = part
+          node.add_previous_sibling(highlight)
+        else
+          node.add_previous_sibling(doc.document.create_text_node(part))
+        end
       end
+      node.remove
     end
 
     doc.to_html.html_safe
