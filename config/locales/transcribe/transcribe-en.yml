@@ -86,7 +86,7 @@ en:
       manual_recovery: We could not restore these changes automatically. Copy your content below before reopening the editor. Your changes have not been saved.
       open_editor: Resume editing
       restored: Your session changed while you were editing. Your draft has been restored, but it has not been saved. Review it and press Save again.
-      resume_explanation: Your session ended before these changes could be saved. We have kept a temporary copy of your draft so you can resume editing after signing in. Keep this page open until you have saved your work.
+      resume_explanation: Your session ended before these changes could be saved. Sign in with the same account to reopen the editor with your temporary draft.
       return_here: After signing in, return to this tab to continue.
       sign_in: Sign in in a new tab
       submitted_fields: Submitted fields (JSON)

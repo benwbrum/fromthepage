@@ -315,6 +315,14 @@ Devise.setup do |config|
   # config.sign_in_after_change_password = true
 end
 
+# Timeoutable clears the Warden session before calling the failure app.
+Warden::Manager.before_logout do |user, warden, options|
+  next unless options[:scope] == :user && user
+
+  page = warden.request.session[SessionResume::LAST_PAGE]
+  warden.env[SessionTimeoutFailure::LAST_PAGE_ENV] = page if page && page['user_id'] == user.id
+end
+
 # After sign in Warden/Devise hook
 Warden::Manager.after_set_user except: :fetch do |user, auth, opts|
   update_search_attempt_user(user, auth.request.session)

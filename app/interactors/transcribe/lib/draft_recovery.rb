@@ -19,6 +19,16 @@ class Transcribe::Lib::DraftRecovery
     context
   end
 
+  def self.editor_path(context, id)
+    routes = Rails.application.routes.url_helpers
+    args = context.values_at('owner_slug', 'collection_slug', 'work_slug', 'page_id')
+    if context['mode'] == 'translation'
+      routes.collection_translate_page_path(*args, recovery_id: id)
+    else
+      routes.collection_transcribe_page_path(*args, recovery_id: id)
+    end
+  end
+
   def self.store(draft)
     id = SecureRandom.hex(32)
     id if Rails.cache.write(cache_key(id), draft, expires_in: LIFETIME)
