@@ -198,6 +198,19 @@ describe DisplayController do
       end
     end
 
+    context 'with the legacy work URL and Elasticsearch enabled' do
+      it 'renders a search form scoped to the work' do
+        stub_const('ELASTIC_ENABLED', true)
+
+        get display_read_work_path(work_id: work.id)
+
+        expect(response).to have_http_status(:ok)
+
+        forms = Nokogiri::HTML(response.body).css('form.collection-search')
+        expect(forms.map { |form| form['action'] }).to include(collection_work_search_path(owner, collection, work))
+      end
+    end
+
     context 'when logged out and requesting a work queue filter' do
       it 'returns not found and discourages indexing' do
         get action_path, params: { needs_review: 'transcription' }
