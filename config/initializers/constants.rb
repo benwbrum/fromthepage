@@ -27,6 +27,9 @@ LIST_NUM_COLUMNS = 3
 
 SUPPORT_EMAIL = 'support@fromthepage.com'
 
+# Page images go to ActiveStorage only when a service is set; otherwise they're files under public/images
+ACTIVE_STORAGE_ENABLED = ENV['ACTIVE_STORAGE_SERVICE'].present?
+
 ACTIVE_STORAGE_PROXY_LIST = [
   'acadcurator'
 ].freeze

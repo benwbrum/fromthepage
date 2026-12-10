@@ -18,6 +18,18 @@ module CollectionCopyHelper
 
       # Generate target filename with new page id
       ext = File.extname(source_base_path)
+
+      unless ACTIVE_STORAGE_ENABLED
+        Page::Lib::LocalImage.store(
+          page: target_page,
+          source: source_base_path,
+          destination: Page::Lib::LocalImage::UPLOAD_DIR.join("#{target_page.id}#{ext}")
+        )
+        target_page.save!
+        puts "Copied image files for page #{source_page.id} to page #{target_page.id}"
+        return
+      end
+
       content_type =
         case ext
         when '.jpg', '.jpeg'

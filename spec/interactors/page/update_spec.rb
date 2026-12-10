@@ -33,6 +33,8 @@ describe Page::Update do
     end
 
     it 'updates page' do
+      stub_const('ACTIVE_STORAGE_ENABLED', true)
+
       expect(result.success?).to be_truthy
       expect(result.page).to have_attributes(
         title: 'Updated title',
@@ -41,6 +43,21 @@ describe Page::Update do
         translation_status: 'new'
       )
       expect(result.page.image.attached?).to be_truthy
+    end
+
+    it 'replaces an earlier attachment with a file under public/images when ActiveStorage is off' do
+      stub_const('ACTIVE_STORAGE_ENABLED', false)
+      path = Rails.root.join('public/images/working/upload', "#{page.id}.jpg").to_s
+
+      expect(page.image.attached?).to be_truthy
+      expect(result.success?).to be_truthy
+
+      updated = Page.find(page.id)
+      expect(updated.image.attached?).to be_falsey
+      expect(updated.base_image).to eq(path)
+      expect(File.exist?(path)).to be_truthy
+    ensure
+      FileUtils.rm_f(path)
     end
   end
 

@@ -12,6 +12,13 @@ class Page::Rotate < ApplicationInteractor
   end
 
   def perform
+    if !ACTIVE_STORAGE_ENABLED && !@page.image.attached?
+      Page::Lib::LocalImage.rotate(page: @page, orientation: @orientation)
+      @page.save!
+
+      return
+    end
+
     ensure_active_storage_image!
 
     filename = @page.image.filename.to_s

@@ -354,11 +354,19 @@ namespace :fromthepage do
         page.title = "#{i+1}"
       end
 
-      page.image.attach(
-        io: File.open(image_fn),
-        filename: File.basename(image_fn),
-        content_type: Marcel::MimeType.for(Pathname.new(image_fn))
-      )
+      if ACTIVE_STORAGE_ENABLED
+        page.image.attach(
+          io: File.open(image_fn),
+          filename: File.basename(image_fn),
+          content_type: Marcel::MimeType.for(Pathname.new(image_fn))
+        )
+      else
+        Page::Lib::LocalImage.store(
+          page: page,
+          source: image_fn,
+          destination: Page::Lib::LocalImage::IMPORT_DIR.join(work.id.to_s, File.basename(image_fn))
+        )
+      end
 
       if work.ocr_correction
         ocr_fn = File.join(path, File.basename(image_fn.gsub(IMAGE_FILE_EXTENSIONS_PATTERN, 'txt')))
