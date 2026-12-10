@@ -1,6 +1,8 @@
 h2 Subject heading validation
 p ="Project: #{@collection.title} — #{@field.label} · #{@validation.filename}"
--if (counts = @validation.counts)
+-if @validation.status == 'failed'
+  p =@validation.error_message.presence || 'Validation failed and no report could be produced. Please try again.'
+-elsif (counts = @validation.counts)
   p ="#{number_with_delimiter(counts[:total])} headings were checked against Library of Congress authority records. Your headings have not been changed."
   ul
     li ="#{number_with_delimiter(counts[:exact])} exact matches"

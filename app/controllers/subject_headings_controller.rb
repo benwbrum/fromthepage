@@ -53,6 +53,7 @@ class SubjectHeadingsController < ApplicationController
 
   # The field row's validation/configuration buttons, polled while validation runs.
   def buttons
+    response.headers['Cache-Control'] = 'private, no-store'
     render partial: 'subject_headings/field_buttons', locals: { field: @field }
   end
 
@@ -71,9 +72,13 @@ class SubjectHeadingsController < ApplicationController
 
   def retry_validation
     validation = @field.subject_heading_validation
-    return head :conflict unless validation&.retryable? && validation.queue!(user: current_user)
+    return head :conflict unless validation&.queue!(user: current_user)
 
-    flash[:info] = "Retrying lookup errors. Email will be sent to #{ERB::Util.html_escape(current_user.email)} when it is finished."
+    if validation.in_progress?
+      flash[:info] = "Validation retry started. Email will be sent to #{ERB::Util.html_escape(current_user.email)} when it is finished."
+    else
+      flash[:alert] = validation.error_message
+    end
     ajax_redirect_to collection_edit_metadata_fields_path(@collection.owner, @collection)
   end
 

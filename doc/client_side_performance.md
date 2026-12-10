@@ -84,3 +84,91 @@ Use signed-in user telemetry where possible. `request_kind = 'human'` in
 `doc/new_relic_instrumentation.md` is a heuristic label, not proof of a person.
 Image-delivery and CLS code changes remain follow-up work; this PR does not
 change the tiling threshold or shared-cache policy.
+
+## HTML edge caching
+
+Rails decides which HTML pages a CDN may cache; the Cloudflare rule follows
+the origin `Cache-Control` header. The policy lives in
+`app/controllers/concerns/edge_cacheable.rb`.
+
+### Which responses are cacheable
+
+An action opts in by calling `edge_cache_public` (currently the page Overview
+`DisplayController#display_page`, work contents `DisplayController#list_pages`
+and transcription help `TranscribeController#help`). After rendering, the
+response is marked cacheable only when all of these hold:
+
+- `GET`/`HEAD` with a `200 text/html` response;
+- not an XHR request, which renders without the layout;
+- not an iOS browser, which gets a different image source in the viewer
+  (`TranscribeHelper#single_osd_source`);
+- the request carries no cookies and nobody is signed in, so no session,
+  guest user, flash, consent choice or layout preference shaped the render;
+- the collection or document set is visible to anonymous users
+  (`show_to?(nil)`);
+- the default locale was used (the cache key doesn't include
+  `Accept-Language`);
+- the page has no form carrying a per-session CSRF token (such forms would
+  fail for everyone served the shared copy).
+
+The cookie-consent banner is the one form on these pages for anonymous
+visitors. It renders without a token for them, and `CookiesController`
+accepts an anonymous submission when its `Origin` header is our own site;
+signed-in and guest users still need a valid token.
+
+A cacheable response gets:
+
+- `Cache-Control: max-age=0, public, s-maxage=<edge_cache.ttl>`: browsers
+  always revalidate, only the edge keeps a copy;
+- `Cache-Tag: c-<collection>,w-<work>,p-<page>` (plus `d-<document set>` on
+  document-set URLs), for targeted purges;
+- no `Set-Cookie`, so a shared copy never carries a session.
+
+Every other response keeps the Rails default
+`Cache-Control: max-age=0, private, must-revalidate`.
+
+`edge_cache.ttl` in `config/settings.yml` (600 seconds) sets how long a
+changed page may stay stale at the edge. Keep it short until purge-by-tag on
+content changes is in place.
+
+### Cloudflare rule settings
+
+Caching → Cache Rules → the HTML rule for work/page paths:
+
+- **Expression:** the checks above only decide what gets *stored*. A cache hit
+  never reaches Rails, so the rule must also skip requests that need a
+  different render:
+
+  ```text
+  (http.request.uri.path wildcard r"/*/*/*"
+   and http.cookie eq ""
+   and not http.user_agent contains "iPhone"
+   and not http.user_agent contains "iPad"
+   and not http.user_agent contains "iPod"
+   and (not any(http.request.headers["accept-language"][*] wildcard "*")
+        or any(http.request.headers["accept-language"][*] wildcard "en*"))
+   and not any(http.request.headers["accept-language"][*] wildcard "*en-GB*"))
+  ```
+
+  - Any cookie skips the cache: sessions, but also layout and consent choices.
+  - Only visitors with no `Accept-Language` or with English first read from the
+    cache. `en-GB` is a separate locale in the app, so it skips the cache too.
+- **Edge TTL:** "Use cache-control header if present, bypass cache if not".
+- **Browser TTL:** "Respect origin".
+
+Switch the Edge TTL only after the app sends these headers; before then
+nothing would be cached.
+
+Check a public page:
+
+```sh
+curl -sI <public display URL> | grep -iE 'cache-control|cache-tag|set-cookie|cf-cache-status'
+# expect: public, s-maxage=600, a Cache-Tag, no Set-Cookie; MISS then HIT
+
+# With the copy above still cached, none of these may be a HIT:
+curl -sI -H 'Cookie: _fromthepage_session=x' <public display URL> | grep -i cf-cache-status
+curl -sI -H 'Cookie: overview_layout_mode=ttb' <public display URL> | grep -i cf-cache-status
+curl -sI -H 'Accept-Language: es' <public display URL> | grep -i cf-cache-status
+curl -sI -H 'Accept-Language: en-GB,en;q=0.9' <public display URL> | grep -i cf-cache-status
+curl -sI -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15' <public display URL> | grep -i cf-cache-status
+```

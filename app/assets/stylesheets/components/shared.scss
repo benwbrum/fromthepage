@@ -1733,6 +1733,12 @@ button, .button, .dropdown dd a {
     }
   }
 
+  a.subject-heading-failure {
+    background: $bgRed;
+    border-color: $fgRed;
+    color: $fgRed;
+  }
+
   .subject-heading-badge {
     display: inline-block;
     margin-left: 0.4em;
