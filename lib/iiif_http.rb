@@ -1,4 +1,4 @@
-require 'open-uri'
+require 'safe_http'
 
 # Fetches IIIF resources, retrying the transient failures some IIIF servers
 # (notably iiif.archive.org) return under load.
@@ -7,12 +7,13 @@ module IiifHttp
   RETRY_DELAY = 1 # seconds, multiplied by the attempt number
 
   OPTIONS = {
-    'Accept-Encoding' => 'identity', # Disable compression to avoid inflater path
-    'User-Agent' => 'FromThePage-IIIF/1.0',
-    'Connection' => 'close',
+    headers: {
+      'Accept-Encoding' => 'identity', # Disable compression to avoid inflater path
+      'User-Agent' => 'FromThePage-IIIF/1.0',
+      'Connection' => 'close'
+    },
     open_timeout: 10,
-    read_timeout: 20,
-    ssl_verify_mode: OpenSSL::SSL::VERIFY_PEER
+    read_timeout: 20
   }.freeze
 
   TRANSIENT_ERRORS = [
@@ -36,7 +37,7 @@ module IiifHttp
     attempts = 0
     begin
       attempts += 1
-      uri.open(OPTIONS.dup).read
+      SafeHttp.get(uri, **OPTIONS)
     rescue *TRANSIENT_ERRORS => e
       raise e unless attempts < ATTEMPTS && transient?(e)
 

@@ -27,12 +27,12 @@ RSpec.describe ContentdmTranslator do
 
       it 'does not open the file as item metadata' do
         expect(File).not_to receive(:open)
-        expect { described_class.fetch_cdm_info(page) }.to raise_error(NoMethodError)
+        expect { described_class.fetch_cdm_info(page) }.to raise_error(ArgumentError, 'URL must use HTTP or HTTPS')
       end
 
       it 'does not open the file as field configuration' do
         expect(File).not_to receive(:open)
-        expect { described_class.fetch_cdm_field_config(collection) }.to raise_error(NoMethodError)
+        expect { described_class.fetch_cdm_field_config(collection) }.to raise_error(ArgumentError, 'URL must use HTTP or HTTPS')
       end
     end
 
