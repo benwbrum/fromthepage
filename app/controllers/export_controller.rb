@@ -79,6 +79,8 @@ class ExportController < ApplicationController
   end
 
   def tei
+    return head :not_acceptable if request.format.json?
+
     tei_xml = work_to_tei(@work, current_user)
 
     render text: tei_xml, content_type: 'application/xml', layout: false
