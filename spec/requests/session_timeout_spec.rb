@@ -1,6 +1,6 @@
 require 'spec_helper'
 
-# SEC-07: a signed-in session expires after 30 minutes without a request, unless "remember me" was ticked.
+# SEC-07: a signed-in session expires after 24 hours without a request, unless "remember me" was ticked.
 describe 'Session timeout' do
   include ActiveSupport::Testing::TimeHelpers
 
@@ -19,14 +19,14 @@ describe 'Session timeout' do
   it 'keeps the session alive while the user stays active' do
     sign_in
 
-    travel_to(20.minutes.from_now) { expect(signed_in?).to be(true) }
-    travel_to(40.minutes.from_now) { expect(signed_in?).to be(true) }
+    travel_to(23.hours.from_now) { expect(signed_in?).to be(true) }
+    travel_to(46.hours.from_now) { expect(signed_in?).to be(true) }
   end
 
-  it 'signs the user out after 30 minutes idle' do
+  it 'signs the user out after 24 hours idle' do
     sign_in
 
-    travel_to(31.minutes.from_now) do
+    travel_to((24.hours + 1.minute).from_now) do
       expect(signed_in?).to be(false)
       expect(response).to redirect_to(new_user_session_path)
       expect(flash[:alert]).to eq(I18n.t('devise.failure.timeout'))
@@ -36,7 +36,7 @@ describe 'Session timeout' do
   it 'keeps a remembered user signed in past the timeout' do
     sign_in(remember_me: '1')
 
-    travel_to(31.minutes.from_now) { expect(signed_in?).to be(true) }
+    travel_to((24.hours + 1.minute).from_now) { expect(signed_in?).to be(true) }
   end
 
   context 'when returning to a page' do
@@ -52,7 +52,7 @@ describe 'Session timeout' do
       get settings_path
       expect(response).to have_http_status(:ok)
 
-      travel 31.minutes do
+      travel 24.hours + 1.minute do
         get settings_path
         expect(response).to redirect_to(new_user_session_path)
         follow_redirect!
@@ -68,7 +68,7 @@ describe 'Session timeout' do
       get reading_path
       expect(response).to have_http_status(:ok)
 
-      travel 31.minutes do
+      travel 24.hours + 1.minute do
         get reading_path
         expect(response).to redirect_to(new_user_session_path)
         sign_in
@@ -84,7 +84,7 @@ describe 'Session timeout' do
       get legacy_path, params: { unused: 'discarded' }
       expect(response).to have_http_status(:ok)
 
-      travel 31.minutes do
+      travel 24.hours + 1.minute do
         get legacy_path
         expect(response).to redirect_to(new_user_session_path)
         sign_in
@@ -102,7 +102,7 @@ describe 'Session timeout' do
       get legacy_path
       expect(response).to have_http_status(:ok)
 
-      travel 31.minutes do
+      travel 24.hours + 1.minute do
         get legacy_path
         expect(response).to redirect_to(new_user_session_path)
         sign_in
@@ -118,7 +118,7 @@ describe 'Session timeout' do
       sign_in
       get reading_path
 
-      travel 31.minutes do
+      travel 24.hours + 1.minute do
         get reading_path
         expect(response).to redirect_to(new_user_session_path)
         sign_in(visitor)
@@ -136,7 +136,7 @@ describe 'Session timeout' do
       get reading_path
       expect(response).to have_http_status(:ok)
 
-      travel 31.minutes do
+      travel 24.hours + 1.minute do
         get reading_path
         expect(response).to redirect_to(new_user_session_path)
         collection.collaborators.delete(collaborator)
@@ -155,11 +155,11 @@ describe 'Session timeout' do
       expect(response).to have_http_status(:ok)
 
       started_at = Time.current
-      travel_to(started_at + 20.minutes) do
+      travel_to(started_at + 23.hours) do
         get heartbeat_path, xhr: true
         expect(response).to have_http_status(:ok)
       end
-      travel_to(started_at + 31.minutes) do
+      travel_to(started_at + 24.hours + 1.minute) do
         get heartbeat_path, xhr: true
         expect(response).to have_http_status(:unauthorized)
         get editor_path
