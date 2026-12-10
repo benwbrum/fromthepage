@@ -40,14 +40,25 @@ describe 'Third-party tracking' do
     expect_no_trackers
   end
 
-  it 'loads no tracking scripts for a signed-in user who accepted marketing cookies' do
-    user = create(:unique_user)
-    user.create_privacy_preference!(recorded: true, analytics: true, marketing: true)
-    login_as user
+  context 'when signed in as a user who accepted marketing cookies' do
+    before do
+      user = create(:unique_user)
+      user.create_privacy_preference!(recorded: true, analytics: true, marketing: true)
+      login_as user
+    end
 
-    get dashboard_watchlist_path
+    it 'loads no tracking scripts on pages using the application layout' do
+      get dashboard_watchlist_path
 
-    expect_no_trackers
+      expect_no_trackers
+    end
+
+    it 'loads no tracking scripts on the landing page' do
+      # logo: 'true' skips the redirect to the dashboard
+      get root_path(logo: 'true')
+
+      expect_no_trackers
+    end
   end
 
   it 'shows no cookie consent banner, since there is nothing to consent to' do
