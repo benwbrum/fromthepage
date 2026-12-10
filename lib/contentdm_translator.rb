@@ -1,3 +1,5 @@
+require 'safe_http'
+
 module ContentdmTranslator
   def self.update_work_from_cdm(work, ocr_correction = false)
     # find the work manifest -- bail out if there is none
@@ -38,13 +40,13 @@ module ContentdmTranslator
 
   def self.fetch_cdm_info(page)
     cdm_url = page_at_id_to_cdm_item_info(page.sc_canvas.sc_canvas_id)
-    cdm_response = URI.parse(cdm_url).open.read
+    cdm_response = SafeHttp.get(cdm_url)
     JSON.parse(cdm_response)
   end
 
   def self.fetch_cdm_field_config(collection)
     cdm_url = collection_to_cdm_field_config(collection)
-    cdm_response = URI.parse(cdm_url).open.read
+    cdm_response = SafeHttp.get(cdm_url)
     JSON.parse(cdm_response)
   end
 
@@ -254,7 +256,7 @@ module ContentdmTranslator
     matches = host.match(/https?:\/\/(cdm\d+)/)
     return matches[1] if matches
 
-    res = URI.parse("#{host}/iiif/info/manifest.json").open.read
+    res = SafeHttp.get("#{host}/iiif/info/manifest.json")
     res_json = JSON.parse(res)
     url = res_json['@id'] || nil
 
@@ -296,7 +298,7 @@ module ContentdmTranslator
     end
 
     begin
-      URI.parse(new_uri).open
+      SafeHttp.get(new_uri)
     rescue OpenURI::HTTPError
       if server && collection && record
         # https://cdm17217.contentdm.oclc.org/iiif/2/voter1867:4764/manifest.json
@@ -317,7 +319,7 @@ module ContentdmTranslator
   def self.cdm_parent_record(server, collection, record)
     collection_path = URI.encode_www_form_component(collection)
     item_url = "https://#{server}.contentdm.oclc.org/digital/api/singleitem/collection/#{collection_path}/id/#{record}"
-    item = JSON.parse(URI.parse(item_url).open.read)
+    item = JSON.parse(SafeHttp.get(item_url))
     parent_id = item['parentId'] || item.dig('objectInfo', 'parentId')
     return if parent_id.blank?
 

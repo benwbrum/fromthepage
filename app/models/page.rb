@@ -41,6 +41,7 @@
 #  index_pages_on_work_id_and_position                    (work_id,position)
 #  pages_search_text_index                                (search_text)
 #
+require 'safe_http'
 require 'search_translator'
 require 'transkribus/page_processor'
 
@@ -720,7 +721,7 @@ class Page < ApplicationRecord
       if sc_canvas.sc_service_id.present?
         service_id = sc_canvas.sc_service_id.sub(/\/$/, '')
         begin
-          info = JSON.parse(URI.parse("#{service_id}/info.json").open.read)
+          info = JSON.parse(SafeHttp.get("#{service_id}/info.json"))
           advertised_sizes = [info, *Array(info['sizes'])].filter_map do |image_info|
             width, height = image_info.values_at('width', 'height').map(&:to_i)
             [width, height] if width.positive? && height.positive?
@@ -767,7 +768,7 @@ class Page < ApplicationRecord
 
     original_url = image_url_for_download
     begin
-      img = Magick::Image.from_blob(URI.parse(original_url).open.read).first
+      img = Magick::Image.from_blob(SafeHttp.get(original_url, allow_own_host: true)).first
     rescue => e
       Rails.logger.error("Failed to load image for normalization: #{original_url} – #{e.message}")
 

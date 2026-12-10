@@ -1,3 +1,5 @@
+require 'safe_http'
+
 class Work::Metadata::Refresh < ApplicationInteractor
   MAX_RETRIES = 3
   RETRY_DELAYS = [5, 10, 15].freeze
@@ -51,7 +53,7 @@ class Work::Metadata::Refresh < ApplicationInteractor
   end
 
   def refresh_metadata(work)
-    manifest = JSON.parse(URI.parse(work.sc_manifest.at_id).open.read)
+    manifest = JSON.parse(SafeHttp.get(work.sc_manifest.at_id))
     work.original_metadata = manifest['metadata'].to_json
     work.save
   end

@@ -1,5 +1,6 @@
 require 'net/http'
 require 'base64'
+require 'safe_http'
 
 class AiTranscription::Lib::BaseTranscribeHandler
   MAX_RETRY = 5
@@ -25,7 +26,7 @@ class AiTranscription::Lib::BaseTranscribeHandler
     raise ArgumentError, 'Too many HTTP redirects' if limit.zero?
 
     uri = URI.parse(url)
-    response = Net::HTTP.get_response(uri)
+    response = SafeHttp.get_response(uri, allow_own_host: true)
 
     case response
     when Net::HTTPSuccess
@@ -43,7 +44,7 @@ class AiTranscription::Lib::BaseTranscribeHandler
     raise ArgumentError, 'Too many HTTP redirects' if limit.zero?
 
     uri = URI.parse(url)
-    response = Net::HTTP.get_response(uri)
+    response = SafeHttp.get_response(uri, allow_own_host: true)
 
     case response
     when Net::HTTPSuccess

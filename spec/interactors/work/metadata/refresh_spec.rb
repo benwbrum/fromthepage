@@ -52,7 +52,7 @@ describe Work::Metadata::Refresh do
         expect(Kernel).not_to receive(:open)
         expect(unsafe_work).not_to receive(:save)
         expect { refresher.send(:refresh_metadata, unsafe_work) }
-          .to raise_error(location.start_with?('|') ? URI::InvalidURIError : NoMethodError)
+          .to raise_error(location.start_with?('|') ? URI::InvalidURIError : ArgumentError)
       end
     end
   end
