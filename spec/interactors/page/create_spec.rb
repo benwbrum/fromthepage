@@ -30,11 +30,34 @@ describe Page::Create do
       }
     end
 
-    it 'creates new page' do
+    it 'saves the image under public/images by default' do
+      stub_const('ACTIVE_STORAGE_ENABLED', false)
+
+      expect(result.success?).to be_truthy
+      expect(result.page.image.attached?).to be_falsey
+
+      path = Rails.root.join('public/images/working/upload', "#{result.page.id}.jpg").to_s
+      expect(result.page.reload).to have_attributes(
+        title: 'New page',
+        work_id: work.id,
+        base_image: path,
+        base_width: 1581,
+        base_height: 570
+      )
+      expect(FileUtils.identical?(path, file_path)).to be_truthy
+      expect(result.page.thumbnail_url).to end_with("/images/working/upload/#{result.page.id}_thumb.jpg")
+    ensure
+      FileUtils.rm_f([path, result.page.thumbnail_filename]) if path
+    end
+
+    it 'attaches the image when ActiveStorage is set up' do
+      stub_const('ACTIVE_STORAGE_ENABLED', true)
+
       expect(result.success?).to be_truthy
       expect(result.page).to have_attributes(
         title: 'New page',
-        work_id: work.id
+        work_id: work.id,
+        base_image: ''
       )
       expect(result.page.image.attached?).to be_truthy
     end

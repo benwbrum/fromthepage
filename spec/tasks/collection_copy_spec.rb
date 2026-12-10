@@ -21,7 +21,23 @@ RSpec.describe 'Collection Copy Rake Task' do
       let(:target_work) { create(:work, collection: target_collection, owner_user_id: owner.id) }
       let(:target_page) { create(:page, work: target_work) }
 
-      it 'copies the base image file to active_storage' do
+      it 'copies the base image file under public/images by default' do
+        stub_const('ACTIVE_STORAGE_ENABLED', false)
+        path = Rails.root.join('public/images/working/upload', "#{target_page.id}.jpg").to_s
+
+        CollectionCopyHelper.copy_page_image_files(source_page, target_page)
+
+        target_page.reload
+        expect(target_page.image.attached?).to be_falsey
+        expect(target_page.base_image).to eq(path)
+        expect(File.exist?(path)).to be_truthy
+      ensure
+        FileUtils.rm_f(path)
+      end
+
+      it 'copies the base image file to active_storage when it is set up' do
+        stub_const('ACTIVE_STORAGE_ENABLED', true)
+
         # Call the helper method directly
         CollectionCopyHelper.copy_page_image_files(source_page, target_page)
 
@@ -37,6 +53,8 @@ RSpec.describe 'Collection Copy Rake Task' do
       let(:target_page) { create(:page, work: target_work) }
 
       it 'copies the base image file to active_storage' do
+        stub_const('ACTIVE_STORAGE_ENABLED', true)
+
         # Call the helper method directly
         CollectionCopyHelper.copy_page_image_files(source_page, target_page)
 

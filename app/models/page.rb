@@ -344,6 +344,18 @@ class Page < ApplicationRecord
     self[:base_image] || ''
   end
 
+  def shrink_factor
+    self[:shrink_factor] || 0
+  end
+
+  def scaled_image(factor = 2)
+    if 0 == factor
+      self.base_image
+    else
+      self.base_image.sub(/.jpg/, "_#{factor}.jpg")
+    end
+  end
+
   # Returns the thumbnail filename
   def thumbnail_image
     return if self.ia_leaf

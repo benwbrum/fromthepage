@@ -1,14 +1,3 @@
+/ No third-party scripts on the F/OSS release. The element stays because
+/ cookies/create.turbo_stream.erb replaces it.
 #dynamic-scripts
-  -if analytics_enabled?
-    -if GA_ACCOUNT.present?
-      =render partial: 'shared/third_party/ga'
-
-    -if MIXPANEL_ID.present?
-      =render partial: 'shared/third_party/mixpanel'
-
-    -if CLARITY.present?
-      =render partial: 'shared/third_party/clarity'
-
-  -if marketing_enabled?
-    -if defined?(BENTO_ENABLED) && BENTO_ENABLED && !user_masquerade?
-      =render partial: 'shared/third_party/bento'

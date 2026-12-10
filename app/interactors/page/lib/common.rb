@@ -6,11 +6,35 @@ module Page::Lib::Common
       raise StandardError, error_msg
     end
 
-    @page.image.attach(image_file)
+    if ACTIVE_STORAGE_ENABLED
+      @page.image.attach(image_file)
 
-    @page.save!
+      @page.save!
+    else
+      filename = "#{Rails.root}/public/images/working/upload/#{@page.id}.jpg"
+
+      dirname = File.dirname(filename)
+      FileUtils.mkdir_p(dirname) unless Dir.exist? dirname
+
+      FileUtils.mv(image_file.tempfile, filename)
+      FileUtils.chmod('u=wr,go=r', filename)
+      @page.base_image = filename
+      @page.shrink_factor = 0
+      assign_dimensions
+    end
   rescue StandardError => e
     context.errors = e.message
     context.fail!
+  end
+
+  def assign_dimensions
+    File.unlink @page.thumbnail_filename if File.exist?(@page.thumbnail_filename)
+
+    image = Magick::ImageList.new(@page.base_image)
+    @page.base_width = image.columns
+    @page.base_height = image.rows
+    @page.save!
+
+    @page.thumbnail_image
   end
 end
