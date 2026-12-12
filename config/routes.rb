@@ -311,8 +311,6 @@ Fromthepage::Application.routes.draw do
   end
 
   scope 'document_set', as: 'document_set' do
-    get 'edit/:id', to: 'document_sets#edit', as: 'edit'
-    get 'remove_from_set', to: 'document_sets#remove_from_set'
     post 'create', to: 'document_sets#create'
     post 'assign_works', to: 'document_sets#assign_works'
     get 'transfer_works', to: 'document_sets#transfer_form', as: 'transfer_form'
@@ -320,9 +318,7 @@ Fromthepage::Application.routes.draw do
   end
 
   scope 'document_sets', as: 'document_sets' do
-    get 'destroy', to: 'document_sets#destroy'
     post 'remove_set_collaborator', to: 'document_sets#remove_set_collaborator'
-    post 'assign_to_set', to: 'document_sets#assign_to_set'
     post 'add_set_collaborator', to: 'document_sets#add_set_collaborator'
     get 'search_collaborators', to: 'document_sets#search_collaborators'
     post 'update_works', to: 'document_sets#update_works'
