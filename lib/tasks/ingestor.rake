@@ -23,14 +23,15 @@ namespace :fromthepage do
     print "fetching upload with ID=#{document_upload_id}\n"
     document_upload = DocumentUpload.find document_upload_id
 
-    print "found document_upload for \n\tuser=#{document_upload.user.login}, \n\ttarget collection=#{document_upload.collection.title}, \n\tfile=#{document_upload.file}\n"
+    print "found document_upload for \n\tuser=#{document_upload.user.login}, \n\ttarget collection=#{document_upload.collection.title}, \n\tfile=#{document_upload.attachment.filename}\n"
 
     document_upload.status = :processing
     document_upload.save
 
     works_created = 0
+    created_work_ids = []
     begin
-      works_created = process_batch(document_upload, File.dirname(document_upload.file.path), document_upload.id.to_s)
+      works_created, created_work_ids = process_batch(document_upload, document_upload.id.to_s)
 
       document_upload.status = :finished
       document_upload.save
@@ -38,6 +39,52 @@ namespace :fromthepage do
       print "Process Batch: Exception: #{e.message}"
       document_upload.status = :error
       document_upload.save
+    end
+
+    print "DEBUG: After processing - works_created = #{works_created}, created_work_ids = #{created_work_ids.inspect}\n"
+    print "DEBUG: generate_ai_draft check = #{document_upload.generate_ai_draft} && works_created > 0 = #{document_upload.generate_ai_draft && works_created > 0}\n"
+
+    # Trigger AI Draft generation if requested
+    if document_upload.generate_ai_draft && works_created > 0
+      print "\n\n=== Starting AI Draft Text Generation ===\n"
+      created_work_ids.each do |work_id|
+        work = Work.find(work_id)
+        print "Generating AI Draft text for work: #{work.title} (ID: #{work.id})\n"
+
+        success_count = 0
+        error_count = 0
+
+        work.pages.each_with_index do |page, index|
+          print "[#{index + 1}/#{work.pages.count}] Page #{page.id} (#{page.title}): "
+
+          begin
+            create_result = AiTranscription::Create.new(
+              page: page,
+              user: document_upload.user,
+              retranscribe: true
+            ).call
+
+            raise create_result.full_errors unless create_result.success?
+
+            AiTranscription::GenerateJob.perform_now(
+              user_id: document_upload.user.id,
+              ai_transcription_id: create_result.ai_transcription.id
+            )
+
+            print "SUCCESS\n"
+            success_count += 1
+          rescue StandardError => e
+            print "ERROR - #{e}\n#{e.message}"
+            error_count += 1
+          end
+
+          # Small delay to avoid rate limiting
+          sleep(0.5)
+        end
+
+        print "AI Draft generation completed for #{work.title}: #{success_count} successful, #{error_count} errors\n"
+      end
+      print "=== AI Draft Text Generation Complete ===\n\n"
     end
 
     if SMTP_ENABLED
@@ -61,11 +108,18 @@ namespace :fromthepage do
     end
   end
 
-
-  def process_batch(document_upload, path, temp_dir_seed)
-    # copy to temp dir
-    temp_dir = temp_dir_path(temp_dir_seed)
-    copy_to_temp_dir(path, temp_dir)
+  def process_batch(document_upload, temp_dir_seed)
+    temp_dir = File.join(Dir.tmpdir, 'fromthepage_uploads', document_upload.id.to_s)
+    print "creating temp directory #{temp_dir}\n"
+    FileUtils.mkdir_p(temp_dir)
+    # Write ActiveStorage attachment to a tempfile
+    attachment = document_upload.attachment
+    filename = ImageHelper.sanitize_filename(attachment.filename.to_s)
+    print "sanitized filename: #{filename}\n"
+    tempfile_path = File.join(temp_dir, filename)
+    File.open(tempfile_path, 'wb') do |file|
+      file.write(attachment.download)
+    end
 
     # unzip everything
     unzip_tree(temp_dir)
@@ -76,11 +130,11 @@ namespace :fromthepage do
     # resize files
     compress_tree(temp_dir)
     # ingest
-    works_created = ingest_tree(document_upload, temp_dir)
+    works_created, created_work_ids = ingest_tree(document_upload, temp_dir)
     # clean
     clean_tmp_dir(temp_dir)
 
-    works_created
+    [works_created, created_work_ids]
   end
 
   def clean_tmp_dir(temp_dir)
@@ -176,6 +230,7 @@ namespace :fromthepage do
   def ingest_tree(document_upload, temp_dir)
     print "ingest_tree(#{temp_dir})\n"
     works_created = 0
+    created_work_ids = []
 
     # first process all sub-directories
     clean_dir=temp_dir.gsub('[', '\[').gsub(']', '\]')
@@ -184,7 +239,9 @@ namespace :fromthepage do
       print "ingest_tree considering #{path})\n"
       if Dir.exist? path
         print "Found directory #{path}\n"
-        works_created += ingest_tree(document_upload, path) # recurse
+        sub_works_created, sub_work_ids = ingest_tree(document_upload, path) # recurse
+        works_created += sub_works_created
+        created_work_ids += sub_work_ids
       end
     end
 
@@ -192,15 +249,17 @@ namespace :fromthepage do
     image_files = Dir.glob(File.join(clean_dir, '*.{'+IMAGE_FILE_EXTENSIONS.join(',')+'}')).sort
     if image_files.length > 0
       print "Found #{image_files.length} image files in #{temp_dir} -- converting to a work\n"
-      convert_to_work(document_upload, temp_dir)
-      works_created += 1
+      work_id = convert_to_work(document_upload, temp_dir)
+      if work_id
+        works_created += 1
+        created_work_ids << work_id
+      end
       print "Finished converting files in #{temp_dir} to a work\n"
     end
     print "Finished ingest_tree for #{temp_dir} - created #{works_created} works\n"
 
-    works_created
+    [works_created, created_work_ids]
   end
-
 
   def convert_to_work(document_upload, path)
     print "convert_to_work creating database record for #{path}\n"
@@ -266,27 +325,23 @@ namespace :fromthepage do
 
     work.save!
 
-    new_dir_name = File.join(Rails.root,
-                             'public',
-                             'images',
-                             'uploaded',
-                             work.id.to_s)
-    print "\tconvert_to_work creating #{new_dir_name}\n"
-
-    FileUtils.mkdir_p(new_dir_name)
-    IMAGE_FILE_EXTENSIONS.each do |ext|
-      #      print "\t\tconvert_to_work copying #{File.join(path, "*.#{ext}")} to #{new_dir_name}:\n"
-      clean_dir=path.gsub('[', '\[').gsub(']', '\]')
-      FileUtils.cp(Dir.glob(File.join(clean_dir, "*.#{ext}")), new_dir_name)
-      Dir.glob(File.join(clean_dir, "*.#{ext}")).sort.each { |fn| print "\t\t\tcp #{fn} to #{new_dir_name}\n" }
-      #      print "\t\tconvert_to_work copied #{File.join(path, "*.#{ext}")} to #{new_dir_name}\n"
+    if document_upload.document_set.present?
+      document_upload.document_set.works << work
     end
 
-    # at this point, the new dir should have exactly what we want-- only image files that are adequately compressed.
-    ls = Dir.glob(File.join(new_dir_name, '*')).sort
-    numeric_pages, alpha_numeric_pages = ls.partition { |page| File.basename(page).to_i.positive? }
-    sorted_numeric_pages = numeric_pages.sort_by { |page| File.basename(page).to_i }
-    ls = sorted_numeric_pages.concat(alpha_numeric_pages)
+    clean_dir = path.gsub('[', '\[').gsub(']', '\]')
+
+    ls = IMAGE_FILE_EXTENSIONS.flat_map do |ext|
+      Dir.glob(File.join(clean_dir, "*.#{ext}"))
+    end.uniq
+
+    numeric_pages, alpha_numeric_pages =
+      ls.partition { |page| File.basename(page, '.*').to_i.positive? }
+
+    sorted_numeric_pages =
+      numeric_pages.sort_by { |page| File.basename(page, '.*').to_i }
+
+    ls = sorted_numeric_pages + alpha_numeric_pages.sort
 
     GC.start
     ls.each_with_index do |image_fn, i|
@@ -299,13 +354,12 @@ namespace :fromthepage do
         page.title = "#{i+1}"
       end
 
-      page.base_image = image_fn
-      print "\t\tconvert_to_work before Magick call \n"
-      image = Magick::ImageList.new(image_fn)
-      GC.start
-      print "\t\tconvert_to_work calculating base and height \n"
-      page.base_height = image.rows
-      page.base_width = image.columns
+      page.image.attach(
+        io: File.open(image_fn),
+        filename: File.basename(image_fn),
+        content_type: Marcel::MimeType.for(Pathname.new(image_fn))
+      )
+
       if work.ocr_correction
         ocr_fn = File.join(path, File.basename(image_fn.gsub(IMAGE_FILE_EXTENSIONS_PATTERN, 'txt')))
         xml_fn = File.join(path, File.basename(image_fn.gsub(IMAGE_FILE_EXTENSIONS_PATTERN, 'xml')))
@@ -333,6 +387,7 @@ namespace :fromthepage do
     end
 
     print "convert_to_work succeeded for #{work.title}\n"
+    work.id
   end
 
   def record_deed(work)
@@ -371,13 +426,6 @@ namespace :fromthepage do
 
   def temp_dir_path(seed)
     File.join(Dir.tmpdir, 'fromthepage_uploads', seed)
-  end
-
-  def copy_to_temp_dir(path, temp_dir)
-    print "creating temp directory #{temp_dir}\n"
-    FileUtils.mkdir_p(temp_dir)
-    print "copying #{File.join(path, '*')} to #{temp_dir}\n"
-    FileUtils.cp_r(Dir.glob(File.join(path, '*')), temp_dir)
   end
 
   desc 'Import IIIF Collection'

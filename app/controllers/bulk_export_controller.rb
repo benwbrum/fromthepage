@@ -1,5 +1,9 @@
 class BulkExportController < ApplicationController
+  before_action :require_logged_in
   before_action :set_bulk_export, only: [:show, :edit, :download]
+  before_action :authorized?, except: [:new, :create, :create_for_work, :create_for_work_ajax, :create_for_owner]
+  before_action :authorize_collection, only: [:new, :create, :create_for_work_ajax, :create_for_owner]
+  before_action :require_collection_owner, only: [:new, :create]
 
   PAGES_PER_SCREEN = 20
 
@@ -31,11 +35,14 @@ class BulkExportController < ApplicationController
     end
     @bulk_export.work = @work if params[:work_id]
     @bulk_export.user = current_user
-    @bulk_export.status = BulkExport::Status::NEW
+    @bulk_export.status = :queued
     @bulk_export.report_arguments = bulk_export_params[:report_arguments].to_h
 
     if @bulk_export.save!
       @bulk_export.submit_export_process
+
+      # TODO: Once solid_queue worker contexts are figured out, bring this back
+      # BulkExport::ProcessJob.perform_later(user_id: current_user.id, bulk_export_id: @bulk_export.id)
 
       flash[:info] = t('.export_running_message', email: (current_user.email))
     end
@@ -58,7 +65,7 @@ class BulkExportController < ApplicationController
   def create_for_owner
     @bulk_export = BulkExport.new(bulk_export_params)
     @bulk_export.user = current_user
-    @bulk_export.status = BulkExport::Status::NEW
+    @bulk_export.status = :queued
     if bulk_export_params[:report_arguments]
       @bulk_export.report_arguments = bulk_export_params[:report_arguments].to_h
     end
@@ -66,13 +73,18 @@ class BulkExportController < ApplicationController
     if @bulk_export.save
       @bulk_export.submit_export_process
 
+      # TODO: Once solid_queue worker contexts are figured out, bring this back
+      # BulkExport::ProcessJob.perform_later(user_id: current_user.id, bulk_export_id: @bulk_export.id)
+
       flash[:info] = t('.export_running_message', email: (current_user.email))
     end
     redirect_to dashboard_exports_path
   end
 
+  # TODO: Deprecate
+  # Keep for now for backsupport
   def download
-    if @bulk_export.status == BulkExport::Status::FINISHED
+    if @bulk_export.status.to_sym == :finished && @bulk_export.downloadable?
       # read and spew the file
       send_file(@bulk_export.zip_file_name,
         filename: 'fromthepage_export.zip',
@@ -112,6 +124,9 @@ class BulkExportController < ApplicationController
       :table_csv_collection,
       :work_metadata_csv,
       :facing_edition_work,
+      :accessible_pdf_work,
+      :accessible_pdf_source,
+      :accessible_pdf_prepend_ai_warnings,
       :text_docx_work,
       :text_pdf_work,
       :text_only_pdf_work,
@@ -129,6 +144,8 @@ class BulkExportController < ApplicationController
       :include_notes,
       :notes_csv,
       :admin_searches,
+      :page_details_csv_work,
+      :page_details_csv_collection,
       report_arguments: [
         :start_date,
         :end_date,
@@ -150,7 +167,7 @@ class BulkExportController < ApplicationController
     end
     @bulk_export.work = @work
     @bulk_export.user = current_user
-    @bulk_export.status = BulkExport::Status::NEW
+    @bulk_export.status = :queued
     if bulk_export_params[:report_arguments]
       @bulk_export.report_arguments = bulk_export_params[:report_arguments].to_h
     end
@@ -158,7 +175,26 @@ class BulkExportController < ApplicationController
     if @bulk_export.save
       @bulk_export.submit_export_process
 
+      # TODO: Once solid_queue worker contexts are figured out, bring this back
+      # BulkExport::ProcessJob.perform_later(user_id: current_user.id, bulk_export_id: @bulk_export.id)
+
       flash[:info] = t('.export_running_message', email: (current_user.email))
     end
+  end
+
+  def authorized?
+    unless current_user.admin || @bulk_export&.user_id == current_user.id
+      redirect_to main_app.dashboard_path
+    end
+  end
+
+  def require_collection_owner
+    unless current_user.like_owner?(@collection)
+      redirect_to main_app.dashboard_path
+    end
+  end
+
+  def require_logged_in
+    redirect_to main_app.dashboard_path unless user_signed_in?
   end
 end

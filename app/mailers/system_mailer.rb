@@ -1,5 +1,7 @@
 class SystemMailer < ActionMailer::Base
   include ContributorHelper
+  FAILURE_LOG_PATTERN = /\b(fail(?:ed|ures?)?|error(?:s)?)\b/i
+  CDM_SYNC_EMAIL_LOG_LINE_LIMIT = 200
 
   default from: 'FromThePage <support@fromthepage.com>'
   layout 'mailer'
@@ -21,9 +23,12 @@ class SystemMailer < ActionMailer::Base
 
   def cdm_sync_finished(collection)
     @collection = collection
-    @log_contents = ContentdmTranslator.log_contents(collection)
-    mail from: SENDING_EMAIL_ADDRESS, to: ADMIN_EMAILS, subject: "CONTENTdm Sync Finished for  #{collection.title}"
-    mail from: SENDING_EMAIL_ADDRESS, to: owner_emails(collection), subject: "CONTENTdm Sync Finished for  #{collection.title}"
+    full_log_contents = ContentdmTranslator.log_contents(collection)
+    @log_contents = full_log_contents.lines.last(CDM_SYNC_EMAIL_LOG_LINE_LIMIT).join
+    recipients = [ADMIN_EMAILS, owner_emails(collection)].reject(&:blank?).join(', ')
+    subject = "CONTENTdm Sync Finished for #{collection.title}"
+    subject = "CONTENTdm Sync Finished with Failures for #{collection.title}" if full_log_contents.match?(FAILURE_LOG_PATTERN)
+    mail from: SENDING_EMAIL_ADDRESS, to: recipients, subject: subject
   end
 
 
@@ -53,7 +58,8 @@ class SystemMailer < ActionMailer::Base
   end
 
   def owner_emails(collection)
-    emails = collection.owners.map { |o| o.email } << collection.owner.email
-    emails.uniq.join(',')
+    emails = collection.owners.map(&:email)
+    emails << collection.owner.email if collection.owner
+    emails.uniq.join(', ')
   end
 end

@@ -13,7 +13,6 @@
 #  latitude         :decimal(7, 5)
 #  lock_version     :integer          default(0)
 #  longitude        :decimal(8, 5)
-#  pages_count      :integer          default(0)
 #  provenance       :string(255)
 #  race_description :string(255)
 #  sex              :string(255)
@@ -36,9 +35,36 @@ class Article < ApplicationRecord
 
   # include ActiveModel::Dirty
 
+  # Minimum number of consecutive alphabetic characters a word must have to be
+  # considered when searching for possible duplicate subjects. Raising this value
+  # reduces false positives caused by common abbreviations and short initials
+  # (e.g. "Jr", "Fr", "R.").
+  MINIMUM_DUPLICATE_WORD_LENGTH = 4
+
+  # Pre-compiled regex used to extract candidate words from a subject title for
+  # duplicate detection. Only pure alphabetic sequences (including accented /
+  # Unicode letters via POSIX [[:alpha:]]) that are at least
+  # MINIMUM_DUPLICATE_WORD_LENGTH characters long are considered.
+  DUPLICATE_WORD_REGEX = /[[:alpha:]]{#{MINIMUM_DUPLICATE_WORD_LENGTH},}/.freeze
+
+  before_validation :strip_title_whitespace
+  before_validation :normalize_bibliography, if: :will_save_change_to_bibliography?
+  validate :bibliography_must_be_well_formed, if: :will_save_change_to_bibliography?
   before_save :process_source
 
   validates_presence_of :title
+
+  # Subject-title uniqueness is intentionally enforced only by Active Record.
+  # There is no matching unique database index: existing collections can contain
+  # historical duplicates, and those records must remain readable and editable.
+  # Consequently this validation improves normal create/edit feedback but is not
+  # a concurrency guarantee; callers must not treat it as a database constraint.
+  validates :title,
+            uniqueness: {
+              scope: :collection_id,
+              case_sensitive: false,
+              message: 'has already been used in this collection'
+            }
 
   validates :latitude, allow_blank: true, numericality: { less_than_or_equal_to: 90, greater_than_or_equal_to: -90 }
   validates :longitude, allow_blank: true, numericality: { less_than_or_equal_to: 180, greater_than_or_equal_to: -180 }
@@ -71,6 +97,75 @@ class Article < ApplicationRecord
   edtf_date_attribute :begun
   edtf_date_attribute :ended
 
+  update_index('articles', if: -> { ELASTIC_ENABLED && !destroyed? }) { self }
+  after_destroy :handle_index_deletion
+
+  has_one_attached :graph_attachment
+  has_one_attached :map_attachment
+  has_one_attached :d3js_attachment
+
+  def self.es_search(query:, user: nil, is_public: true)
+    blocked_collections = []
+    collection_collabs = []
+    docset_collabs = []
+
+    if user.present?
+      blocked_collections = user.blocked_collections.pluck(:id)
+      collection_collabs  = user.collection_collaborations.pluck(:id)
+      collection_collabs += user.owned_collections.pluck(:id)
+      docset_collabs      = user.document_set_collaborations.pluck(:id)
+    end
+
+    search_fields = [
+      'title^2',
+      'title.no_underscores^1.3',
+      'content_english'
+    ]
+
+    ArticlesIndex.query(
+      bool: {
+        must: {
+          simple_query_string: {
+            query: query,
+            fields: search_fields
+          }
+        },
+        filter: [
+          bool: {
+            must_not: [
+              { terms: { collection_id: blocked_collections } }
+            ],
+            # At least one of the following must be true
+            should: [
+              { term: { is_public: is_public } },
+              { term: { owner_user_id: user&.id || -1 } },
+              { terms: { collection_id: collection_collabs } },
+              { terms: { docset_id: docset_collabs } }
+            ],
+            minimum_should_match: 1
+          }
+        ]
+      }
+    )
+  end
+
+  def self.sort_vertically(article_ids, columns: LIST_NUM_COLUMNS)
+    ids = Article.where(id: article_ids).order('TRIM(articles.title) ASC, articles.id ASC').pluck(:id)
+    total = ids.size
+    per_column = (total.to_f / columns).ceil
+
+    vertical_ordered_ids = []
+
+    per_column.times do |i|
+      columns.times do |c|
+        idx = i + c * per_column
+        vertical_ordered_ids << ids[idx] if idx < total
+      end
+    end
+
+    vertical_ordered_ids
+  end
+
   def link_list
     self.page_article_links.includes(:page).order('pages.work_id, pages.title')
   end
@@ -100,6 +195,16 @@ class Article < ApplicationRecord
   def related_article_ranks
   end
 
+  def normalize_bibliography
+    self.bibliography = BibliographyXml.normalize(bibliography) if bibliography.present?
+  end
+
+  def bibliography_must_be_well_formed
+    BibliographyXml.parse(bibliography) if bibliography.present?
+  rescue Nokogiri::XML::SyntaxError => e
+    errors.add(:bibliography, :invalid_xml, detail: e.message.lines.first.to_s.strip)
+  end
+
   def gis_enabled?
     self.categories.where(gis_enabled: true).present?
   end
@@ -112,15 +217,6 @@ class Article < ApplicationRecord
     self.categories.where(org_fields_enabled: true).present?
   end
 
-  def clear_relationship_graph
-    File.unlink(d3js_file) if File.exist?(d3js_file)
-  end
-
-  def d3js_file
-    "#{Rails.root}/public/images/working/dot/#{self.id}.d3.js"
-  end
-
-
   #######################
   # De-Dup Support
   #######################
@@ -128,26 +224,37 @@ class Article < ApplicationRecord
   def possible_duplicates
     logger.debug '------------------------------'
     logger.debug 'article.possible_duplicates'
-    # take each element of this article name
-    words = self.title.tr(',.', ' ').split(' ')
-    # sort it by word length, longest to shortest
-    words.keep_if { |word| word.match(/\w\w/) }
+    # Extract only alphabetic words that meet the minimum length threshold to
+    # reduce false positives from short abbreviations and initials (e.g. "Jr",
+    # "Fr", "R."). DUPLICATE_WORD_REGEX only matches [[:alpha:]] sequences, so
+    # the resulting words never contain REGEXP metacharacters.
+    words = self.title.scan(DUPLICATE_WORD_REGEX)
+    # Remove duplicates and sort by word length, longest to shortest
+    words.uniq!
     words.sort! { |x, y| x.length <=> y.length }
     words.reverse!
     # for each word
     all_matches = []
     logger.debug("DEBUG: matching #{words}")
     words.each do |word|
-      # find articles in the same collection
-      # whose title contains that word
-      # logger.debug("the word is #{word}")
-
-      # logger.debug("@collection.id: #{self.collection.id}")
-
+      # find articles in the same collection whose title contains that word as a
+      # complete word (not as a substring of a longer word) to reduce false
+      # positives. The REGEXP pattern uses POSIX character class [[:alpha:]]
+      # which is supported by both MySQL 5.x (POSIX ERE engine) and MySQL 8.0+
+      # (ICU engine) and correctly handles accented/Unicode alphabetic
+      # characters in subject names.
+      # Regexp.escape is applied defensively; DUPLICATE_WORD_REGEX guarantees
+      # words contain only [[:alpha:]] characters (no REGEXP metacharacters).
+      # The full pattern string is passed as a bound parameter via the `?`
+      # placeholder in the where clause, so it is never directly concatenated
+      # into SQL — making this safe against SQL injection.
+      escaped_word = Regexp.escape(word)
       current_matches =
-        self.collection.articles.where('id <> ? AND title like ?', self.id, "%#{word}%")
-      # current_matches.delete self
-      #      logger.debug("DEBUG: #{current_matches.size} matches for #{word}")
+        self.collection.articles.where(
+          'id <> ? AND title REGEXP ?',
+          self.id,
+          "(^|[^[:alpha:]])#{escaped_word}($|[^[:alpha:]])"
+        )
       #    keep sort order for new words (append to previous list)
       #    if there's a match with the previous list, bump up that
       #    article
@@ -157,8 +264,6 @@ class Article < ApplicationRecord
       # merge with articles for previous words
       all_matches = matches_in_common + old_matches + new_matches
     end
-    #    logger.debug("DEBUG: found #{all_matches.size} matches:")
-    #    logger.debug("DEBUG: #{all_matches.inspect}")
     logger.debug('at the end of article.possible_duplicates')
     logger.debug('--------------------------------------')
     all_matches
@@ -220,5 +325,20 @@ class Article < ApplicationRecord
     ancestors = category.ancestors.reverse
 
     [category] + ancestors
+  end
+
+  def strip_title_whitespace
+    title = title.strip if title.present?
+  end
+
+  def handle_index_deletion
+    return unless ELASTIC_ENABLED
+
+    Chewy.client.delete(
+      index: ArticlesIndex.index_name,
+      id: id
+    )
+  rescue StandardError => _e
+    # Make sure it does not fail
   end
 end

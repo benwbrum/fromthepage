@@ -1,7 +1,6 @@
 Fromthepage::Application.routes.draw do
   mount MissionControl::Jobs::Engine, at: '/solid_queue'
 
-  resources :external_api_requests
   # TODO make the URL fall under user and collection profile
   scope ':user_slug' do
     scope ':collection_id' do
@@ -13,10 +12,15 @@ Fromthepage::Application.routes.draw do
   get '/landing', to: 'static#landing_page'
   get '/blog' => redirect('https://fromthepage.com/blog/')
 
-  devise_for :users, controllers: { masquerades: 'masquerades', registrations: 'registrations', omniauth_callbacks: 'users/omniauth_callbacks' }
+  devise_for :users, controllers: {
+    masquerades: 'masquerades',
+    registrations: 'registrations',
+    sessions: 'sessions',
+    omniauth_callbacks:
+    'users/omniauth_callbacks'
+  }
 
   devise_scope :user do
-    get 'users/new_trial' => 'registrations#new_trial'
     get ':user_slug/sign_up', to: 'registrations#owner_new', as: 'new_for_owner'
     post 'registrations/choose_provider', to: 'registrations#choose_saml'
     post 'registrations/set_provider', to: 'registrations#set_saml'
@@ -33,6 +37,7 @@ Fromthepage::Application.routes.draw do
 
   iiif_for 'riiif/image', at: '/image-service'
 
+  resources :cookies, only: [:new, :create]
   resources :notes, except: [:show]
   get ':collection_id/notes', to: 'notes#index', as: :collection_notes
 
@@ -55,6 +60,7 @@ Fromthepage::Application.routes.draw do
     get 'revert_flag', to: 'admin#revert_flag'
     get 'delete_user', to: 'admin#delete_user'
     get 'view_processing_log', to: 'admin#view_processing_log'
+    get 'process_upload', to: 'admin#process_upload'
     get 'delete_upload', to: 'admin#delete_upload'
     get 'visit_deeds', to: 'admin#visit_deeds'
     get 'visit_actions', to: 'admin#visit_actions'
@@ -75,6 +81,12 @@ Fromthepage::Application.routes.draw do
       get ':source_tag_id/:target_tag_id/merge', to: 'admin#merge_tag', as: 'merge'
       post 'manual_merge', to: 'admin#merge_tag', as: 'manual_merge'
     end
+
+    scope 'ai', as: 'ai', module: 'admin/ai' do
+      get '/', to: 'dashboard#index', as: ''
+      resources :suspicious_behaviors, only: [:index, :show]
+      resources :errors, only: [:index, :show]
+    end
   end
 
   scope 'facets', as: 'facets' do
@@ -89,8 +101,8 @@ Fromthepage::Application.routes.draw do
     get 'new', to: 'collection#new'
     delete 'delete/:collection_id', to: 'collection#delete', as: :delete_collection
     get 'show', to: 'collection#show', as: :show
-    get 'enable_ocr', to: 'collection#enable_ocr'
-    get 'disable_ocr', to: 'collection#disable_ocr'
+    post 'enable_ocr', to: 'collection#enable_ocr'
+    post 'disable_ocr', to: 'collection#disable_ocr'
     post 'blank_collection/:collection_id', to: 'collection#blank_collection', as: :blank_collection
     get 'edit', to: 'collection#edit'
     get ':collection_id/edit_owners', to: 'collection#edit_owners', as: :edit_owners
@@ -128,13 +140,12 @@ Fromthepage::Application.routes.draw do
   end
 
   scope 'work', as: 'work' do
-    get 'delete', to: 'work#delete'
+    delete 'delete', to: 'work#delete'
     post 'update_featured_page', to: 'work#update_featured_page'
     get 'pages_tab', to: 'work#pages_tab'
     get 'edit', to: 'work#edit'
     get ':collection_id/:work_id/edit_scribes', to: 'work#edit_scribes', as: 'edit_scribes'
     get ':collection_id/:work_id/search_scribes', to: 'work#search_scribes', as: 'search_scribes'
-    get 'revert', to: 'work#revert'
     post 'update', to: 'work#update'
     post 'create', to: 'work#create'
     patch 'update_work', to: 'work#update_work'
@@ -144,10 +155,13 @@ Fromthepage::Application.routes.draw do
   resources :page, except: [:index, :show, :edit], param: :page_id do
     post :reorder, on: :collection
     post :rotate, on: :collection
+    post :create_ai_transcription, on: :member
   end
 
   scope 'article', as: 'article' do
     get 'list', to: 'article#list'
+    get 'items', to: 'article#items'
+    get 'page_counts', to: 'article#page_counts'
     get 'tooltip', to: 'article#tooltip'
     delete 'delete', to: 'article#delete'
     get 'show', to: 'article#show'
@@ -160,6 +174,8 @@ Fromthepage::Application.routes.draw do
     get 'export_work', to: 'export#export_work'
     get 'export_all_works', to: 'export#export_all_works'
     post ':collection_id/:work_id/printable', to: 'export#printable', as: 'printable'
+    get ':collection_id/:work_id/grover', to: 'export#new_grover_export', as: 'new_grover_export'
+    post ':collection_id/:work_id/grover_printable', to: 'export#grover_printable', as: 'grover_printable'
     get 'show', to: 'export#show'
     get ':work_id/tei', to: 'export#tei', as: 'tei'
     get 'subject_csv', to: 'export#subject_index_csv'
@@ -184,33 +200,6 @@ Fromthepage::Application.routes.draw do
     get ':bulk_export_id/download', to: 'bulk_export#download', as: 'download'
   end
 
-  scope 'ia', as: 'ia' do
-    get 'import_work', to: 'ia#import_work'
-    get 'book_form', to: 'ia#ia_book_form'
-    get 'manage', to: 'ia#manage'
-    get 'mark_beginning', to: 'ia#mark_beginning'
-    get 'mark_end', to: 'ia#mark_end'
-    get 'title_from_ocr_top', to: 'ia#title_from_ocr_top'
-    get 'title_from_ocr_bottom', to: 'ia#title_from_ocr_bottom'
-    post 'convert', to: 'ia#convert'
-    post 'import_work', to: 'ia#import_work'
-    match 'confirm_import', to: 'ia#confirm_import', via: [:get, :post]
-  end
-
-  if Rails.application.config.upload_host.present?
-    constraints subdomain: Rails.application.config.upload_host do
-      scope 'dashboard', as: 'dashboard' do
-        post 'new_upload', to: 'dashboard#new_upload'
-      end
-    end
-  else
-    scope 'dashboard', as: 'dashboard' do
-      post 'new_upload', to: 'dashboard#new_upload'
-    end
-  end
-
-
-
   scope 'dashboard', as: 'dashboard' do
     get '/' => 'dashboard#index'
     get 'owner' => 'dashboard#owner'
@@ -218,10 +207,11 @@ Fromthepage::Application.routes.draw do
     get 'startproject', to: 'dashboard#startproject'
     get 'summary', to: 'dashboard#summary'
     get 'exports', to: 'dashboard#exports'
-    post 'new_upload', to: 'dashboard#new_upload'
     post 'create_work', to: 'dashboard#create_work'
     get 'your_hours', to: 'dashboard#your_hours'
+    get 'deeds' => 'dashboard#deeds'
     get 'dashboard/download_hours_letter/:start_date/:end_date/:time_duration', to: 'dashboard#download_hours_letter', as: 'download_hours_letter', format: :pdf
+    post 'upload', to: 'dashboard#upload'
   end
 
   resources :search_attempt, path: 'search_attempt', only: [:show, :create] do
@@ -253,6 +243,10 @@ Fromthepage::Application.routes.draw do
     patch 'save_translation', to: 'transcribe#save_translation'
   end
 
+  namespace :transcribe do
+    resources :suspicious_behaviors, only: [:create]
+  end
+
   scope 'deed', as: 'deed' do
     get 'listing', to: 'deed#list', as: :list
   end
@@ -264,6 +258,7 @@ Fromthepage::Application.routes.draw do
   scope 'page_version', as: 'page_version' do
     get 'list', to: 'page_version#list'
     get 'show', to: 'page_version#show'
+    post 'revert', to: 'page_version#revert', as: 'revert'
   end
 
   scope 'article_version', as: 'article_version' do
@@ -301,6 +296,7 @@ Fromthepage::Application.routes.draw do
     get 'explore_manifest', to: 'sc_collections#explore_manifest'
     get 'explore_collection', to: 'sc_collections#explore_collection'
     post 'import_cdm', to: 'sc_collections#import_cdm'
+    post 'import_ia', to: 'sc_collections#import_ia'
     get 'cdm_bulk_import', to: 'sc_collections#cdm_bulk_import_new', as: 'cdm_bulk_import_new'
     post 'cdm_bulk_import', to: 'sc_collections#cdm_bulk_import_create', as: 'cdm_bulk_import_create'
     match 'import', to: 'sc_collections#import', via: [:get, :post]
@@ -368,15 +364,18 @@ Fromthepage::Application.routes.draw do
 
   namespace :api do
     get '/', to: 'api#help'
+
     namespace :v1 do
       get 'bulk_export', to: 'bulk_export#index'
       get 'bulk_export/:collection_slug', to: 'bulk_export#index'
       post 'bulk_export/:collection_slug', to: 'bulk_export#start', as: 'bulk_export_start'
       get 'bulk_export/:bulk_export_id/status', to: 'bulk_export#status', as: 'bulk_export_status'
       get 'bulk_export/:bulk_export_id/download', to: 'bulk_export#download', as: 'bulk_export_download'
+
+      post 'document_upload/:collection_slug', to: 'document_upload#start', as: 'document_upload_start'
+      get 'document_upload/:document_upload_id/status', to: 'document_upload#status', as: 'document_upload_status'
     end
   end
-
 
   get '/iiif/:id/manifest', to: 'iiif#manifest', as: :iiif_manifest
   get '/iiif/:id/layer/:type', to: 'iiif#layer'
@@ -384,7 +383,7 @@ Fromthepage::Application.routes.draw do
   get '/iiif/set/:document_set_id', to: 'iiif#document_set', as: :iiif_document_set
   get '/iiif/collections', to: 'iiif#collections'
   get '/iiif/collections/:user_id', to: 'iiif#user_collections', as: :iiif_user_collections
-  get '/iiif/:page_id/list/:annotation_type', to: 'iiif#list'
+  get '/iiif/:page_id/list/:annotation_type', to: 'iiif#list', as: :iiif_page_annotation_list_for_type
   get '/iiif/:page_id/notes', to: 'iiif#notes'
   get '/iiif/:page_id/note/:note_id', to: 'iiif#note'
   get '/iiif/:work_id/canvas/:page_id', to: 'iiif#canvas', as: 'iiif_canvas'
@@ -416,6 +415,9 @@ Fromthepage::Application.routes.draw do
   get '/iiif/:work_id/export/:page_id/plaintext/translation/verbatim', as: 'iiif_page_export_plaintext_translation_verbatim', to: 'iiif#export_page_plaintext_translation_verbatim'
   get '/iiif/:work_id/export/:page_id/plaintext/emended', as: 'iiif_page_export_plaintext_emended', to: 'iiif#export_page_plaintext_emended'
   get '/iiif/:work_id/export/:page_id/plaintext/translation/emended', as: 'iiif_page_export_plaintext_translation_emended', to: 'iiif#export_page_plaintext_translation_emended'
+  get '/iiif/:work_id/export/:page_id/plaintext/ai/:ai_transcription_id/transcription', as: 'iiif_page_export_plaintext_ai_transcription', to: 'iiif#export_page_plaintext_ai_transcription'
+  get '/iiif/:work_id/export/:page_id/html/ai/:ai_transcription_id/reasoning', as: 'iiif_page_export_html_ai_reasoning', to: 'iiif#export_page_html_ai_reasoning'
+  get '/iiif/:work_id/export/:page_id/plaintext/ai/:ai_transcription_id/prompt', as: 'iiif_page_export_plaintext_ai_prompt', to: 'iiif#export_page_plaintext_ai_prompt'
 
   get '/iiif/admin/explore/:at_id', to: 'sc_collections#explore', constraints: { at_id: /.*/ }
   get '/iiif/admin/import_manifest', to: 'sc_collections#import_manifest'
@@ -462,6 +464,8 @@ Fromthepage::Application.routes.draw do
   get '/public_libraries', to: 'static#public_libraries', as: :public_libraries
   get '/digital_scholarship', to: 'static#digital_scholarship', as: :digital_scholarship
   get '/state_archives', to: 'static#state_archives', as: :state_archives
+  get '/case-studies', to: 'static#case_studies', as: :case_studies
+  get '/case-studies/ayn-rand-institute', to: 'static#case_study_ayn_rand_institute', as: :case_study_ayn_rand_institute
 
   resources :document_sets, except: [:show, :create, :edit]
 
@@ -503,6 +507,7 @@ Fromthepage::Application.routes.draw do
       get 'facets'
       post 'search', to: 'collection#facet_search', as: 'facet_search'
       get 'search', to: 'collection#search', as: 'search'
+      get :deeds
 
       get 'edit', on: :member
       get 'edit/tasks', on: :member, to: 'collection#edit_tasks'
@@ -510,6 +515,14 @@ Fromthepage::Application.routes.draw do
       get 'edit/privacy', on: :member, to: 'collection#edit_privacy'
       get 'edit/help', on: :member, to: 'collection#edit_help'
       get 'edit/quality_control', on: :member, to: 'collection#edit_quality_control'
+
+      scope module: :collection do
+        resource :ai_transcriptions, only: [:edit, :create, :update]
+        resources :ai_transcriptions, only: [:show], controller: 'ai_transcriptions'
+        resource :ai_work_metadata, only: [:create], controller: 'ai_work_metadata'
+        resources :ai_work_metadata, only: [:show], controller: 'ai_work_metadata'
+      end
+
       get 'edit/danger', on: :member, to: 'collection#edit_danger'
 
       get 'new_work', on: :member
@@ -520,12 +533,24 @@ Fromthepage::Application.routes.draw do
       get 'needs_metadata', as: :needs_metadata, to: 'collection#needs_metadata_works'
       get 'start_transcribing', as: :start_transcribing, to: 'collection#start_transcribing'
 
+      resources :suspicious_behaviors, except: [:new, :create, :edit]
+
       # work related routes
       # have to use match because it must be both get and post
       match ':work_id/:page_range', to: 'display#read_work', via: [:get, :post], as: :read_work_with_range, constraints: { page_range: /(pp?)?\d+-\d+/ }
-      match ':work_id', to: 'display#read_work', via: [:get, :post], as: :read_work
+      match ':work_id', to: 'display#read_work', via: [:get, :post], as: :read_work, constraints: ->(req) { !req.path.start_with?('/rails/active_storage') }
 
-      resources :work, path: '', param: :work_id, only: [:edit] do
+      resources :work, path: '', param: :work_id, only: [] do
+        # EDIT ROUTES
+        member do
+          get 'edit'
+          get 'edit/tasks', to: 'work#edit_tasks'
+          get 'edit/metadata', to: 'work#edit_metadata'
+          get 'edit/privacy', to: 'work#edit_privacy'
+          get 'edit/scribes', to: 'work#edit_scribes'
+          get 'edit/danger', to: 'work#edit_danger'
+        end
+
         get 'download', on: :member
         get 'configurable_printout', on: :member, as: :configurable_printout, to: 'work#configurable_printout'
         get 'versions', on: :member
@@ -536,14 +561,28 @@ Fromthepage::Application.routes.draw do
         get 'describe', on: :member
         patch 'save_description', on: :member, to: 'work#save_description'
         get 'description_versions', on: :member
+        patch 'description_versions/:metadata_description_version_id/restore', on: :member, to: 'work#restore_description_version', as: :restore_description_version
         get 'metadata_overview', on: :member
         get 'metadata_overview_monitor', on: :member
         get ':page_id/active_editing', on: :member, to: 'transcribe#active_editing', as: 'active_editing'
+        post 'split_page', on: :member, to: 'work#split_page'
+        patch 'dismiss_segmentation', on: :member, to: 'work#dismiss_segmentation'
+      end
+
+      resources :work, path: '', only: [] do
+        resource :ai_transcriptions, only: [:edit, :create, :update], controller: 'work/ai_transcriptions' do
+          post 'segment', on: :member
+          patch 'segmentation_setting', on: :member
+        end
+        resources :ai_transcriptions, only: [:show], controller: 'work/ai_transcriptions'
+        resource :ai_work_metadata, only: [:create], controller: 'work/ai_work_metadata'
+        resources :ai_work_metadata, only: [:show], controller: 'work/ai_work_metadata'
       end
 
       get ':work_id/about', param: :work_id, as: :work_about, to: 'work#show'
       get ':work_id/contents', param: :work_id, as: :work_contents, to: 'display#list_pages'
       get ':work_id/help', param: :work_id, as: :work_help, to: 'static#transcribe_help'
+      get ':work_id/ai_metadata', param: :work_id, as: :work_ai_metadata, to: 'work#ai_metadata'
       get ':work_id/export/plaintext/searchable', as: 'work_export_plaintext_searchable', to: 'export#work_plaintext_searchable'
       get ':work_id/export/plaintext/verbatim', as: 'work_export_plaintext_verbatim', to: 'export#work_plaintext_verbatim'
       get ':work_id/export/plaintext/emended', as: 'work_export_plaintext_emended', to: 'export#work_plaintext_emended'
@@ -555,6 +594,9 @@ Fromthepage::Application.routes.draw do
       get ':work_id/transcribe/:page_id', as: 'transcribe_page', to: 'transcribe#display_page'
       get ':work_id/transcribe_monitor/:page_id', as: 'monitor_view', to: 'transcribe#monitor_view'
       get ':work_id/guest/:page_id', as: 'guest_page', to: 'transcribe#guest'
+      get ':work_id/ai_text/:page_id', as: 'ai_text_page', to: 'display#ai_text'
+      get ':work_id/ai_stats/:page_id', as: 'ai_stats_page', to: 'display#ai_stats'
+      post ':work_id/generate_ai_text/:page_id', as: 'generate_ai_text_page', to: 'display#generate_ai_text'
       get ':work_id/translate/:page_id', as: 'translate_page', to: 'transcribe#translate'
       get ':work_id/help/:page_id', as: 'help_page', to: 'transcribe#help'
       get ':work_id/still_editing/:page_id', to: 'transcribe#still_editing', as: 'transcribe_still_editing'
@@ -573,6 +615,8 @@ Fromthepage::Application.routes.draw do
       get ':work_id/annotation/:page_id/html/transcription', to: 'annotation#page_transcription_html', as: 'annotation_page_transcription_html'
       get ':work_id/annotation/:page_id/html/translation', to: 'annotation#page_translation_html', as: 'annotation_page_translation_html'
       get ':work_id/:page_id/alto_xml', as: 'alto_xml', to: 'page#alto_xml'
+      get ':work_id/annotation/:page_id/html/ai_text', to: 'iiif#annotation_page_ai_text', as: 'annotation_page_ai_text'
+      get ':work_id/annotation/:page_id/html/ai_reasoning', to: 'iiif#annotation_page_ai_reasoning', as: 'annotation_page_reasoning_html'
 
       # article related routes
       get 'article/:article_id', to: 'article#show', as: 'article_show'

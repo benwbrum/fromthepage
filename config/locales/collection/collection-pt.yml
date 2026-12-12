@@ -1,6 +1,52 @@
 ---
 pt:
   collection:
+    ai_transcriptions:
+      create:
+        success: Vaga de transcrição por IA aberta.
+      form:
+        ai_transcription: Transcrição por IA
+        contact_us: Entre em contato com %{email} para atualizar para um plano que inclua rascunhos de IA.
+        description: Inicie um trabalho de transcrição por IA para páginas desta coleção.
+        description_complete: Todas as páginas desta coleção possuem transcrições por IA.
+        failed: Fracassado
+        failed_transcription_errors: Erros de transcrição
+        failed_transcription_errors_hidden: "%{count} erros adicionais de transcrição não são exibidos."
+        finished: Finalizado
+        generate: Crie rascunhos com IA para páginas que não os possuem.
+        in_progress: Em andamento
+        not_started: Não iniciado
+        pages: Páginas
+        queued: Em fila
+        retry: Tentar novamente trabalhos com falha
+        total_tokens_used: Total de tokens utilizados
+      update:
+        success: Tentando novamente a tarefa de transcrição por IA.
+    ai_work_metadata:
+      create:
+        success: Trabalho de rascunho de metadados por IA iniciado.
+      form:
+        description: Inicie trabalhos de rascunho de metadados com IA para obras que não os possuem.
+        description_complete: Todas as obras desta coleção possuem rascunhos de metadados com IA.
+        failed: Fracassado
+        failed_work_metadata_errors: Erros de rascunho de metadados
+        failed_work_metadata_errors_hidden: "%{count} erros adicionais de rascunho de metadados não são exibidos."
+        finished: Finalizado
+        generate: Crie rascunhos de metadados com IA para obras que não os possuem.
+        heading: Rascunho de metadados com IA
+        in_progress: Em andamento
+        no_metadata_fields: Configure os campos de metadados em Configuração de tarefas antes de gerar rascunhos de metadados com IA.
+        not_started: Não iniciado
+        queued: Em fila
+        total_tokens_used: Total de tokens utilizados
+        works: Obras
+      show:
+        back: Voltar às configurações de IA
+        fields_heading: Campos do rascunho
+        heading: 'Rascunho de metadados com IA (%{model}): %{work}'
+        reasoning_heading: Raciocínio
+        status: 'Status: %{status}'
+        tokens_used: 'Fichas utilizadas: %{count}'
     approve_all:
       approved_n_pages: Páginas %{page_count} aprovadas.
     blank_collection:
@@ -169,10 +215,12 @@ pt:
         one: "%{title} tem convenções de transcrição personalizadas"
         other: "%{title} e %{count} outros têm convenções de transcrição personalizadas"
     edit_look:
-      alphabetize_works: A exibição funciona em ordem alfabética e não na ordem do trabalho necessário.
+      alphabetize_works: Listar obras alfabeticamente.
       alphabetize_works_description: A exibição funciona em ordem alfabética e não em ordem de quantidade de trabalho restante.
       default_orientation: Selecione a orientação da página predeterminada da transcrição
       default_orientation_description: Escolha a orientação que melhor corresponde à maioria das obras desta coleção. Os usuários poderão alterar a orientação para a que preferirem.
+      default_overview_orientation: Orientação padrão da tela de visão geral
+      default_overview_orientation_description: Escolha a orientação para a exibição da guia de visão geral da página.
       document_sets_description: Conjuntos de documentos são subconjuntos das obras desta coleção, que podem ser usados para focar um projeto de edição ou para criar uma exposição pública com um foco particular dos documentos.
       edit_document_sets: Editar conjuntos
       edit_facets: Editar facetas
@@ -183,6 +231,8 @@ pt:
       forums_description: Permite que os colaboradores discutam tópicos entre si e com os proprietários do projeto por meio de painéis de mensagens.
       hide_completed: Automaticamente não mostrar as obras completadas
       hide_completed_description: Oculte obras totalmente transcritas ou traduzidas por padrão.
+      hide_notes: Ocultar notas, edições e estatísticas de pessoas que não são colaboradoras
+      hide_notes_description: Oculte a seção de Notas e Perguntas, as edições recentes e a aba de Estatísticas para todos, exceto para os proprietários da coleção e colaboradores.
       legend: Legenda
       legend_description: Conteúdo HTML a exibir em cada visualização de página para fornecer contexto aos leitores. Isso aparecerá abaixo da transcrição na visão geral da página.
       metadata: Metadados
@@ -217,11 +267,10 @@ pt:
       collection_restricted_description: A coleção só pode ser visualizada pelos proprietários e colaboradores listados abaixo. Você pode tornar a coleção legível publicamente.
       edit_collaborators: Editar colaboradores
       edit_owners: Editar proprietários
-      make_collection_private: Tornar a Coleção Privada
-      make_collection_public: Tornar a Coleção Pública
       open_api: Abrir API
       private: Privado
       public: Público
+      read_only: Somente leitura
       restrict_completed_works: Restringir obras concluídos
       restrict_editing: Restringir edição
       restricted_completed_works_description: Este botão restringirá os %{work_count} obras concluídos, mas não restritos atualmente aos proprietários do projeto ou colaboradores designados. Você pode alterar essa configuração e adicionar colaboradores na página de configurações de cada obra.
@@ -239,6 +288,7 @@ pt:
       review_type_restricted: " Restrito: Todas as transcrições precisam de revisão e apenas revisores autorizados podem aprovar transcrições."
       review_type_restricted_description: Todas as transcrições precisam de revisão e somente revisores autorizados podem aprová-las.
     edit_tabs:
+      ai: IA
       danger_zone: Zona de perigo
       general: Em geral
       help_text: Texto de ajuda
@@ -247,7 +297,15 @@ pt:
       quality_control: Controle de qualidade
       task_configuration: Configuração de tarefa
     edit_tasks:
+      ai_draft_disabled: Desativar rascunhos de IA
+      ai_draft_disabled_description: Desative os rascunhos de IA para todos os usuários, exceto o proprietário da coleção.
       alert: Configure os campos ou escolha a transcrição baseada em documento em Tipo de transcrição.
+      allow_transcriber_segmentation: Permitir que transcritores dividam obras
+      allow_transcriber_segmentation_ai_hint: Prefere que a IA sinalize as prováveis primeiras páginas? Execute a segmentação a partir de %{link} da obra.
+      allow_transcriber_segmentation_ai_hint_plain: Prefere que a IA sinalize as prováveis primeiras páginas? Abra as configurações de uma obra e execute a segmentação a partir da aba de IA dela.
+      allow_transcriber_segmentation_ai_link: configurações de IA
+      allow_transcriber_segmentation_description: 'Mostra um controle de tesoura em todas as páginas. Os transcritores podem dividir uma obra em qualquer página: as páginas anteriores a essa página passam para uma nova obra e o restante permanece na obra atual.'
+      allow_transcriber_segmentation_unavailable: Esta configuração está disponível para coleções ativas baseadas em texto em planos organizacionais.
       disable_ocr: Desativar OCR
       document_based_transcription: Transcrição baseada em documento
       document_based_transcription_description: Cada página da coleção terá uma única área de entrada de texto de formato livre para transcrição. Também conhecida como "transcrição baseada em documento".
@@ -350,6 +408,7 @@ pt:
       about: Sobre
       add_a_new_work: Adicionar uma nova obra
       all_complete: Todas as obras estão totalmente transcritas.
+      document_sets: Conjuntos de Documentos
       help_create_metadata: Ajudar!
       help_transcribe_or_correct: Ajudar!
       n_pages:
@@ -375,7 +434,6 @@ pt:
       subject_categories: Categorias de Temas
       this_work_has_not_been_described: Este obra precisa de melhores metadados.
       this_work_has_pages_that_need_work: Algumas páginas ainda precisam de trabalho.
-      time_ago_in_words: Há %{time}
       user_wrote_note: "%{user} escreveu %{note}"
       works: Obras
     start_transcribing:

@@ -77,93 +77,106 @@ module ExportHelper
     processed
   end
 
-  def write_work_exports(works, out, export_user, bulk_export)
+  def write_work_exports(works, path, bulk_export)
     # owner-level exports
     if bulk_export.owner_mailing_list
-      export_owner_mailing_list_csv(out: out, owner: export_user)
+      export_owner_mailing_list_csv(path: path, owner: bulk_export.user)
     end
 
     if bulk_export.owner_detailed_activity
-      export_owner_detailed_activity_csv(out: out, owner: export_user, report_arguments: bulk_export.report_arguments)
+      export_owner_detailed_activity_csv(path: path, owner: bulk_export.user, report_arguments: bulk_export.report_arguments)
     end
 
     # admin-level exports
     if bulk_export.admin_searches
-      export_admin_searches_csv(out: out, report_arguments: bulk_export.report_arguments)
+      export_admin_searches_csv(path: path, report_arguments: bulk_export.report_arguments)
     end
 
     # collection-level exports
     if bulk_export.collection_activity
-      export_collection_activity_csv(out: out, collection: bulk_export.collection, report_arguments: bulk_export.report_arguments)
+      export_collection_activity_csv(path: path, collection: bulk_export.collection, report_arguments: bulk_export.report_arguments)
     end
 
     if bulk_export.collection_contributors
-      export_collection_contributors_csv(out: out, collection: bulk_export.collection, report_arguments: bulk_export.report_arguments)
+      export_collection_contributors_csv(path: path, collection: bulk_export.collection, report_arguments: bulk_export.report_arguments)
     end
 
     if bulk_export.subject_csv_collection
-      export_subject_csv(out: out, collection: bulk_export.collection, work: works)
+      export_subject_csv(path: path, collection: bulk_export.collection, work: works)
     end
 
     if bulk_export.subject_details_csv_collection
-      export_subject_details_csv(out: out, collection: bulk_export.collection)
+      export_subject_details_csv(path: path, collection: bulk_export.collection)
     end
 
     if bulk_export.table_csv_collection
-      export_table_csv_collection(out: out, collection: bulk_export.collection)
+      export_table_csv_collection(path: path, collection: bulk_export.collection)
     end
 
     if bulk_export.work_metadata_csv
-      export_work_metadata_csv(out: out, collection: bulk_export.collection)
+      export_work_metadata_csv(path: path, collection: bulk_export.collection)
     end
 
     if bulk_export.static
-      export_static_site(dirname: 'site', out: out, collection: bulk_export.collection)
+      export_static_site(dirname: 'site', path: path, collection: bulk_export.collection)
     end
 
     if bulk_export.notes_csv
-      export_collection_notes_csv(out: out, collection: bulk_export.collection)
+      export_collection_notes_csv(path: path, collection: bulk_export.collection)
+    end
+
+    if bulk_export.page_details_csv_collection
+      export_page_details_csv_collection(path: path, collection: bulk_export.collection)
     end
 
     if bulk_export.work_level? || bulk_export.page_level?
-      by_work = bulk_export.organization == BulkExport::Organization::WORK_THEN_FORMAT
+      by_work = bulk_export.organization.to_sym == :by_work
       original_filenames = bulk_export.use_uploaded_filename
-      works.each do |work|
-        print "\t#{DateTime.now} Exporting work\t#{work.id}\t#{work.title}\n"
-        @work = work
+      works.find_each(batch_size: 1) do |work|
+        log(msg: "\t#{DateTime.now} Exporting work\t#{work.id}\t#{work.title}\n", logger: bulk_export.custom_logger)
+        before_work_mem = GetProcessMem.new.mb
+        log(
+          msg: "\t[MEM] START WORK #{work.id} RSS=#{before_work_mem.round(1)}MB\n",
+          logger: bulk_export.custom_logger
+        )
+
         if by_work
-          add_readme_to_zip(work: work, out: out, by_work: by_work, original_filenames: original_filenames)
+          add_readme_to_zip(work: work, path: path, by_work: by_work, original_filenames: original_filenames)
         end
 
         # work-specific exports
         if bulk_export.table_csv_work
-          export_table_csv_work(out: out, work: work, by_work: by_work, original_filenames: original_filenames)
+          export_table_csv_work(path: path, work: work, by_work: by_work, original_filenames: original_filenames)
+        end
+
+        if bulk_export.page_details_csv_work
+          export_page_details_csv_work(path: path, work: work, by_work: by_work, original_filenames: original_filenames)
         end
 
         if bulk_export.tei_work
-          export_tei(work: work, out: out, export_user: export_user, by_work: by_work, original_filenames: original_filenames)
+          export_tei(work: work, path: path, export_user: bulk_export.user, by_work: by_work, original_filenames: original_filenames)
         end
 
         if bulk_export.plaintext_verbatim_work
-          format='verbatim'
-          export_plaintext_transcript(work: work, name: format, out: out, by_work: by_work, original_filenames: original_filenames)
-          export_plaintext_translation(work: work, name: format, out: out, by_work: by_work, original_filenames: original_filenames)
+          format = 'verbatim'
+          export_plaintext_transcript(work: work, name: format, path: path, by_work: by_work, original_filenames: original_filenames)
+          export_plaintext_translation(work: work, name: format, path: path, by_work: by_work, original_filenames: original_filenames)
         end
 
         if bulk_export.plaintext_emended_work
-          format='expanded'
-          export_plaintext_transcript(work: work, name: format, out: out, by_work: by_work, original_filenames: original_filenames)
-          export_plaintext_translation(work: work, name: format, out: out, by_work: by_work, original_filenames: original_filenames)
+          format = 'expanded'
+          export_plaintext_transcript(work: work, name: format, path: path, by_work: by_work, original_filenames: original_filenames)
+          export_plaintext_translation(work: work, name: format, path: path, by_work: by_work, original_filenames: original_filenames)
         end
 
         if bulk_export.plaintext_searchable_work
-          format='searchable'
-          export_plaintext_transcript(work: work, name: format, out: out, by_work: by_work, original_filenames: original_filenames)
+          format = 'searchable'
+          export_plaintext_transcript(work: work, name: format, path: path, by_work: by_work, original_filenames: original_filenames)
         end
 
         if bulk_export.html_work
           %w[full text transcript translation].each do |format|
-            export_view(work: work, name: format, out: out, export_user: export_user, by_work: by_work, original_filenames: original_filenames)
+            export_view(work: work, name: format, path: path, export_user: bulk_export.user, by_work: by_work, original_filenames: original_filenames)
           end
         end
 
@@ -171,54 +184,76 @@ module ExportHelper
         include_metadata = bulk_export.report_arguments['include_metadata'] != '0'
         include_contributors = bulk_export.report_arguments['include_contributors'] != '0'
         include_notes = bulk_export.report_arguments['include_notes'] != '0'
+
         if bulk_export.facing_edition_work
-          export_printable_to_zip(work, 'facing', 'pdf', out, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
+          # NOTE: Facing editions should always preserve_lb
+          export_printable_to_zip(work, 'facing', 'pdf', path, by_work, original_filenames, true, include_metadata, include_contributors, include_notes)
+        end
+
+        if bulk_export.accessible_pdf_work
+          # The accessible PDF is a reflowed reading copy: do not preserve
+          # source line breaks (Work::Export::AccessiblePdfHtml collapses them
+          # so Chrome does not fragment every paragraph in the tag tree).
+          export_grover_printable_to_zip(work, path, by_work, original_filenames, false, include_metadata, include_contributors, include_notes, bulk_export.accessible_pdf_source, bulk_export.accessible_pdf_prepend_ai_warnings)
         end
 
         if bulk_export.text_pdf_work
-          export_printable_to_zip(work, 'text', 'pdf', out, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
+          export_printable_to_zip(work, 'text', 'pdf', path, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
         end
 
         if bulk_export.text_only_pdf_work
-          export_printable_to_zip(work, 'text_only', 'pdf', out, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
+          export_printable_to_zip(work, 'text_only', 'pdf', path, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
         end
 
         if bulk_export.text_docx_work
-          export_printable_to_zip(work, 'text', 'doc', out, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
+          export_printable_to_zip(work, 'text', 'doc', path, by_work, original_filenames, preserve_lb, include_metadata, include_contributors, include_notes)
         end
 
         # Page-specific exports
-
-        @work.pages.each_with_index do |page, i|
+        work.pages.find_each.with_index do |page, i|
           if bulk_export.plaintext_verbatim_page
-            format='verbatim'
-            export_plaintext_transcript_pages(name: format, out: out, page: page, by_work: by_work, original_filenames: original_filenames, index: nil)
-            export_plaintext_translation_pages(name: format, out: out, page: page, by_work: by_work, original_filenames: original_filenames)
+            format = 'verbatim'
+            export_plaintext_transcript_pages(name: format, path: path, page: page, by_work: by_work, original_filenames: original_filenames, index: nil)
+            export_plaintext_translation_pages(name: format, path: path, page: page, by_work: by_work, original_filenames: original_filenames)
           end
 
           if bulk_export.plaintext_emended_page
-            format='expanded'
-            export_plaintext_transcript_pages(name: format, out: out, page: page, by_work: by_work, original_filenames: original_filenames, index: nil)
-            export_plaintext_translation_pages(name: format, out: out, page: page, by_work: by_work, original_filenames: original_filenames)
+            format = 'expanded'
+            export_plaintext_transcript_pages(name: format, path: path, page: page, by_work: by_work, original_filenames: original_filenames, index: nil)
+            export_plaintext_translation_pages(name: format, path: path, page: page, by_work: by_work, original_filenames: original_filenames)
           end
 
           if bulk_export.plaintext_searchable_page
-            format='searchable'
-            export_plaintext_transcript_pages(name: format, out: out, page: page, by_work: by_work, original_filenames: original_filenames, index: nil)
+            format = 'searchable'
+            export_plaintext_transcript_pages(name: format, path: path, page: page, by_work: by_work, original_filenames: original_filenames, index: nil)
           end
 
           if bulk_export.plaintext_verbatim_zero_index_page
-            format='verbatim'
-            export_plaintext_transcript_pages(name: format, out: out, page: page, by_work: by_work, original_filenames: :zero_index, index: i)
+            format = 'verbatim'
+            export_plaintext_transcript_pages(name: format, path: path, page: page, by_work: by_work, original_filenames: :zero_index, index: i)
           end
         end
-
 
         if bulk_export.html_page
-          @work.pages.each do |page|
-            export_html_full_pages(out: out, page: page, by_work: by_work, original_filenames: original_filenames)
+          work.pages.each do |page|
+            export_html_full_pages(path: path, page: page, by_work: by_work, original_filenames: original_filenames)
           end
         end
+
+        after_work_mem = GetProcessMem.new.mb
+        log(
+          msg: "\t[MEM] END WORK #{work.id} RSS=#{after_work_mem.round(1)}MB\n",
+          logger: bulk_export.custom_logger
+        )
+
+        GC.start(full_mark: true, immediate_sweep: true)
+
+        after_gc = GetProcessMem.new.mb
+
+        log(
+          msg: "\t[MEM] AFTER GC WORK #{work.id} RSS=#{after_gc.round(1)}MB\n",
+          logger: bulk_export.custom_logger
+        )
       end
     end
   end
@@ -256,26 +291,32 @@ module ExportHelper
 
     @work_versions = PageVersion.joins(:page).where(['pages.work_id = ?', @work.id]).order('work_version DESC').includes(:page).all
 
+    # Gather AI transcription statistics for TEI header
+    @ai_model_contributions = gather_ai_model_contributions(@work)
+
     @all_articles = @work.articles
     people = work.collection.categories.where(title: 'People').first
     people_and_descendants = people.descendants << people
     places = work.collection.categories.where(title: 'Places').first
     places_and_descendants = places.descendants << places
+    # organization categories are defined by having org_fields enabled
     organization_categories = work.collection.categories.where(org_fields_enabled: true)
     organizations_and_descendants = organization_categories.flat_map { |org| org.descendants << org }
     @person_articles = @all_articles.joins(:categories).where(categories: { id: people_and_descendants.map(&:id) }).to_a
     @place_articles = @all_articles.joins(:categories).where(categories: { id: places_and_descendants.map(&:id) }).to_a
-    @organization_articles = organizations_and_descendants.empty? ? [] : @all_articles.joins(:categories).where(categories: { id: organizations_and_descendants.map(&:id) }).to_a
+    @organization_articles = @all_articles.joins(:categories).where(categories: { id: organizations_and_descendants.map(&:id) }).to_a
     @other_articles = @all_articles - @person_articles - @place_articles - @organization_articles
-    @other_articles.each do |subject|
+    [@other_articles+@person_articles+@place_articles+@organization_articles].flatten.each do |subject|
       subjects = expand_subject(subject)
       if subjects.count > 1
         subjects[1..].each do |expanded|
-          if expanded.categories.where(title: 'People').present?
+          # we want to look for top-level categories of People and Places in the parents of the subject category
+          categories_with_parents = expanded.categories.map { |c| [c] + c.ancestors }.flatten.uniq
+          if categories_with_parents.detect { |c| people_and_descendants.include?(c) }
             @person_articles << expanded
-          elsif expanded.categories.where(title: 'Places').present?
+          elsif categories_with_parents.detect { |c| places_and_descendants.include?(c) }
             @place_articles << expanded
-          elsif expanded.categories.where(org_fields_enabled: true).present?
+          elsif categories_with_parents.detect { |c| organizations_and_descendants.include?(c) }
             @organization_articles << expanded
           else
             @other_articles << expanded
@@ -287,7 +328,7 @@ module ExportHelper
     @person_articles.uniq!
     @place_articles.uniq!
     @organization_articles.uniq!
-    @other_articles.uniq!
+    @other_articles = (@other_articles - @person_articles - @place_articles - @organization_articles).uniq
 
     ### Catch the rendered Work for post-processing
     xml = ApplicationController.renderer.render_to_string(
@@ -298,6 +339,7 @@ module ExportHelper
         work: @work,
         context: @context,
         user_contributions: @user_contributions,
+        ai_model_contributions: @ai_model_contributions,
         work_versions: @work_versions,
         all_articles: @all_articles,
         person_articles: @person_articles,
@@ -311,6 +353,76 @@ module ExportHelper
     post_process_xml(xml, @work)
 
     xml
+  end
+
+  # Gather AI transcription statistics for a work
+  # Returns an array of hashes with model name, date range, and page ranges
+  def gather_ai_model_contributions(work)
+    # Use pluck to avoid loading full ActiveRecord objects
+    ai_data = AiTranscription
+      .joins(:page)
+      .where(pages: { work_id: work.id })
+      .order(:model, :created_at)
+      .pluck('ai_transcriptions.model', 'ai_transcriptions.created_at', 'pages.position')
+
+    # Group by model
+    models_data = {}
+    ai_data.each do |model, created_at, position|
+      models_data[model] ||= { dates: [], positions: [] }
+      models_data[model][:dates] << created_at
+      models_data[model][:positions] << position
+    end
+
+    # Format the data for the template
+    contributions = []
+    models_data.each do |model, data|
+      # Get date range
+      dates = data[:dates].sort
+      first_date = dates.first
+      last_date = dates.last
+
+      # Get page ranges (consolidate consecutive pages)
+      positions = data[:positions].uniq.sort
+      page_ranges = consolidate_page_ranges(positions)
+
+      contributions << {
+        model: model,
+        first_date: first_date,
+        last_date: last_date,
+        page_ranges: page_ranges
+      }
+    end
+
+    contributions
+  end
+
+  # Helper method to consolidate consecutive page positions into ranges
+  # e.g., [1, 2, 3, 5, 6, 8] becomes ["1-3", "5-6", "8"]
+  def consolidate_page_ranges(positions)
+    return [] if positions.empty?
+
+    ranges = []
+    range_start = positions.first
+    range_end = positions.first
+
+    # Handle arrays with only one element
+    return [range_start.to_s] if positions.length == 1
+
+    positions[1..-1].each do |pos|
+      if pos == range_end + 1
+        range_end = pos
+      else
+        # End current range and start a new one
+        ranges << (range_start == range_end ? range_start.to_s : "#{range_start}-#{range_end}")
+        range_start = pos
+        range_end = pos
+      end
+    end
+
+    # Add the final range
+    ranges << (range_start == range_end ? range_start.to_s : "#{range_start}-#{range_end}")
+
+    ranges
   end
 
 
@@ -354,8 +466,11 @@ module ExportHelper
       end
     end
     category.children.each do |child|
-      has_content = true
-      tei << category_to_tei(child, subjects, seen_subjects)
+      child_tei = category_to_tei(child, subjects, seen_subjects)
+      unless child_tei.empty?
+        has_content = true
+        tei << child_tei
+      end
     end
     tei << "</category>\n"
 
@@ -412,11 +527,7 @@ module ExportHelper
 
     tei << "              <gloss>#{xml_to_export_tei(subject.xml_text, ExportContext.new, "SD#{subject.id}")}</gloss>\n" unless subject.source_text.blank?
     unless subject.bibliography.blank?
-      subject.bibliography.split("\n").each do |line|
-        next if line.blank?
-        escaped_line = ERB::Util.html_escape(line.chomp)
-        tei << "<bibl>#{escaped_line}</bibl>"
-      end
+      tei << "<bibl>#{bibliography_to_export_tei(subject.bibliography, ExportContext.new, "S#{subject.id}")}</bibl>"
     end
 
     tei << "            </catDesc>\n"
@@ -467,6 +578,58 @@ module ExportHelper
     tei << "</category>\n"
 
     tei
+  end
+
+  def bibliography_to_export_tei(bibliography_text, context, page_id = '', add_corrsp = false)
+    return '' if bibliography_text.blank?
+
+    # Preprocess bibliography content for TEI export
+    processed_xml = preprocess_bibliography_for_tei_export(bibliography_text)
+
+    # Use a modified version of xml_to_export_tei that processes entire document structure
+    xml_to_export_tei_full_document(processed_xml, context, page_id, add_corrsp)
+  rescue Nokogiri::XML::SyntaxError, REXML::ParseException => e
+    Rails.logger.warn "Bibliography XML parsing failed for TEI export (#{page_id}): #{e.message}"
+    '<!-- Bibliography XML could not be parsed; original content follows as escaped text. -->' +
+      ERB::Util.html_escape(bibliography_text)
+  end
+
+  def xml_to_export_tei_full_document(xml_text, context, page_id = '', add_corrsp = false)
+    return '' if xml_text.blank?
+    xml_text.gsub!('ISO-8859-15', 'UTF-8')
+
+    doc = REXML::Document.new(xml_text)
+
+    # Process all elements in the document, not just <p> elements
+    transform_all_elements_for_tei_export(doc.root)
+
+    my_display_html = ''
+    doc.write(my_display_html)
+
+    # Clean up XML declaration and root wrapper
+    my_display_html.gsub!("<?xml version='1.0' encoding='UTF-8'?>", '')
+    my_display_html.gsub!(/<\/?root>/, '')
+    my_display_html.gsub('<lb/>', "<lb/>\n").gsub('</p>', "\n</p>\n\n").gsub('<p>', "<p>\n").encode('utf-8')
+  end
+
+  def transform_all_elements_for_tei_export(element)
+    return unless element.is_a?(REXML::Element)
+
+    # Transform child elements first (depth-first)
+    element.elements.each { |child| transform_all_elements_for_tei_export(child) }
+
+    # Apply TEI transformations to this element
+    transform_links(element) if element.elements['link']
+    transform_expansions(element) if element.elements['expan'] || element.elements['abbr']
+    transform_regularizations(element) if element.elements['reg']
+    transform_marginalia_and_catchwords(element) if element.elements['marginalia'] || element.elements['catchword']
+    transform_footnotes(element) if element.elements['footnote']
+    transform_lb(element) if element.elements['lb']
+    transform_tables(element) if element.elements['table']
+  end
+
+  def preprocess_bibliography_for_tei_export(bibliography_text)
+    BibliographyXml.parse(bibliography_text)
   end
 
   def xml_to_export_tei(xml_text, context, page_id = '', add_corrsp = false)
@@ -865,66 +1028,54 @@ module ExportHelper
   end
 
   def field_data_to_hash(page)
-    collection=page.collection
-    fields = {}
-    collection.transcription_fields.each { |field| fields[field.label] = field }
-    spreadsheet = collection.transcription_fields.detect { |field| field.input_type == 'spreadsheet' }
-    columns = {}
-    if spreadsheet
-      spreadsheet.spreadsheet_columns.each { |column| columns[column.label] = column }
-    end
+    field_data_from_transcription_json(page)
+  end
 
+  def field_data_from_transcription_json(page)
+    collection = page.collection
     response_array = []
-    page.table_cells.each do |cell|
-      unless columns[cell.header]
 
-        field = fields[cell.header]
-        element = { label: cell.header, value: cell.content }
-        if field # field-based project
-          element[:config] = iiif_strucured_data_field_config_url(field.id)
-        else
-          element[:row] = cell.row
-          element[:config] = 'N/A'
+    fields = collection.transcription_fields
+                       .includes(:spreadsheet_columns)
+                       .where.not(input_type: 'instruction')
+                       .order(:line_number, :position)
+
+    transcription_json = page.transcription_json
+
+    fields.each do |field|
+      value = transcription_json[field.id.to_s]
+      next if value.blank?
+
+      if field.input_type == 'spreadsheet'
+        spreadsheet_array = []
+
+        value.each do |row|
+          row_data = []
+          field.spreadsheet_columns.order(:position).each do |column|
+            cell_value = row[column.id.to_s]
+            next if cell_value.blank?
+
+            element = { label: column.label, value: cell_value }
+            element[:config] = iiif_strucured_data_column_config_url(column.id)
+            row_data << element
+          end
+          spreadsheet_array << row_data unless row_data.empty?
         end
 
+        unless spreadsheet_array.empty?
+          element = { data: spreadsheet_array }
+          element[:config] = iiif_strucured_data_field_config_url(field.id)
+          response_array << element
+        end
+      else
+        element = { label: field.label, value: value }
+        element[:config] = iiif_strucured_data_field_config_url(field.id)
         response_array << element
       end
     end
 
-    spreadsheet_array = []
-    page.table_cells.includes(:transcription_field).group_by(&:row).each do |row, cell_array|
-      row = []
-      cell_array.each do |cell|
-        # eliminate header cells
-        unless fields[cell.header]
-          unless cell.content.blank?
-            element = { label: cell.header, value: cell.content }
-            column = columns[cell.header]
-            unless column.blank?
-              element[:config] = iiif_strucured_data_column_config_url(column.id)
-            end
-            row << element
-          end
-        end
-      end
-      spreadsheet_array << row
-    end
-
-    unless spreadsheet_array.flatten.empty?
-      spreadsheet_field = collection.transcription_fields.where(input_type: 'spreadsheet').first
-      element = {
-        data: spreadsheet_array
-      }
-      if spreadsheet_field
-        element[:config] = iiif_strucured_data_field_config_url(spreadsheet_field.id)
-      end
-
-      response_array << element
-    end
-
     response_array
   end
-
 
   def spreadsheet_column_config(column, include_within)
     column_config = {
@@ -1025,6 +1176,11 @@ module ExportHelper
     array
   end
 
-  def handle_soul_risky_tags(doc)
+  def log(msg:, logger: nil)
+    if logger.nil?
+      print msg
+    else
+      logger.info msg
+    end
   end
 end

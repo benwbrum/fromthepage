@@ -23,7 +23,7 @@ describe Api::V1::BulkExportController do
       end
 
       context 'when collection does not exist' do
-        let(:params) { { collection_slug: SecureRandom.hex(4) } }
+        let(:params) { { collection_slug: SecureRandom.uuid } }
 
         it 'renders status and json' do
           subject
@@ -73,7 +73,7 @@ describe Api::V1::BulkExportController do
 
     context 'when collection cannot show to user' do
       let!(:other_owner) { create(:unique_user, :with_api_key, :owner) }
-      let!(:collection) { create(:collection, owner_user_id: other_owner.id, restricted: true) }
+      let!(:collection) { create(:collection, owner_user_id: other_owner.id, visibility: :private) }
 
       it 'renders status and json' do
         subject
@@ -143,7 +143,7 @@ describe Api::V1::BulkExportController do
       context 'when bulk export is finished' do
         before do
           FileUtils.mkdir_p(bulk_export.zip_file_path)
-          Zip::File.open(bulk_export.zip_file_name, Zip::File::CREATE) do |_zipfile|
+          Zip::File.open(bulk_export.zip_file_name, create: true) do |_zipfile|
             # Create temp empty zip
           end
         end
@@ -190,13 +190,31 @@ describe Api::V1::BulkExportController do
     end
 
     context 'when bulk export does not exist' do
-      let(:action_path) { api_v1_bulk_export_download_path(bulk_export_id: SecureRandom.hex(4)) }
+      let(:action_path) { api_v1_bulk_export_download_path(bulk_export_id: 'thisexportdoesnotexist') }
 
       it 'renders status and json' do
         subject
 
         expect(response).to have_http_status(:forbidden)
         expect(response.content_type).to eq('application/json; charset=utf-8')
+      end
+    end
+
+    context 'when bulk export exists but file is missing' do
+      let!(:bulk_export) { create(:bulk_export, :finished, collection_id: collection.id, user_id: owner.id) }
+      let(:action_path) { api_v1_bulk_export_download_path(bulk_export_id: bulk_export.id) }
+
+      before do
+        # Ensure the zip file does not exist to simulate the race condition
+        FileUtils.rm_f(bulk_export.zip_file_name) if File.exist?(bulk_export.zip_file_name)
+      end
+
+      it 'renders 410 status when file is missing instead of 500 error' do
+        subject
+
+        expect(response).to have_http_status(:gone)  # 410
+        expect(response.content_type).to eq('application/json; charset=utf-8')
+        expect(response.body).to include('file has been deleted')
       end
     end
 

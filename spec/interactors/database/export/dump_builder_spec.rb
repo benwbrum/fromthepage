@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 describe Database::Export::DumpBuilder do
-  let(:dump_key) { 'dump_tester' }
+  let(:dump_key) { 'dump_builder_tester' }
   let!(:user) do
     create(
       :unique_user,
@@ -37,6 +37,6 @@ describe Database::Export::DumpBuilder do
 
   it 'creates dumps' do
     expect(result.success?).to be_truthy
-    expect(Dir.children(path).count { |f| File.file?(File.join(path, f)) }).to eq(35)
+    expect(Dir.children(path).count { |f| File.file?(File.join(path, f)) }).to eq(37)
   end
 end

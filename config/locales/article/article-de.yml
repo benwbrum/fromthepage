@@ -22,12 +22,15 @@ de:
       categories: Kategorien
       combine_selected: Auswahl kombinieren
       confirm_delete_subject: Möchten Sie diese Entität wirklich löschen? Das Löschen kann nicht rückgängig gemacht werden!
+      confirm_merge_with_duplicate: Möchten Sie diese Entität wirklich mit „%{duplicate}“ zusammenführen? Alle Links werden aktualisiert und diese Entität wird gelöscht.
       death_date: Sterbedatum
       delete_subject: Entität löschen
       description: Beschreibung
       ended: Beendet
       latitude: Breitengrad
       longitude: Längengrad
+      merge_with_duplicate: Mit „%{duplicate}“ zusammenführen
+      merge_with_duplicate_description: Eine Entität namens „%{duplicate}“ ist bereits vorhanden. Führen Sie diese Entität damit zusammen, um die vorhandene Entität beizubehalten und die Links dieser Entität neu zuzuordnen.
       microphone: Mikrofon
       n_pages:
         one: 1 Seite
@@ -65,6 +68,7 @@ de:
       enable_bio_fields_for_category: Biografische Felder für die Kategorie aktivieren
       enable_gis_for_category: GIS für Kategorie aktivieren
       enable_org_fields_for_category: Organisationsfelder für Kategorie aktivieren
+      loading_more_subjects: Weitere Themen werden geladen...
       no_categories: Keine Kategorien
       no_categories_message: Es sind keine Entitätskategorien in der Sammlung vorhanden.<br>
       there_are_no_subjects: Es sind keine Entitäten für die ausgewählte Kategorie vorhanden

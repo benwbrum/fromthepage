@@ -20,23 +20,19 @@ html lang="en-US"
     ="\n"
     =favicon_link_tag 'favicon.ico'
     ="\n"
-    =stylesheet_link_tag "//fonts.googleapis.com/css?family=Source+Serif+Pro:400,700|Crete+Round"
+    link(rel="preconnect" href="https://fonts.googleapis.com")
+    link(rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous")
+    link(rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="anonymous")
+    link(rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous")
+    ="\n"
+    =stylesheet_link_tag "//fonts.googleapis.com/css?family=Source+Serif+Pro:400,700|Crete+Round&display=swap"
     ="\n"
     =stylesheet_link_tag 'application'
     =javascript_include_tag 'ftp_interface'
     =javascript_importmap_tags
-    =javascript_include_tag 'https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js'
-    =javascript_include_tag 'https://cdn.jsdelivr.net/npm/tippy.js@6.3.7/dist/tippy.umd.min.js'
-    =javascript_include_tag 'https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js'
-
-    -unless GA_ACCOUNT.blank?
-      =render :partial => '/layouts/ga'
-    -unless MIXPANEL_ID.blank?
-      =render :partial => '/layouts/mixpanel'
-    -unless FACEBOOK_PIXEL_ID.blank?
-      =render :partial => '/layouts/fb_pixel'
-    -unless CLARITY.blank?
-      =render :partial => '/layouts/clarity'
+    / Tooltip libraries are only called from DOM-ready handlers, so they can be deferred off the critical path.
+    =javascript_include_tag 'https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js', defer: true
+    =javascript_include_tag 'https://cdn.jsdelivr.net/npm/tippy.js@6.3.7/dist/tippy.umd.min.js', defer: true
 
   body class="#{'monitor-view' if @is_monitor_view}"
     #flash_wrapper
@@ -128,6 +124,7 @@ html lang="en-US"
           -if request.original_url.include?("fromthepage.com")
             =link_to t('.contact_us'), 'https://share.hsforms.com/1j-A-148OQoCAcTuay4RLkgc869n'
             =link_to t('.pricing'), main_app.pricing_path
+            =link_to t('.case_studies'), main_app.case_studies_path
             =link_to t('.transcription_for_archives_special_collections'), main_app.special_collections_path
             =link_to t('.transcription_for_state_provincial_archives'), main_app.state_archives_path
             =link_to t('.transcription_for_digital_scholarship'), main_app.digital_scholarship_path
@@ -147,7 +144,6 @@ html lang="en-US"
 
     =yield :javascript
 
-    -if defined?(BENTO_ENABLED) && BENTO_ENABLED
-        =render :partial => '/shared/bento'
-        -if (user_signed_in? && current_user.owner?) || controller_name=='static'
-          =render :partial => '/shared/bento_chat'
+    =render partial: 'shared/third_party/dynamic_scripts'
+    -if show_consent_banner?
+      =render partial: 'cookies/banner'

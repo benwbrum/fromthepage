@@ -23,7 +23,7 @@ set :branch, 'ui-design'
 # set :pty, true
 
 # Default value for :linked_files is []
-set :linked_files, %w[config.ru config/database.yml config/environments/production.rb config/initializers/01fromthepage.rb config/initializers/rack_attack.rb config/initializers/omniauth.rb config/newrelic.yml public/robots.txt]
+set :linked_files, %w[.env config.ru config/database.yml config/environments/production.rb config/initializers/01fromthepage.rb config/initializers/rack_attack.rb config/initializers/omniauth.rb config/newrelic.yml public/robots.txt]
 
 # Default value for linked_dirs is []
 # set :linked_dirs, %w{bin log tmp/pids tmp/cache tmp/sockets vendor/bundle public/system}
@@ -38,6 +38,17 @@ set :keep_releases, 20
 set :assets_roles, [:web, :app]
 
 namespace :deploy do
+  desc 'Install Node dependencies'
+  task :npm_install do
+    on roles(:app) do
+      within release_path do
+        execute :npm, 'ci', '--omit=dev'
+      end
+    end
+  end
+
+  after :updated, :npm_install
+
   desc 'Restart application'
   task :restart do
     on roles(:app), in: :sequence, wait: 5 do

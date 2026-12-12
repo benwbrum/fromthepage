@@ -3,11 +3,14 @@
 # Table name: collections
 #
 #  id                             :integer          not null, primary key
+#  ai_draft_disabled              :boolean          default(FALSE)
+#  allow_transcriber_segmentation :boolean          default(FALSE), not null
 #  alphabetize_works              :boolean          default(TRUE)
 #  api_access                     :boolean          default(FALSE)
 #  created_on                     :datetime
 #  data_entry_type                :string(255)      default("text")
 #  default_orientation            :string(255)
+#  default_overview_orientation   :string(255)
 #  description_instructions       :text(65535)
 #  enable_spellcheck              :boolean          default(FALSE)
 #  facets_enabled                 :boolean          default(FALSE)
@@ -16,6 +19,7 @@
 #  footer_block                   :text(16777215)
 #  help                           :text(65535)
 #  hide_completed                 :boolean          default(TRUE)
+#  hide_notes                     :boolean          default(FALSE)
 #  intro_block                    :text(16777215)
 #  is_active                      :boolean          default(TRUE)
 #  language                       :string(255)
@@ -27,7 +31,6 @@
 #  most_recent_deed_created_at    :datetime
 #  pct_completed                  :integer
 #  picture                        :string(255)
-#  restricted                     :boolean          default(FALSE)
 #  review_type                    :string(255)      default("optional")
 #  slug                           :string(255)
 #  subjects_disabled              :boolean          default(TRUE)
@@ -36,6 +39,7 @@
 #  title                          :string(255)
 #  transcription_conventions      :text(65535)
 #  user_download                  :boolean          default(FALSE)
+#  visibility                     :string(255)      default("public")
 #  voice_recognition              :boolean          default(FALSE)
 #  works_count                    :integer          default(0)
 #  next_untranscribed_page_id     :integer
@@ -45,9 +49,9 @@
 # Indexes
 #
 #  index_collections_on_owner_user_id                   (owner_user_id)
-#  index_collections_on_restricted                      (restricted)
 #  index_collections_on_slug                            (slug) UNIQUE
 #  index_collections_on_thredded_messageboard_group_id  (thredded_messageboard_group_id)
+#  index_collections_on_visibility                      (visibility)
 #
 # Foreign Keys
 #
@@ -68,6 +72,7 @@ class Collection < ApplicationRecord
   has_many :collection_blocks, dependent: :destroy
   has_many :blocked_users, through: :collection_blocks, source: :user
   has_many :works, -> { order(:title) }, dependent: :destroy
+  has_many :sections, -> { order(:position) }, through: :works
   has_many :notes, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :articles, dependent: :destroy
   has_many :document_sets, -> { order(:title) }, dependent: :destroy
@@ -79,6 +84,7 @@ class Collection < ApplicationRecord
   has_many :bulk_exports, dependent: :destroy
   has_many :editor_buttons, dependent: :destroy
   has_one :quality_sampling, dependent: :destroy
+  has_one :cdm_export_setting, dependent: :destroy
   belongs_to :messageboard_group, class_name: 'Thredded::MessageboardGroup', foreign_key: 'thredded_messageboard_group_id', optional: true
 
   belongs_to :next_untranscribed_page, foreign_key: 'next_untranscribed_page_id', class_name: 'Page', optional: true
@@ -97,6 +103,8 @@ class Collection < ApplicationRecord
 
   has_many :ahoy_activity_summaries
 
+  has_many :suspicious_behaviors
+
   validates :title, presence: true, length: { minimum: 3, maximum: 255 }
   validates :intro_block, html: true, length: { maximum: 16.megabytes - 1 }
   validates :footer_block, html: true, length: { maximum: 16.megabytes - 1 }
@@ -113,10 +121,10 @@ class Collection < ApplicationRecord
   mount_uploader :picture, PictureUploader
 
   scope :order_by_recent_activity, -> { order(most_recent_deed_created_at: :desc) }
-  scope :unrestricted, -> { where(restricted: false) }
-  scope :restricted, -> { where(restricted: true) }
+  scope :unrestricted, -> { where(visibility: [:public, :read_only]) }
+  scope :restricted, -> { where(visibility: :private) }
   scope :order_by_incomplete, -> { joins(works: :work_statistic).reorder('work_statistics.complete ASC') }
-  scope :carousel, -> { where(pct_completed: [nil, 0..90]).where.not(picture: nil).where.not(intro_block: [nil, '']).where(restricted: false).reorder(Arel.sql('RAND()')) }
+  scope :carousel, -> { where(pct_completed: [nil, 0..90]).where.not(picture: nil).where.not(intro_block: [nil, '']).where(visibility: [:public, :read_only]).reorder(Arel.sql('RAND()')) }
   scope :has_intro_block, -> { where.not(intro_block: [nil, '']) }
   scope :has_picture, -> { where.not(picture: nil) }
   scope :not_near_complete, -> { where(pct_completed: [nil, 0..90]) }
@@ -138,6 +146,12 @@ class Collection < ApplicationRecord
     restricted: 'restricted'
   }, prefix: :review_type
 
+  enum :visibility, {
+    private: 'private',
+    public: 'public',
+    read_only: 'read_only'
+  }, prefix: :visibility
+
   update_index('collections', if: -> { ELASTIC_ENABLED && !destroyed? }) { self }
   after_destroy :handle_index_deletion
 
@@ -147,7 +161,7 @@ class Collection < ApplicationRecord
     TEXT_AND_METADATA = 'text_and_metadata'
   end
 
-  def self.es_search(query:, user: nil, is_public: true)
+  def self.es_search(query:, user: nil, is_public: true, admin_user: nil)
     blocked_collections = []
     collection_collabs = []
 
@@ -155,6 +169,28 @@ class Collection < ApplicationRecord
       blocked_collections = user.blocked_collections.pluck(:id)
       collection_collabs  = user.collection_collaborations.pluck(:id)
       collection_collabs += user.owned_collections.pluck(:id)
+    end
+
+    if admin_user&.admin?
+      filter = []
+    else
+      filter = [
+        { term: { is_docset: false } },
+        {
+          bool: {
+            must_not: [
+              { terms: { _id: blocked_collections } }
+            ],
+            should: [
+              { term: { is_public: is_public } },
+              { term: { owner_user_id: user&.id || -1 } },
+              { terms: { _id: collection_collabs } },
+              { terms: { collection_id: collection_collabs } }
+            ],
+            minimum_should_match: 1
+          }
+        }
+      ]
     end
 
     CollectionsIndex.query(
@@ -170,25 +206,13 @@ class Collection < ApplicationRecord
             ]
           }
         },
-        filter: [
-          { term: { is_docset: false } },
-          {
-            bool: {
-              must_not: [
-                { terms: { _id: blocked_collections } }
-              ],
-              should: [
-                { term: { is_public: is_public } },
-                { term: { owner_user_id: user&.id || -1 } },
-                { terms: { _id: collection_collabs } },
-                { terms: { collection_id: collection_collabs } }
-              ],
-              minimum_should_match: 1
-            }
-          }
-        ]
+        filter: filter
       }
     )
+  end
+
+  def created_at
+    created_on
   end
 
   def pages_are_meaningful?
@@ -256,10 +280,7 @@ class Collection < ApplicationRecord
   end
 
   def page_metadata_fields
-    works.map { |w| w.pages.first&.metadata&.keys }
-         .compact
-         .flatten
-         .uniq
+    works.flat_map { |w| w.pages.first&.metadata&.keys }.compact.uniq
   end
 
   def export_subject_index_as_csv(work)
@@ -332,10 +353,6 @@ class Collection < ApplicationRecord
     where(sql, "%#{search}%", "%#{search}%", "%#{search}%")
   end
 
-  def sections
-    Section.where(work_id: self.works.ids)
-  end
-
   def default_orientation
     if !self[:default_orientation].nil?
       self[:default_orientation]
@@ -346,16 +363,53 @@ class Collection < ApplicationRecord
     end
   end
 
+  def default_overview_orientation
+    if !self[:default_overview_orientation].nil?
+      self[:default_overview_orientation]
+    else
+      'ltr'
+    end
+  end
+
+  # For backwards compatibility
+  def restricted
+    visibility_private?
+  end
+
+  # For backwards compatibility
+  def restricted?
+    visibility_private?
+  end
+
   def is_public
     !restricted
   end
 
-  def visibility_read_only?
-    false
-  end
-
   def active?
     self.is_active
+  end
+
+  # Feature flag: the work-splitting / segmentation feature is enabled per owner
+  # account (set in the console, like document_sets_on_owner_page).
+  def segmentation_feature_enabled?
+    owner&.segmentation_enabled? || false
+  end
+
+  # Whether the collection is eligible to let transcribers split works themselves.
+  # The setting is only offered for active collections owned by a paid plan, so
+  # runtime checks fall back to this even if the flag is stale.
+  def transcriber_segmentation_available?
+    segmentation_feature_enabled? && text_entry? && active? && !owner&.individual_researcher?
+  end
+
+  # Whether transcribers should see the per-page split control on every page,
+  # independent of AI-flagged first-page candidates.
+  def transcriber_segmentation_enabled?
+    allow_transcriber_segmentation? && transcriber_segmentation_available?
+  end
+
+  def ai_work_metadata_enabled?
+    works.joins(:ai_work_metadata).exists?
   end
 
   def set_next_untranscribed_page
@@ -381,6 +435,7 @@ class Collection < ApplicationRecord
     next_untranscribed_page.present?
   end
 
+  # TODO: Move to interactor
   def update_works_stats
     works = self.works.includes(:work_statistic)
     works_stats = get_works_stats_hash(works.ids)
@@ -401,31 +456,25 @@ class Collection < ApplicationRecord
   end
 
   def get_works_stats_hash(work_ids)
-    stats = {}
-    work_prototype = {
-      transcription: {},
-      translation: {},
-      total: 0
-    }
+    stats = Hash.new { |h, id| h[id] = { transcription: {}, translation: {}, total: 0 } }
 
-    transcription = Page.where(work_id: work_ids).group(:work_id, :status).count
-    translation = Page.where(work_id: work_ids).group(:work_id, :translation_status).count
-    totals = Page.where(work_id: work_ids).group(:work_id).count
+    pages_scope = Page.where(work_id: work_ids)
+    transcriptions_group = pages_scope.group(:work_id, :status).count
+    translations_group = pages_scope.group(:work_id, :translation_status).count
+    counts_group = pages_scope.group(:work_id).count
 
-    transcription.each do |(id, status), value|
-      stats[id] = work_prototype if stats[id].nil?
+    transcriptions_group.each do |(id, status), value|
       stats[id][:transcription][status] = value
     end
 
-    translation.each do |(id, status), value|
-      stats[id] = work_prototype if stats[id].nil?
+    translations_group.each do |(id, status), value|
       stats[id][:translation][status] = value
     end
 
-    totals.each do |id, value|
-      stats[id] = work_prototype if stats[id].nil?
+    counts_group.each do |id, value|
       stats[id][:total] = value
     end
+
     stats
   end
 
@@ -528,10 +577,6 @@ class Collection < ApplicationRecord
     User.find(self.owner_user_id).help
   end
 
-  public :user_help
-
-  private
-
   def handle_index_deletion
     return unless ELASTIC_ENABLED
 
@@ -542,4 +587,6 @@ class Collection < ApplicationRecord
   rescue StandardError => _e
     # Make sure it does not fail
   end
+
+  public :user_help, :handle_index_deletion
 end

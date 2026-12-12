@@ -14,18 +14,25 @@ class WorkController < ApplicationController
   # tested
   before_action :authorized?, only: [
     :edit,
+    :edit_tasks,
+    :edit_metadata,
+    :edit_privacy,
+    :edit_danger,
     :pages_tab,
     :delete,
     :new,
     :create,
+    :update,
     :edit_scribes,
     :add_scribe,
     :remove_scribe,
-    :search_scribes
+    :search_scribes,
+    :restore_description_version
   ]
+  before_action :authorized_to_describe?, only: [:describe, :save_description]
 
   # no layout if xhr request
-  layout Proc.new { |controller| controller.request.xhr? ? false : nil }, only: [:new, :create, :configurable_printout, :edit_scribes, :remove_scribe]
+  layout :dynamic_layout, only: [:new, :create, :configurable_printout, :edit_scribes, :remove_scribe]
 
   def metadata_overview_monitor
     @is_monitor_view = true
@@ -70,6 +77,20 @@ class WorkController < ApplicationController
     @metadata_array = JSON.parse(@work.metadata_description || '[]')
   end
 
+  def ai_metadata
+    if !user_signed_in? || !@work.ai_metadata_draft_available? ||
+      (@collection.ai_draft_disabled && !(user_signed_in? && current_user.like_owner?(@collection)))
+      redirect_to metadata_overview_collection_work_path(@collection.owner, @collection, @work)
+
+      return
+    end
+
+    @finished_ai_work_metadata_by_engine = @work.finished_ai_work_metadata_by_engine
+    @selected_ai_engine = params[:engine].presence_in(@finished_ai_work_metadata_by_engine.keys) || @finished_ai_work_metadata_by_engine.keys.first
+    @ai_work_metadata = @finished_ai_work_metadata_by_engine[@selected_ai_engine]
+    @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
+  end
+
   def needs_review_checkbox_checked
     params[:work] && params[:work]['needs_review'] == '1'
   end
@@ -88,8 +109,6 @@ class WorkController < ApplicationController
     else
       # unexpected state
     end
-
-
 
     if @work.save
       # TODO record_description_deed(@work)
@@ -111,14 +130,14 @@ class WorkController < ApplicationController
     # @previous_version = params[:compare_version_id] ? PageVersion.find(params[:compare_version_id]) : @selected_version.prev
     selected_version_id = params[:metadata_description_version_id]
     if selected_version_id
-      @selected_version= MetadataDescriptionVersion.find(selected_version_id)
+      @selected_version= @work.metadata_description_versions.find(selected_version_id)
     else
       @selected_version= @work.metadata_description_versions.first
     end
     # NB: Unlike in page versions (which are created when we first create the page), metadata description versions may be nil
     compare_version_id = params[:compare_version_id]
     if compare_version_id
-      @previous_version = MetadataDescriptionVersion.find(compare_version_id)
+      @previous_version = @work.metadata_description_versions.find(compare_version_id)
     else
       if @selected_version.version_number > 1
         @previous_version = @work.metadata_description_versions.second
@@ -129,16 +148,53 @@ class WorkController < ApplicationController
     # again, both may be blank here
   end
 
+  def restore_description_version
+    version = @work.metadata_description_versions.find_by(id: params[:metadata_description_version_id])
+
+    if version.nil?
+      flash[:error] = t('.version_not_found')
+      redirect_to description_versions_collection_work_path(@collection.owner, @collection, @work)
+      return
+    end
+
+    @work.update!(metadata_description: version.metadata_description)
+
+    flash[:notice] = t('.restored')
+    redirect_to describe_collection_work_path(@collection.owner, @collection, @work)
+  end
+
   def delete
-    @work.destroy
-    redirect_to dashboard_owner_path
+    @result = Work::Delete.new(
+      work: @work,
+      user: current_user
+    ).call
+
+    respond_to(&:turbo_stream)
   end
 
   def edit
     @collections = current_user.collections
-    # set subjects to true if there are any articles/page_article_links
-    @subjects = !@work.articles.blank?
+    @document_sets = @work.collection.document_sets
+    @subjects_exist = @work.articles.any?
+
+    @document_sets_options = @document_sets.map { |ds| [ds.title, ds.id] }
+  end
+
+  def edit_tasks
+  end
+
+  def edit_metadata
+  end
+
+  def edit_privacy
     @scribes = @work.scribes
+  end
+
+  def edit_ai
+    calculate_counts
+  end
+
+  def edit_danger
   end
 
   def edit_scribes
@@ -207,31 +263,35 @@ class WorkController < ApplicationController
     work = Work.find(params[:id])
     @collection ||= work.collection
 
-    result = Work::Update.new(work: work, work_params: work_params).call
+    @result = Work::Update.new(work: work, work_params: work_params).call
 
-    @work = result.work
-    if result.success?
-      if result.original_collection_id != result.collection.id
-        record_deed(@work, DeedType::WORK_ADDED, @work.owner)
-        @collection = @work.collection
+    @work = @result.work
+
+    if @result.success? && @result.original_collection_id != @result.collection.id
+      record_deed(@work, DeedType::WORK_ADDED, @work.owner)
+      @collection = @work.collection
+    end
+
+    respond_to do |format|
+      template = case params[:scope]
+      when 'edit_tasks'
+        'work/update_tasks'
+      when 'edit_metadata'
+        'work/update_metadata'
+      when 'edit_privacy'
+        @scribes = @work.scribes
+        'work/update_privacy'
+      else
+        @collections = current_user.collections
+        @document_sets = @collection.document_sets
+        @subjects_exist = @work.articles.any?
+
+        @document_sets_options = @document_sets.map { |ds| [ds.title, ds.id] }
+        'work/update_general'
       end
 
-      flash[:notice] = t('.work_updated')
-      redirect_to edit_collection_work_path(@work.collection.owner, @collection, @work)
-    else
-      @scribes = @work.scribes
-      @nonscribes = User.where.not(id: @scribes.select(:id))
-      @collections = current_user.collections
-      @subjects = @work.articles.any?
-
-      render :edit, status: :unprocessable_entity
+      format.turbo_stream { render template }
     end
-  end
-
-  def revert
-    work = Work.find_by(id: params[:work_id])
-    work.update_attribute(:transcription_conventions, nil)
-    render plain: work.collection.transcription_conventions
   end
 
   def update_featured_page
@@ -295,7 +355,93 @@ class WorkController < ApplicationController
     end
   end
 
+  public
+
+  def split_page
+    unless user_signed_in? && current_user.can_transcribe?(@work, @collection) && @work.page_segmentation_enabled?
+      redirect_to dashboard_path, alert: t('work.split_page.unauthorized')
+      return
+    end
+
+    page = @work.pages.find(params[:page_id])
+    new_work_title = params[:new_work_title].presence || default_split_title
+
+    pages_to_move = @work.pages.where('position < ?', page.position).order(:position).to_a
+
+    if pages_to_move.empty?
+      redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
+        alert: t('work.split_page.no_previous_pages')
+      return
+    end
+
+    new_work = Work.new(
+      title: new_work_title,
+      collection_id: @work.collection_id,
+      owner_user_id: @work.owner_user_id,
+      split_from_work_id: @work.id,
+      supports_translation: @work.supports_translation,
+      restrict_scribes: @work.restrict_scribes,
+      scribes_can_edit_titles: @work.scribes_can_edit_titles,
+      pages_are_meaningful: @work.pages_are_meaningful
+    )
+
+    unless new_work.save
+      redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
+        alert: t('work.split_page.create_failed', errors: new_work.errors.full_messages.join(', '))
+      return
+    end
+
+    pages_to_move.each_with_index do |p, idx|
+      p.update_columns(work_id: new_work.id, position: idx + 1)
+    end
+
+    @work.pages.reload.order(:position).each_with_index do |p, idx|
+      p.update_column(:position, idx + 1)
+    end
+
+    page.update_column(:is_first_page_candidate, false)
+
+    new_work.update_statistic
+    @work.update_statistic
+
+    @split_page     = page
+    @new_work       = new_work
+    @new_work_title = new_work_title
+    @split_count    = pages_to_move.count
+    @edit_metadata_after_split = @work.edit_metadata_after_split? &&
+      @collection.metadata_entry? &&
+      @collection.metadata_fields.exists?
+    render :split_page
+  end
+
+  def dismiss_segmentation
+    unless user_signed_in? && current_user.can_transcribe?(@work, @collection) && @work.page_segmentation_enabled?
+      head :forbidden
+      return
+    end
+
+    page = @work.pages.find(params[:page_id])
+    page.update_column(:is_first_page_candidate, false)
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: turbo_stream.remove("segmentation-banner-#{page.id}") }
+      format.html { redirect_back fallback_location: collection_transcribe_page_path(@collection.owner, @collection, @work, page) }
+    end
+  end
+
   private
+
+  def authorized_to_describe?
+    return if user_signed_in? && current_user.can_transcribe?(@work, @collection)
+
+    redirect_to metadata_overview_collection_work_path(@collection.owner, @collection, @work)
+  end
+
+  def require_segmentation_feature
+    return if @collection&.segmentation_feature_enabled?
+
+    redirect_to dashboard_path, alert: t('work.split_page.unauthorized')
+  end
 
   def authorized?
     if !user_signed_in? || !current_user.owner
@@ -303,6 +449,18 @@ class WorkController < ApplicationController
     elsif @work && !current_user.like_owner?(@work)
       ajax_redirect_to dashboard_path
     end
+  end
+
+  def default_split_title
+    first_page = @work.pages.order(:position).first
+    if first_page&.title.present? &&
+       first_page.title !~ /\A(Untitled Page )?\d+\z/ &&
+       first_page.title != @work.title
+      return first_page.title
+    end
+    base = @work.title
+    existing_count = @work.collection.works.where('title LIKE ?', "#{ActiveRecord::Base.sanitize_sql_like(base)} %").count
+    "#{base} #{existing_count + 1}"
   end
 
   def search_params
@@ -340,5 +498,9 @@ class WorkController < ApplicationController
       :term,
       document_set_ids: []
     )
+  end
+
+  def dynamic_layout
+    request.xhr? ? false : 'application'
   end
 end

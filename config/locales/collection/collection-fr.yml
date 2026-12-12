@@ -1,6 +1,52 @@
 ---
 fr:
   collection:
+    ai_transcriptions:
+      create:
+        success: Lancement d'un projet de transcription par IA.
+      form:
+        ai_transcription: Transcription par IA
+        contact_us: Contactez %{email} pour passer à un forfait incluant les brouillons IA.
+        description: Lancer une tâche de transcription IA pour les pages de cette collection.
+        description_complete: Toutes les pages de cette collection comportent des transcriptions IA.
+        failed: Échoué
+        failed_transcription_errors: Erreurs de transcription échouées
+        failed_transcription_errors_hidden: Les erreurs de transcription supplémentaires %{count} ne sont pas affichées.
+        finished: Fini
+        generate: Créer des brouillons IA pour les pages qui en sont dépourvues.
+        in_progress: En cours
+        not_started: Pas encore commencé
+        pages: Pages
+        queued: File d'attente
+        retry: Réessayer les tâches ayant échoué
+        total_tokens_used: Total de tokens utilisés
+      update:
+        success: Nouvelle tentative de transcription par IA.
+    ai_work_metadata:
+      create:
+        success: Tâche de brouillon de métadonnées par IA lancée.
+      form:
+        description: Lancer des tâches de brouillon de métadonnées par IA pour les œuvres qui en sont dépourvues.
+        description_complete: Toutes les œuvres de cette collection comportent des brouillons de métadonnées par IA.
+        failed: Échoué
+        failed_work_metadata_errors: Erreurs de brouillon de métadonnées échouées
+        failed_work_metadata_errors_hidden: Les erreurs de brouillon de métadonnées supplémentaires %{count} ne sont pas affichées.
+        finished: Fini
+        generate: Créer des brouillons de métadonnées par IA pour les œuvres qui en sont dépourvues.
+        heading: Brouillon de métadonnées par IA
+        in_progress: En cours
+        no_metadata_fields: Veuillez configurer les champs de métadonnées dans la configuration des tâches avant de générer des brouillons de métadonnées par IA.
+        not_started: Pas encore commencé
+        queued: File d'attente
+        total_tokens_used: Total de tokens utilisés
+        works: Œuvres
+      show:
+        back: Retour aux paramètres IA
+        fields_heading: Champs du brouillon
+        heading: 'Brouillon de métadonnées par IA (%{model}) : %{work}'
+        reasoning_heading: Raisonnement
+        status: 'Statut : %{status}'
+        tokens_used: 'Jetons utilisés : %{count}'
     approve_all:
       approved_n_pages: "%{page_count} pages approuvées."
     blank_collection:
@@ -169,10 +215,12 @@ fr:
         one: "%{title} a des conventions de transcription personnalisées"
         other: "%{title} et %{count} autres ont des conventions de transcription personnalisées"
     edit_look:
-      alphabetize_works: L'affichage fonctionne par ordre alphabétique plutôt que par ordre de travail nécessaire.
+      alphabetize_works: Lister les œuvres par ordre alphabétique.
       alphabetize_works_description: L’affichage fonctionne par ordre alphabétique plutôt que par ordre de quantité de travail restant.
       default_orientation: Sélectionnez l'orientation de transcription de page par défaut
       default_orientation_description: Choisissez l'orientation qui correspond le mieux à la majorité des œuvres de cette collection. Les utilisateurs pourront modifier l'orientation selon celle qu'ils préfèrent.
+      default_overview_orientation: Orientation par défaut de l'écran de vue d'ensemble
+      default_overview_orientation_description: Choisissez l'orientation pour l'affichage de l'onglet de vue d'ensemble de la page.
       document_sets_description: Les jeux de documents sont des sous-ensembles des œuvres de cette collection, qui peuvent être utilisés pour cibler un projet d'édition ou pour créer une exposition publique sur un thème particulier des documents.
       edit_document_sets: Modifier les ensembles
       edit_facets: Modifier les facettes
@@ -183,6 +231,8 @@ fr:
       forums_description: Permet aux collaborateurs de discuter de sujets entre eux et avec les propriétaires de projets via des forums de discussion.
       hide_completed: Masquer les œuvres terminés par défaut
       hide_completed_description: Masquer les œuvres entièrement transcrites ou traduites par défaut.
+      hide_notes: Masquer les notes, modifications et statistiques aux non-collaborateurs
+      hide_notes_description: Masquer la section « Notes et questions », les modifications récentes et l'onglet Statistiques à tous, sauf aux propriétaires de la collection et aux collaborateurs.
       legend: Légende
       legend_description: Contenu HTML à afficher sur chaque vue de page pour fournir un contexte aux lecteurs. Cela apparaîtra sous la transcription dans l'aperçu de la page.
       metadata: Métadonnées
@@ -217,11 +267,10 @@ fr:
       collection_restricted_description: La collection ne peut être consultée que par les propriétaires et collaborateurs répertoriés ci-dessous. Vous pouvez rendre la collection lisible publiquement.
       edit_collaborators: Modifier les collaborateurs
       edit_owners: Modifier les propriétaires
-      make_collection_private: Rendre la collection privée
-      make_collection_public: Rendre la collection publique
       open_api: Ouvrir l'API
       private: Privé
       public: Publique
+      read_only: Lecture seule
       restrict_completed_works: Restreindre les œuvres terminés
       restrict_editing: Restreindre la modification
       restricted_completed_works_description: Ce bouton limitera les œuvres %{work_count} qui sont terminés mais non actuellement restreints aux maîtres d'ouvrage ou collaborateurs désignés. Vous pouvez modifier ce paramètre et ajouter des collaborateurs dans la page des paramètres de chaque œuvre.
@@ -239,6 +288,7 @@ fr:
       review_type_restricted: " Restreint : toutes les transcriptions doivent être révisées, et seuls les réviseurs autorisés peuvent approuver les transcriptions."
       review_type_restricted_description: Toutes les transcriptions doivent être révisées et seuls les réviseurs autorisés peuvent approuver les transcriptions.
     edit_tabs:
+      ai: IA
       danger_zone: Zone dangereuse
       general: Général
       help_text: Texte d'aide
@@ -247,7 +297,15 @@ fr:
       quality_control: Contrôle de qualité
       task_configuration: Configuration des tâches
     edit_tasks:
+      ai_draft_disabled: Désactiver les brouillons IA
+      ai_draft_disabled_description: Désactiver les brouillons IA pour tous les utilisateurs, sauf le propriétaire de la collection.
       alert: Veuillez configurer les champs ou choisir la transcription basée sur le document sous Type de transcription.
+      allow_transcriber_segmentation: Autoriser les transcripteurs à diviser les œuvres
+      allow_transcriber_segmentation_ai_hint: Vous préférez que l'IA repère les premières pages probables ? Lancez la segmentation depuis %{link} de l'œuvre.
+      allow_transcriber_segmentation_ai_hint_plain: Vous préférez que l'IA repère les premières pages probables ? Ouvrez les paramètres d'une œuvre et lancez la segmentation depuis son onglet IA.
+      allow_transcriber_segmentation_ai_link: les paramètres d'IA
+      allow_transcriber_segmentation_description: 'Affiche un outil ciseaux sur chaque page. Les transcripteurs peuvent diviser une œuvre à n''importe quelle page : les pages situées avant cette page sont déplacées dans une nouvelle œuvre, et les autres restent dans l''œuvre actuelle.'
+      allow_transcriber_segmentation_unavailable: Ce paramètre est disponible pour les collections actives basées sur du texte dans les forfaits organisationnels.
       disable_ocr: Désactiver la OCR
       document_based_transcription: Transcription basée sur des documents
       document_based_transcription_description: Chaque page de la collection comportera une seule zone de saisie de texte libre pour la transcription. Également connue sous le nom de « transcription basée sur des documents ».
@@ -297,7 +355,7 @@ fr:
       project_by: Projet par
       return_to_collection: Retour à la collection
       review_metadata: Examiner les métadonnées
-      works_that_need_metadata: Travaux nécessitant des métadonnées
+      works_that_need_metadata: Œuvres nécessitant des métadonnées
     needs_transcription_pages:
       pages_need_transcription: Pages nécessitant une transcription
       project_by: Projet par
@@ -350,6 +408,7 @@ fr:
       about: À propos
       add_a_new_work: Ajouter une nouvelle œuvre
       all_complete: Toutes les œuvres sont entièrement transcrites.
+      document_sets: Jeux de Documents
       help_create_metadata: Aide
       help_transcribe_or_correct: Aide
       n_pages:
@@ -375,7 +434,6 @@ fr:
       subject_categories: Catégories de sujets
       this_work_has_not_been_described: Ce œuvre a besoin de meilleures métadonnées.
       this_work_has_pages_that_need_work: Certaines pages ont encore besoin d'amélioration.
-      time_ago_in_words: Il y a %{time}
       user_wrote_note: "%{user} a écrit %{note}"
       works: Œuvres
     start_transcribing:

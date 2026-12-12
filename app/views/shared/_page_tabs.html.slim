@@ -22,7 +22,7 @@ ruby:
       end
     end
 
-    if !(user_signed_in? || @collection.visibility_read_only? && @work.restrict_scribes)
+    if !user_signed_in? && @work.user_can_transcribe?(nil) && @collection.visibility_public?
       tabs << {
         name: t('.transcribe'),
         selected: 3,
@@ -31,7 +31,15 @@ ruby:
     end
   end
 
-  if user_signed_in?
+  if @page.finished_ai_transcription && (!@collection.ai_draft_disabled || current_user.like_owner?(@collection))
+    tabs << {
+      name: t('.ai'),
+      selected: 5,
+      path: collection_ai_text_page_path(@collection.owner, @collection, @work, @page.id)
+    }
+  end
+
+  if user_signed_in? && notes_visible?(@collection, current_user)
     tabs << {
       name: t('.versions'),
       selected: 2,
@@ -54,7 +62,7 @@ ruby:
     }
   end
 
-  description = xml_to_html(@page.xml_text)
+  description = cached_page_xml_to_html(@page, :xml_text, collection: @collection)
   selected_tab = tabs.find { |tab| tab[:selected] == selected }[:name] rescue ''
   tab_title = [3, 6].include?(selected) ? "#{selected_tab.downcase} #{t('.page')}" : "#{t('.page')} #{selected_tab.downcase}"
   page_title = @collection.present? ? "#{@page.title} (#{@collection.title}, #{@work.title})" : "#{@page.title} (#{@work.title})"

@@ -9,6 +9,7 @@
 #  description_status              :string(255)      default("undescribed")
 #  document_date                   :string(255)
 #  document_history                :text(16777215)
+#  edit_metadata_after_split       :boolean          default(FALSE), not null
 #  editorial_notes                 :text(65535)
 #  featured_page                   :integer
 #  genre                           :string(255)
@@ -32,7 +33,7 @@
 #  source_collection_name          :string(255)
 #  source_location                 :string(255)
 #  supports_translation            :boolean          default(FALSE)
-#  title                           :string(255)
+#  title                           :string(1028)
 #  transcription_conventions       :text(16777215)
 #  transcription_version           :integer          default(0)
 #  translation_instructions        :text(65535)
@@ -41,13 +42,16 @@
 #  metadata_description_version_id :integer
 #  next_untranscribed_page_id      :integer
 #  owner_user_id                   :integer
+#  split_from_work_id              :integer
 #
 # Indexes
 #
 #  index_works_on_collection_id                    (collection_id)
+#  index_works_on_collection_id_and_title          (collection_id,title)
 #  index_works_on_metadata_description_version_id  (metadata_description_version_id)
 #  index_works_on_owner_user_id                    (owner_user_id)
 #  index_works_on_slug                             (slug) UNIQUE
+#  index_works_on_split_from_work_id               (split_from_work_id)
 #
 # Foreign Keys
 #
@@ -96,6 +100,15 @@ class Work < ApplicationRecord
              optional: true
   has_many :untranscribed_pages, -> { needs_transcription }, class_name: 'Page'
 
+  belongs_to :split_from_work,
+             class_name: 'Work',
+             optional: true
+  has_many :split_works,
+           class_name: 'Work',
+           foreign_key: 'split_from_work_id',
+           dependent: :nullify,
+           inverse_of: :split_from_work
+
   belongs_to :collection, counter_cache: :works_count, optional: true
   has_many :deeds, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :notes, dependent: :destroy
@@ -106,6 +119,7 @@ class Work < ApplicationRecord
   has_many :table_cells, dependent: :destroy
   has_many :page_article_links, dependent: :destroy
   has_many :articles, through: :page_article_links
+  has_many :segmentation_logs, dependent: :destroy
 
   has_and_belongs_to_many :scribes,
                           class_name: 'User',
@@ -119,6 +133,8 @@ class Work < ApplicationRecord
            -> { order(version_number: :desc) },
            dependent: :destroy
 
+  has_many :ai_work_metadata, class_name: 'AiWorkMetadata'
+
   before_save :update_derivatives
 
   after_save :create_version
@@ -127,7 +143,7 @@ class Work < ApplicationRecord
 
   after_create :alert_bento
 
-  validates :title, presence: true, length: { minimum: 3, maximum: 255 }
+  validates :title, presence: true, length: { minimum: 3, maximum: 1028 }
   validates :slug,
             uniqueness: {
               case_sensitive: true
@@ -136,6 +152,8 @@ class Work < ApplicationRecord
               with: /[-_[:alpha:]]/
             }
   validates :description, html: true, length: { maximum: 16.megabytes - 1 }
+
+  validates :collection, presence: true, on: :fe_create
 
   edtf_date_attribute :document_date
 
@@ -174,6 +192,7 @@ class Work < ApplicationRecord
 
   scope :ocr_enabled, -> { where(ocr_correction: true) }
   scope :ocr_disabled, -> { where(ocr_correction: false) }
+  after_commit :log_issue5438_work_attributes, on: %i[create update]
   after_commit :save_metadata, on: %i[create update]
 
   module DescriptionStatus
@@ -311,6 +330,20 @@ class Work < ApplicationRecord
       .select { |page| !page.status_blank? }
       .map { |page| page.verbatim_transcription_plaintext }
       .join("\n\n\n")
+  end
+
+  def ai_metadata_draft_available?
+    finished_ai_work_metadata_by_engine.any?
+  end
+
+  # Latest finished AiWorkMetadata per engine (e.g. "gemini", "claude"),
+  # used to display AI-drafted metadata alongside the OSD/text/metadata views.
+  def finished_ai_work_metadata_by_engine
+    @finished_ai_work_metadata_by_engine ||= ai_work_metadata
+      .status_finished
+      .order(created_at: :desc)
+      .group_by(&:engine)
+      .transform_values(&:first)
   end
 
   def verbatim_translation_plaintext
@@ -499,6 +532,19 @@ class Work < ApplicationRecord
     next_untranscribed_page.present?
   end
 
+  def segmentation_candidates?
+    pages.where(is_first_page_candidate: true).exists?
+  end
+
+  # Show the per-page split control when AI has flagged first-page candidates in
+  # this work, or when the collection lets transcribers split works freely.
+  # Gated behind the per-owner segmentation feature flag.
+  def page_segmentation_enabled?
+    return false unless collection&.segmentation_feature_enabled?
+
+    segmentation_candidates? || collection.transcriber_segmentation_enabled?
+  end
+
   def process_fields(field_cells)
     metadata_fields = []
     # new_table_cells = []
@@ -600,18 +646,30 @@ class Work < ApplicationRecord
     end
   end
 
+  def log_issue5438_work_attributes
+    changed_keys = previous_changes.keys
+    logger.info(
+      "ISSUE5438 Work##{id} changed_attributes=#{changed_keys.to_json} attributes after save/update: #{attributes.to_json}"
+    )
+
+    return unless previous_changes.key?('collection_id')
+
+    old_collection_id, new_collection_id = previous_changes['collection_id']
+    logger.warn(
+      "ISSUE5438 Work##{id} collection_id changed from #{old_collection_id.inspect} to #{new_collection_id.inspect}"
+    )
+  end
+
   def user_can_transcribe?(user)
     !self.restrict_scribes || user&.like_owner?(self) ||
       self.scribes.include?(user)
   end
 
   def is_public?
-    return true if collection.nil? || !collection.restricted?
+    return true if collection.nil? || !collection.restricted
 
     document_sets.unrestricted.any?
   end
-
-  private
 
   def handle_index_deletion
     return unless ELASTIC_ENABLED
