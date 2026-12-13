@@ -91,6 +91,18 @@ RSpec.describe RegistrationsController, type: :request do
       expect(user.paid_date).to be_within(1.minute).of(expected_paid_date)
     end
 
+    it 'renders the trial form when CAPTCHA rejects an unsaved owner' do
+      allow_any_instance_of(described_class).to receive(:check_recaptcha).and_return(false)
+
+      post users_new_trial_path, params: { user: user_attributes }
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:new_trial)
+
+      header_links = Nokogiri::HTML(response.body).css('.toolbar_group a.header_link')
+      expect(header_links.map { |link| link['href'] }).to include(new_user_registration_path)
+    end
+
     it 'renders the trial form again when registration fails' do
       post users_new_trial_path, params: {
         user: user_attributes.merge(real_name: '')
