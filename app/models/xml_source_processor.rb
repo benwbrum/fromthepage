@@ -534,12 +534,10 @@ EOF
       # Separate target from display text if piped (e.g. [[Target|Display]])
       target, display = inner.split('|', 2)
 
-      # Strip XML/HTML tags and normalize spaces ONLY for title comparison
-      clean_target = target.gsub(/<[^>]+>/, '').strip.gsub(/\s+/, ' ')
-      clean_old_title = old_title.to_s.strip.gsub(/\s+/, ' ')
-
-      # Compare cleaned text (case-insensitive)
-      if clean_target.casecmp?(clean_old_title)
+      # Compare titles the way a link's target becomes a subject title (process_square_braces):
+      # tags removed and whitespace collapsed, but not trimmed, so [[ Old Title]] stays a
+      # different subject from [[Old Title]]. Case-insensitive, like the title lookup.
+      if canonicalize_title(target).casecmp?(canonicalize_title(old_title.to_s))
         if new_title.to_s.empty?
           # Unlink: return display text if present, else original target with formatting
           display || target
