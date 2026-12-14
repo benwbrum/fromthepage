@@ -3,8 +3,9 @@ class TranscriptionFieldController < ApplicationController
   # Every action calls require_permission, so the legacy visibility filter only gets in the
   # way: it runs first, and it would redirect admins and JSON requests before the check.
   skip_before_action :authorize_collection
+  before_action :load_requested_collection
 
-  # @collection is loaded from params[:collection_id] by ApplicationController, so every
+  # @collection is loaded from params[:collection_id] (see load_requested_collection), so every
   # action that acts on a field receives collection_id and looks the field up *through*
   # @collection. A field id from another collection is a 404.
   #
@@ -284,6 +285,16 @@ class TranscriptionFieldController < ApplicationController
   end
 
   private
+
+  # ApplicationController swaps @collection for the work's collection when work_id and
+  # collection_id disagree. Every action here checks and writes the collection the URL
+  # names, so load it again without the work, or a work_id from an owned collection
+  # would pass the check for someone else's.
+  def load_requested_collection
+    return if params[:collection_id].blank?
+
+    @collection = Collection::Lib::SetFriendlyFind.perform(id: params[:collection_id])
+  end
 
   def transcription_field_params(fields)
     fields.permit(:label, :input_type, :options, :line_number, :page_number, :percentage)
