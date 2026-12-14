@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-ruby '3.3.5'
+ruby '3.3.14'
 
 gem 'rails', '~> 7.2.1'
 gem 'puma'
@@ -38,7 +38,8 @@ gem 'recaptcha', require: 'recaptcha/rails'
 
 # File handling / Media
 gem 'carrierwave'
-gem 'image_processing'
+gem 'image_processing', '~> 2.0', '>= 2.0.3'
+gem 'mini_magick' # Active Storage's image processor; image_processing 2 no longer installs it
 gem 'rmagick'
 gem 'rubyzip'
 

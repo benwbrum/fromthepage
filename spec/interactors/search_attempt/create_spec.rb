@@ -125,6 +125,40 @@ describe SearchAttempt::Create do
         "<p>The quick <span class=\"unclear\">[ <a title=\"fox\"><span class=\"highlighted\">fox</span></a> <span class=\"highlighted\">brown</span> ]</span></p>"
       )
     end
+
+    # SEC-29: highlighting used to parse the text again as HTML
+    it 'keeps escaped markup in the text escaped' do
+      transcription = '<p>hello &lt;img src=x onerror=alert(1)&gt; &amp; goodbye</p>'
+
+      expect(SearchAttempt::Lib::Utils.highlight_terms(transcription, 'hello')).to eq(
+        '<p><span class="highlighted">hello</span> &lt;img src=x onerror=alert(1)&gt; &amp; goodbye</p>'
+      )
+    end
+
+    it 'keeps escaped markup escaped when it is the highlighted term' do
+      transcription = '<p>&lt;b&gt;bold&lt;/b&gt;</p>'
+
+      expect(SearchAttempt::Lib::Utils.highlight_terms(transcription, 'bold')).to eq(
+        '<p>&lt;b&gt;<span class="highlighted">bold</span>&lt;/b&gt;</p>'
+      )
+    end
+
+    it 'treats regular expression characters in the search as plain text' do
+      transcription = '<p>Price (approx.) 3.50 or 3x50</p>'
+
+      expect(SearchAttempt::Lib::Utils.highlight_terms(transcription, '3.50 (approx')).to eq(
+        '<p>Price (approx.) <span class="highlighted">3.50</span> or 3x50</p>'
+      )
+    end
+
+    it 'highlights every match in a text node, in any case, and leaves blank searches alone' do
+      transcription = '<p>Fox, fox and FOX.</p>'
+
+      expect(SearchAttempt::Lib::Utils.highlight_terms(transcription, 'fox')).to eq(
+        '<p><span class="highlighted">Fox</span>, <span class="highlighted">fox</span> and <span class="highlighted">FOX</span>.</p>'
+      )
+      expect(SearchAttempt::Lib::Utils.highlight_terms(transcription, '  ')).to eq(transcription)
+    end
   end
 
   context 'query results when "" query string' do
