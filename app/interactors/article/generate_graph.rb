@@ -4,8 +4,11 @@ class Article::GenerateGraph < ApplicationInteractor
   LOCK_TIMEOUT = 15
   DEFAULT_ARTICLES_PER_GRAPH = 40
 
-  def initialize(article:, min_rank: 0)
+  # min_rank: optional. Leave it out to drop the least-linked subjects until at most
+  # DEFAULT_ARTICLES_PER_GRAPH are left.
+  def initialize(article:, min_rank: nil)
     @article = article
+    @reduce_rank = min_rank.blank?
     @min_rank = min_rank.to_i
 
     super
@@ -14,10 +17,12 @@ class Article::GenerateGraph < ApplicationInteractor
   def perform
     return if @article.graph_attachment.attached?
 
-    Article.with_advisory_lock(lock_key, timeout_seconds: LOCK_TIMEOUT) do
-      # NOTE: Need this second check due to race conditions
-      # before and after the lock
-      return if @article.graph_attachment.attached?
+    # Raises on timeout, so the caller doesn't get a successful result without a graph
+    Article.with_advisory_lock!(lock_key, timeout_seconds: LOCK_TIMEOUT) do
+      # Another request may have attached the graph while this one waited for the lock.
+      # Reload, since the check above cached the missing attachment on this instance.
+      @article.reload
+      next if @article.graph_attachment.attached?
 
       generate_and_attach_graph
     end
@@ -56,11 +61,7 @@ class Article::GenerateGraph < ApplicationInteractor
       count_per_rank[link_count] += 1
     end
 
-    num_articles = article_links.count
-    while num_articles > DEFAULT_ARTICLES_PER_GRAPH && @min_rank < link_max
-      num_articles -= count_per_rank[@min_rank] || 0
-      @min_rank += 1
-    end
+    reduce_rank(article_links.count, count_per_rank, link_max) if @reduce_rank
 
     dot_source = ApplicationController.render(
       partial: 'article/graph',
@@ -109,6 +110,13 @@ class Article::GenerateGraph < ApplicationInteractor
     end
 
     discard_unsaved_graph_attachments
+  end
+
+  def reduce_rank(num_articles, count_per_rank, link_max)
+    while num_articles > DEFAULT_ARTICLES_PER_GRAPH && @min_rank < link_max
+      num_articles -= count_per_rank[@min_rank] || 0 # hash is sparse
+      @min_rank += 1
+    end
   end
 
   # ActiveStorage#attach on a persisted record saves it; when that save fails
