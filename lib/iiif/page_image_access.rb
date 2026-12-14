@@ -10,18 +10,34 @@ module Riiif
 
     included do
       before_action :authorize_page_image, only: [:show, :info]
+      after_action :prevent_caching_private_page_image, only: [:show, :info]
     end
 
     private
 
     def authorize_page_image
-      # Same id as FromThePageFileResolver#find, which handles pages that don't exist
-      page = Page.find_by(id: params[:id].to_i)
-      return if page.nil? || page_image_visible?(page)
+      # Same ids as FromThePageFileResolver#find. Riiif's render cache is read before the resolver,
+      # so a deleted page's image could still come from it: a missing page is a 404 here.
+      page = Page.find_by(id: params[:id]) if /\A\d+\z/.match?(params[:id].to_s)
+      return deny_page_image(:not_found) if page.nil?
+      return if page_image_visible?(page)
 
+      deny_page_image(page_image_users.any? ? :forbidden : :unauthorized)
+    end
+
+    def deny_page_image(status)
       response.headers['Access-Control-Allow-Origin'] = '*'
       response.headers['Cache-Control'] = 'no-store'
-      head(page_image_users.any? ? :forbidden : :unauthorized)
+      head(status)
+    end
+
+    # Riiif lets browsers keep an image for a year. One that needed a permission check must be
+    # checked again next time, after a logout or once access is taken away.
+    def prevent_caching_private_page_image
+      return unless @page_image_checked_access
+
+      # Riiif's expires_in went into response.cache_control, which Rails turns into the header later
+      response.cache_control.replace(no_store: true)
     end
 
     def page_image_visible?(page)
@@ -29,6 +45,8 @@ module Riiif
 
       collection = page.work.collection
       return true if collection.api_access
+
+      @page_image_checked_access = true
 
       page_image_users.any? do |user|
         user.admin || user.like_owner?(collection) || user.collaborator?(collection) ||

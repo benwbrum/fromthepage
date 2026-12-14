@@ -48,6 +48,32 @@ describe 'Page image access' do
       end
     end
 
+    # Riiif lets browsers keep images for a year, past a logout or a change of access
+    it 'tells browsers not to keep the image or info.json' do
+      login_as owner
+
+      [info_path, image_path].each do |path|
+        get path
+        expect(response).to have_http_status(:ok)
+        expect(response.headers['Cache-Control']).to eq('no-store')
+      end
+    end
+
+    it "does not serve a deleted page's cached image" do
+      allow(Riiif::Image).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      login_as owner
+      get image_path
+      expect(response).to have_http_status(:ok)
+      logout
+
+      page.destroy!
+
+      get image_path
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
+      expect(response.headers['Cache-Control']).to eq('no-store')
+    end
+
     # Riiif caches rendered images by page id and size only
     it 'does not serve the cached image to someone without access, or cache the denial' do
       allow(Riiif::Image).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
@@ -102,6 +128,19 @@ describe 'Page image access' do
       collection.update!(visibility: visibility)
 
       expect(statuses).to eq([200, 200])
+      # Public images keep Riiif's browser caching
+      expect(response.headers['Cache-Control']).to match(/max-age=\d+/)
+    end
+  end
+
+  it 'returns an empty 404 for a page that does not exist' do
+    missing_id = Page.maximum(:id).to_i + 1000
+
+    ["/image-service/#{missing_id}/info.json", "/image-service/#{missing_id}/full/50,/0/default.jpg"].each do |path|
+      get path
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
+      expect(response.headers['Cache-Control']).to eq('no-store')
     end
   end
 
