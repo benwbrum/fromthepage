@@ -37,6 +37,13 @@ describe AiTranscription::Create do
     )
   end
 
+  it 'instructs the transcriber to preserve multiline cells within one Markdown row' do
+    expect(result.ai_transcription.prompt).to include(
+      'Use <lb/> for line breaks within a cell',
+      'Jan 1 | Payment for flour<lb/>and provisions | 5.00'
+    )
+  end
+
   context 'when user is admin' do
     let!(:user) { create(:unique_user, :admin) }
 
