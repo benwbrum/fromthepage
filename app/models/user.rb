@@ -61,7 +61,7 @@ class User < ApplicationRecord
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable and :omniauthable
   devise :database_authenticatable, :registerable, :masqueradable,
-         :recoverable, :rememberable, :trackable, :validatable,
+         :recoverable, :rememberable, :trackable, :validatable, :lockable, :timeoutable,
          :omniauthable, :encryptable, encryptor: :restful_authentication_sha1,
          omniauth_providers: [:google_oauth2, :saml]
 
@@ -503,7 +503,7 @@ class User < ApplicationRecord
   def join_collection(collection_id)
     collection = Collection.find(collection_id)
 
-    return if collection.visibility_private?
+    return unless collection.visibility_public?
 
     deed = Deed.new
     deed.collection = collection

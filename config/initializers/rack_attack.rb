@@ -46,43 +46,50 @@ class Rack::Attack
 
 
 
-  ### Prevent Brute-Force Login Attacks ###
+  ### Prevent Brute-Force Login Attacks (SEC-07) ###
 
-  # BWB this has not been a problem for us
+  # Sign-in is Devise's POST /users/sign_in; the form field is user[login_id] (a login or an email).
+  # Many people can share one IP (classrooms, libraries), so the per-IP limit is generous and the
+  # per-account limit does the real work. Devise :lockable backs both up in the database.
+  # Counts live in this store (per app process), so the effective limits are higher with several
+  # processes and reset on restart.
+  # The routes accept a format suffix (/users/sign_in.json), so match that too.
+  SIGN_IN_PATH = %r{\A/users/sign_in(\.\w+)?\z}
+  # Both send an email to whatever address is posted.
+  ACCOUNT_EMAIL_PATH = %r{\A/users/(password|unlock)(\.\w+)?\z}
 
-  # The most common brute-force login attack is a brute-force password
-  # attack where an attacker simply tries a large number of emails and
-  # passwords to see if any credentials match.
-  #
-  # Another common method of attack is to use a swarm of computers with
-  # different IPs to try brute-forcing a password for a specific account.
+  def self.normalized_user_param(req, key)
+    user_params = req.params['user']
+    return unless user_params.is_a?(Hash)
 
-  # Throttle POST requests to /login by IP address
-  #
+    user_params[key].to_s.downcase.gsub(/\s+/, '').presence
+  end
+
   # Key: "rack::attack:#{Time.now.to_i/:period}:logins/ip:#{req.ip}"
-  # throttle('logins/ip', limit: 5, period: 20.seconds) do |req|
-  #   if req.path == '/login' && req.post?
-  #     req.ip
-  #   end
-  # end
+  throttle('logins/ip', limit: 30, period: 1.minute) do |req|
+    req.ip if req.post? && req.path.match?(SIGN_IN_PATH)
+  end
 
-  # Throttle POST requests to /login by email param
-  #
-  # Key: "rack::attack:#{Time.now.to_i/:period}:logins/email:#{normalized_email}"
-  #
-  # Note: This creates a problem where a malicious user could intentionally
-  # throttle logins for another user and force their login requests to be
-  # denied, but that's not very common and shouldn't happen to you. (Knock
-  # on wood!)
-  # throttle('logins/email', limit: 5, period: 20.seconds) do |req|
-  #   if req.path == '/login' && req.post?
-  #     # Normalize the email, using the same logic as your authentication process, to
-  #     # protect against rate limit bypasses. Return the normalized email if present, nil otherwise.
-  #     req.params['email'].to_s.downcase.gsub(/\s+/, "").presence
-  #   end
-  # end
+  # Throttles one account across all IPs. Anyone can use this to slow down sign-ins for a known
+  # login, but only for the rest of the period.
+  throttle('logins/login_id', limit: 10, period: 5.minutes) do |req|
+    normalized_user_param(req, 'login_id') if req.post? && req.path.match?(SIGN_IN_PATH)
+  end
+
+  # Password reset and unlock emails: stop one client from requesting many, and stop anyone
+  # flooding one inbox.
+  throttle('account_emails/ip', limit: 20, period: 1.hour) do |req|
+    req.ip if req.post? && req.path.match?(ACCOUNT_EMAIL_PATH)
+  end
+
+  throttle('account_emails/email', limit: 5, period: 1.hour) do |req|
+    normalized_user_param(req, 'email') if req.post? && req.path.match?(ACCOUNT_EMAIL_PATH)
+  end
 
   ### Custom Throttle Response ###
+
+  # Tell throttled clients when they can try again.
+  Rack::Attack.throttled_response_retry_after_header = true
 
   # By default, Rack::Attack returns an HTTP 429 for throttled responses,
   # which is just fine.

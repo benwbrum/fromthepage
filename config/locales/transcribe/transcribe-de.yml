@@ -86,7 +86,7 @@ de:
       manual_recovery: Diese Änderungen konnten nicht automatisch wiederhergestellt werden. Kopieren Sie den Inhalt unten, bevor Sie den Editor erneut öffnen. Ihre Änderungen wurden nicht gespeichert.
       open_editor: Bearbeitung fortsetzen
       restored: Ihre Sitzung hat sich während der Bearbeitung geändert. Ihr Entwurf wurde wiederhergestellt, aber noch nicht gespeichert. Prüfen Sie ihn und klicken Sie erneut auf Speichern.
-      resume_explanation: Ihre Sitzung wurde beendet, bevor diese Änderungen gespeichert werden konnten. Wir haben eine vorübergehende Kopie Ihres Entwurfs aufbewahrt, damit Sie nach der Anmeldung weiterarbeiten können. Lassen Sie diese Seite geöffnet, bis Sie Ihre Änderungen gespeichert haben.
+      resume_explanation: Ihre Sitzung wurde beendet, bevor diese Änderungen gespeichert werden konnten. Melden Sie sich mit demselben Konto an, um den Editor mit Ihrem vorübergehend gespeicherten Entwurf wieder zu öffnen.
       return_here: Kehren Sie nach der Anmeldung zu diesem Tab zurück, um fortzufahren.
       sign_in: In einem neuen Tab anmelden
       submitted_fields: Übermittelte Felder (JSON)

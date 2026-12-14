@@ -1,0 +1,26 @@
+-transcriptions = work.pages.index_with { |page| metadata_source_transcription(page) }
+-show_ai_drafts = !collection.ai_draft_disabled || current_user.like_owner?(collection)
+-if show_ai_drafts
+  -pages_without_text = transcriptions.keys.reject { |page| page.status_blank? || transcriptions[page].present? }
+  -draft_columns = AiTranscription.select(:id, :page_id, :model, :created_at, :source_text, :transcription_json)
+  -ActiveRecord::Associations::Preloader.new(records: pages_without_text, associations: :finished_ai_transcription, scope: draft_columns).call
+
+.work-page_content
+  -transcriptions.each do |page, transcription|
+    -ai_text = show_ai_drafts && !page.status_blank? && transcription.blank? && page.machine_plaintext_for_ai.presence
+    -if work.pages_are_meaningful || ai_text
+      =content_tag(work.pages_are_meaningful ? :h4 : :div, class: 'work-page_title metadata-source-page-heading') do
+        -if work.pages_are_meaningful
+          span dir='auto' =page.title
+        -if ai_text
+          -provenance = ai_transcription_provenance(page.finished_ai_transcription)
+          span.ai-draft-provenance title=provenance role='img' aria-label=provenance
+            =svg_symbol '#icon-robot', class: 'icon', 'aria-hidden': 'true'
+
+    .work-page_text[*language_attrs(collection)]
+      -if page.status_blank?
+        p.nodata_text =t('work.describe.this_page_is_blank')
+      -elsif transcription.present?
+        ==transcription.force_encoding('utf-8')
+      -elsif ai_text
+        =safe_join(ai_text.split("\n"), tag.br)

@@ -26,6 +26,21 @@ describe 'editor actions' do
       DatabaseCleaner.clean
     end
 
+    it 'uses the wide tier for Overview and Transcribe and the contained tier for Help' do
+      visit collection_display_page_path(user, collection, work, page_fact)
+      expect(page).to have_css('body.layout-wide main.page-area > .page-body')
+
+      within '#page-tabs' do
+        click_link 'Transcribe'
+      end
+      expect(page).to have_css('body.layout-wide main.page-area > .page-body')
+
+      within '#page-tabs' do
+        click_link 'Help'
+      end
+      expect(page).to have_css('body:not(.layout-wide) main.page-area > .page-body')
+    end
+
     it "marks page blank" do
       visit "/display/display_page?page_id=#{page_fact.id}"
       expect(page).to have_content("This page is not transcribed")
