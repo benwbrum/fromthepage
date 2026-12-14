@@ -1,0 +1,13 @@
+-content_for :page_title, t('.unlock_account')
+
+section.signon
+  h1= t('.unlock_account')
+  p= t('.message')
+  =form_for(resource, as: resource_name, url: unlock_path(resource_name), html: { method: :post }) do |f|
+    =devise_error_messages!
+    .signon_field
+      =f.label :email, t('devise.email_address')
+      =f.email_field :email, autofocus: true, autocomplete: 'email'
+    =f.button t('.resend_unlock_instructions'), class: 'big'
+  hr
+  =render 'devise/shared/links'

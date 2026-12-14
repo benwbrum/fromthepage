@@ -1,4 +1,13 @@
 module ApplicationHelper
+  def shared_page_header(&block)
+    # Turbo Stream updates render the tabs directly into their existing target.
+    if request.format.symbol == :html
+      content_for(:page_header, &block)
+    else
+      capture(&block)
+    end
+  end
+
   def contact_form_token
     ("#{Time.now.year}#{Time.now.month}#{Time.now.day}".to_i * 32 / 7)
   end

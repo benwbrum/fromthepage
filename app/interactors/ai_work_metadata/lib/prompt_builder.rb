@@ -1,12 +1,18 @@
 class AiWorkMetadata::Lib::PromptBuilder
   SKIP_TYPES = %w[instruction].freeze
 
-  def initialize(work:)
+  def initialize(work:, examples: [], configuration: nil)
     @work = work
-    @collection = work.collection
-    ordered_fields = @collection.metadata_fields.order(:line_number, :position)
-    @prompt_fields = ordered_fields
-    @fields = ordered_fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
+    @examples = examples
+    collection = work.collection
+    @description_instructions = configuration ? configuration.fetch('instructions') : collection.description_instructions
+    ordered_fields = if configuration
+      AiWorkMetadata::Lib::Configuration.fields(configuration)
+    else
+      collection.metadata_fields.order(:line_number, :position)
+    end
+    @prompt_fields = ordered_fields.reject { |field| field.input_type == 'subject_headings' }
+    @fields = @prompt_fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
   end
 
   def build
@@ -28,18 +34,39 @@ class AiWorkMetadata::Lib::PromptBuilder
 
       Expected JSON format:
       #{example_json}
-
-      Document text:
-      #{@work.verbatim_transcription_plaintext}
+      #{reviewed_examples}
+      #{document_text_label}
+      #{@work.plaintext_for_ai}
     PROMPT
   end
 
   private
 
-  def instructions
-    return '' if @collection.description_instructions.blank?
+  # Owner-reviewed documents from this collection, so drafts follow the collection's cataloging conventions
+  def reviewed_examples
+    examples = @examples.filter_map do |example|
+      json = example.metadata_json(@fields)
+      next if json.values.all?(&:nil?)
 
-    "\nAdditional instructions from the project owner:\n#{@collection.description_instructions}\n"
+      "Example document: #{example.title}\nText:\n#{example.text}\nMetadata:\n#{JSON.pretty_generate(json)}"
+    end
+    return '' if examples.empty?
+
+    "\nThe project owner reviewed and corrected the metadata for these documents from the same collection. " \
+      "Follow their conventions (wording, level of detail, date and name formats) for the document below.\n\n" \
+      "#{examples.join("\n\n")}\n"
+  end
+
+  def document_text_label
+    return 'Document text:' unless @work.machine_plaintext_for_ai?
+
+    'Document text (some or all of it is machine transcription and may contain errors):'
+  end
+
+  def instructions
+    return '' if @description_instructions.blank?
+
+    "\nAdditional instructions from the project owner:\n#{@description_instructions}\n"
   end
 
   def field_list

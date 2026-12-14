@@ -86,7 +86,7 @@ es:
       manual_recovery: No pudimos restaurar estos cambios automáticamente. Copie el contenido de abajo antes de volver a abrir el editor. Sus cambios no se han guardado.
       open_editor: Continuar editando
       restored: Su sesión cambió mientras editaba. Su borrador se ha restaurado, pero no se ha guardado. Revíselo y vuelva a pulsar Guardar.
-      resume_explanation: Su sesión terminó antes de que se pudieran guardar estos cambios. Conservamos una copia temporal de su borrador para que pueda continuar después de iniciar sesión. Mantenga esta página abierta hasta que haya guardado sus cambios.
+      resume_explanation: Su sesión terminó antes de que se pudieran guardar estos cambios. Inicie sesión con la misma cuenta para volver a abrir el editor con su borrador temporal.
       return_here: Después de iniciar sesión, vuelva a esta pestaña para continuar.
       sign_in: Iniciar sesión en una pestaña nueva
       submitted_fields: Campos enviados (JSON)

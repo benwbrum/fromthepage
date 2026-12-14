@@ -7,21 +7,7 @@ class Work::AiWorkMetadataController < WorkController
   end
 
   def create
-    @result = AiWorkMetadata::BulkCreate.new(
-      collection: @collection,
-      user: current_user,
-      scope: { work_ids: [@work.id] }
-    ).call
-
-    if @result.success?
-      AiWorkMetadata::BulkGenerateJob.perform_later(
-        collection_id: @collection.id,
-        user_id: current_user.id,
-        scope: { work_ids: [@work.id] }
-      )
-    end
-
-    @ai_work_metadata_records = @work.ai_work_metadata.order(created_at: :desc)
+    @result = AiWorkMetadata::Create.new(work: @work, user: current_user).call
 
     respond_to(&:turbo_stream)
   end

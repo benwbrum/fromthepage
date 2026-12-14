@@ -1,6 +1,7 @@
 =javascript_include_tag "transcribe"
 -if @work.page_segmentation_enabled?
-  =render partial: 'transcribe/segmentation_banner', locals: { page: @page, work: @work, collection: @collection }
+  =shared_page_header do
+    =render partial: 'transcribe/segmentation_banner', locals: { page: @page, work: @work, collection: @collection }
 -if current_page?(collection_oneoff_review_page_path(@collection.owner, @collection, @page)) || @quality_sampling || @user
   =render({ :partial => '/shared/collection_tabs', :locals => { :selected => 12, :collection_id => @collection.id }})
   .review-breadcrumbs
@@ -11,6 +12,7 @@
     -elsif @user
       =render(partial: '/shared/review_breadcrumbs', locals: {selection: :user_review_page})
 -else
+  -content_for :layout_tier, 'wide'
   =render({ :partial => '/shared/page_tabs', :locals => { :selected => 3, :page_id => @page.id }})
 
 =render({ :partial => '/shared/insert_table_modal' })
