@@ -38,7 +38,8 @@ gem 'recaptcha', require: 'recaptcha/rails'
 
 # File handling / Media
 gem 'carrierwave'
-gem 'image_processing'
+gem 'image_processing', '~> 2.0', '>= 2.0.3'
+gem 'mini_magick' # Active Storage's image processor; image_processing 2 no longer installs it
 gem 'rmagick'
 gem 'rubyzip'
 

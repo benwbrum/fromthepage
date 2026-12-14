@@ -25,6 +25,50 @@ describe AiWorkMetadata::Lib::PromptBuilder do
     expect(prompt).to include('This is the transcribed page text.')
   end
 
+  context 'when the work has only an AI transcription' do
+    let!(:page) { create(:page, status: :new, work: work) }
+
+    before { create(:ai_transcription, page_id: page.id, status: :finished, source_text: 'AI transcribed page text.') }
+
+    it 'uses the AI transcription, labelled as machine transcription' do
+      expect(prompt).to include("Document text (some or all of it is machine transcription and may contain errors):\nAI transcribed page text.")
+    end
+  end
+
+  context 'when pages have AI drafts but no human transcription' do
+    let!(:ai_page) { create(:page, work: work, xml_text: nil) }
+    let!(:blank_page) { create(:page, work: work, xml_text: nil, status: :blank) }
+
+    before do
+      create(:ai_transcription, page_id: ai_page.id, status: :finished, source_text: 'AI drafted page text.')
+      create(:ai_transcription, page_id: blank_page.id, status: :finished, source_text: 'Blank page AI text.')
+      create(:ai_transcription, page_id: page.id, status: :finished, source_text: 'Ignored AI text.')
+    end
+
+    it 'falls back to the AI draft text' do
+      expect(prompt).to include('AI drafted page text.')
+    end
+
+    it 'prefers the human transcription when one exists' do
+      expect(prompt).to include('This is the transcribed page text.')
+      expect(prompt).not_to include('Ignored AI text.')
+    end
+
+    it 'skips pages marked blank' do
+      expect(prompt).not_to include('Blank page AI text.')
+    end
+  end
+
+  context 'when a page has an unfinished AI draft only' do
+    let!(:ai_page) { create(:page, work: work, xml_text: nil) }
+
+    before { create(:ai_transcription, page_id: ai_page.id, status: :processing, source_text: 'Unfinished AI text.') }
+
+    it 'does not include the unfinished draft' do
+      expect(prompt).not_to include('Unfinished AI text.')
+    end
+  end
+
   it 'includes an example JSON block keyed by field id' do
     expect(prompt).to include("\"#{text_field.id}\": \"extracted text\"")
   end
@@ -62,6 +106,18 @@ describe AiWorkMetadata::Lib::PromptBuilder do
 
     it 'includes the additional instructions' do
       expect(prompt).to include('Focus on names and dates.')
+    end
+  end
+
+  context 'when the collection has a subject heading field' do
+    let!(:subject_field) do
+      create(:transcription_field, :as_metadata, label: 'Subject Headings', input_type: 'subject_headings',
+                                                 collection: collection, position: 2, line_number: 2)
+    end
+
+    it 'leaves it out, since subject headings are generated separately' do
+      expect(prompt).not_to include(subject_field.id.to_s)
+      expect(prompt).not_to include('Subject Headings')
     end
   end
 end

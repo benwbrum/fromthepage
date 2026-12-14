@@ -1,5 +1,5 @@
 {
   "dependencies": {
-    "puppeteer": "24.43.1"
+    "puppeteer": "26.0.0"
   }
 }

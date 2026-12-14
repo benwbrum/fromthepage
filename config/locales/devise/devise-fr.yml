@@ -22,6 +22,7 @@ fr:
       already_authenticated: Vous êtes déjà connecté.
       inactive: Votre compte n'est pas encore activé.
       invalid: "%{authentication_keys} ou mot de passe non valide."
+      locked: Votre compte est verrouillé. Consultez vos e-mails pour trouver un lien de déverrouillage, ou réessayez dans une heure.
       not_found_in_database: "%{authentication_keys} ou mot de passe non valide."
       timeout: Votre session a expiré. Veuillez vous reconnecter pour continuer.
       unauthenticated: Vous devez vous connecter ou vous inscrire avant de continuer.
@@ -34,6 +35,13 @@ fr:
         message_2: Si vous ne l'avez pas demandé, veuillez ignorer cet e-mail.
         message_3: Votre mot de passe ne changera pas tant que vous n'aurez pas accédé au lien ci-dessus et créé un nouveau.
         subject: Instructions de réinitialisation du mot de passe
+      unlock_instructions:
+        greeting: Bonjour %{email} !
+        message_1: Votre compte FromThePage a été verrouillé suite à un trop grand nombre de tentatives de connexion infructueuses.
+        message_2: 'Cliquez sur le lien ci-dessous pour déverrouiller votre compte :'
+        message_3: Si vous n'avez pas essayé de vous connecter, quelqu'un tente peut-être de deviner votre mot de passe. Votre compte se déverrouille automatiquement au bout d'une heure ; pensez à changer votre mot de passe.
+        subject: Instructions de déverrouillage
+        unlock_my_account: Déverrouiller mon compte
     omniauth_callbacks:
       failure: Impossible de vous authentifier à partir de %{kind} car "%{reason}".
       success: Authentification réussie à partir du compte %{kind}.
@@ -117,6 +125,14 @@ fr:
         sign_up_new_account: Inscrivez-vous pour un nouveau compte
     sign_in: S'identifier
     sign_up: S'inscrire
+    unlocks:
+      new:
+        message: Veuillez saisir l'adresse e-mail associée à votre compte FromThePage. Si votre compte est verrouillé, vous recevrez un lien de déverrouillage à cette adresse dans quelques minutes.
+        resend_unlock_instructions: Envoyer les instructions de déverrouillage
+        unlock_account: Déverrouiller le compte
+      send_instructions: Vous allez recevoir dans quelques minutes un e-mail expliquant comment déverrouiller votre compte.
+      send_paranoid_instructions: Si votre compte existe, vous allez recevoir dans quelques minutes un e-mail expliquant comment le déverrouiller.
+      unlocked: Votre compte a été déverrouillé. Veuillez vous connecter pour continuer.
     user_name: Nom d'utilisateur
     user_name_message: Vous utiliserez ce nom pour vous connecter. Il sera affiché publiquement.
     we_never_sell: Nous prenons vos informations personnelles au sérieux et respectons votre vie privée. Nous ne vendons jamais vos données à personne. Consultez notre Politique de confidentialité pour plus d’informations.

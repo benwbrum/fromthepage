@@ -1,3 +1,4 @@
+-content_for :layout_tier, 'wide'
 =render({ :partial => '/shared/description_tabs', :locals => { :selected => 1, :page_id => @work.slug }})
 
 -editor_class = 'page-editor' + (@auto_fullscreen == 'yes' ? ' fullscreen' : '')

@@ -64,5 +64,60 @@ describe CookiesController do
         expect(cookies[:cookies_marketing]).to be_truthy
       end
     end
+
+    context 'with CSRF protection enabled' do
+      around do |example|
+        original = ActionController::Base.allow_forgery_protection
+        ActionController::Base.allow_forgery_protection = true
+        example.run
+      ensure
+        ActionController::Base.allow_forgery_protection = original
+      end
+
+      let(:subject) { post action_path, params: params, headers: headers, as: :turbo_stream }
+
+      context 'when an anonymous visitor submits from our own origin without a token' do
+        let(:headers) { { 'Origin' => 'http://www.example.com' } }
+
+        it 'records the consent' do
+          subject
+
+          expect(response).to have_http_status(:ok)
+          expect(cookies[:cookies_recorded]).to be_truthy
+        end
+      end
+
+      context 'when an anonymous visitor submits from another origin' do
+        let(:headers) { { 'Origin' => 'https://evil.example' } }
+
+        it 'rejects the request' do
+          subject
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(cookies[:cookies_recorded]).to be_blank
+        end
+      end
+
+      context 'when an anonymous visitor submits without an Origin header' do
+        let(:headers) { {} }
+
+        it 'rejects the request' do
+          subject
+
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+      end
+
+      context 'when a signed-in user submits from our own origin without a token' do
+        let(:headers) { { 'Origin' => 'http://www.example.com' } }
+
+        it 'rejects the request' do
+          login_as create(:unique_user)
+          subject
+
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+      end
+    end
   end
 end

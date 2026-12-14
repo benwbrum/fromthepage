@@ -2,11 +2,12 @@ class Transcribe::Lib::DraftRecovery
   LIFETIME = 30.minutes
 
   def self.form_token(user:, page:, collection:, mode:)
+    # Keep the form recoverable after the session reaches its inactivity timeout.
     verifier.generate(
       { 'user_id' => user.id, 'page_id' => page.id, 'collection_id' => collection.id,
         'collection_type' => collection.class.name, 'owner_slug' => collection.owner.slug,
         'collection_slug' => collection.slug, 'work_slug' => page.work.slug, 'mode' => mode },
-      purpose: 'form', expires_in: 1.day
+      purpose: 'form', expires_in: 24.hours + user.timeout_in.to_i
     )
   end
 
@@ -17,6 +18,16 @@ class Transcribe::Lib::DraftRecovery
     return unless context.is_a?(Hash) && context['page_id'].to_s == page_id.to_s && context['mode'] == mode
 
     context
+  end
+
+  def self.editor_path(context, id)
+    routes = Rails.application.routes.url_helpers
+    args = context.values_at('owner_slug', 'collection_slug', 'work_slug', 'page_id')
+    if context['mode'] == 'translation'
+      routes.collection_translate_page_path(*args, recovery_id: id)
+    else
+      routes.collection_transcribe_page_path(*args, recovery_id: id)
+    end
   end
 
   def self.store(draft)

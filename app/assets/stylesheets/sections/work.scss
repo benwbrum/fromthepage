@@ -27,6 +27,18 @@
   }
 }
 
+.metadata-source-page-heading {
+  display: flex;
+  align-items: baseline;
+  direction: ltr;
+  gap: 0.5em;
+
+  .ai-draft-provenance {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+}
+
 .work-page-position {
   font-size: 0;
   text-align: center;

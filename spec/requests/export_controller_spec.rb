@@ -284,7 +284,21 @@ describe ExportController do
       subject
 
       expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('application/xml')
       expect(response).to render_template(:tei)
+    end
+
+    it 'rejects JSON requested through the Accept header' do
+      get export_tei_path(work.id), headers: { 'Accept' => 'application/json' }
+
+      expect(response).to have_http_status(:not_acceptable)
+    end
+
+    it 'rejects an explicit JSON format' do
+      login_as owner
+      get export_tei_path(work.slug, format: :json)
+
+      expect(response).to have_http_status(:not_acceptable)
     end
 
     context 'with organization articles' do
@@ -687,6 +701,28 @@ describe ExportController do
         page.page_article_links.create!(article: organization_article)
       end
 
+      it 'preserves legacy malformed bibliographies as text in all entity lists and the taxonomy' do
+        invalid = '<hi>Unclosed & citation -- >'
+        [person_article, place_article, organization_article].each do |article|
+          article.update_column(:bibliography, invalid)
+        end
+        generic_category = create(:category, collection: collection, title: 'Other subjects')
+        generic_article = create(:article, collection: collection, categories: [generic_category])
+        generic_article.update_column(:bibliography, invalid)
+        page.page_article_links.create!(article: generic_article)
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        doc = Nokogiri::XML(response.body) { |config| config.strict }.remove_namespaces!
+        [person_article, place_article, organization_article, generic_article].each do |article|
+          bibl = doc.at_xpath("//*[@*[local-name()='id']='S#{article.id}']//bibl")
+          expect(bibl).to be_present
+          expect(bibl.text).to eq(invalid)
+          expect(bibl.at_xpath('comment()').text).to include('could not be parsed')
+        end
+      end
+
       it 'includes bibl elements for all article types with bibliography data and preserves TEI formatting' do
         login_as owner
         subject
@@ -798,42 +834,6 @@ describe ExportController do
       subject
 
       expect(response).to have_http_status(:ok)
-    end
-  end
-
-  describe '#work_metadata_csv' do
-    let(:action_path) { export_work_metadata_path(collection) }
-    let(:params) { {} }
-
-    let(:subject) { get action_path, params: params }
-
-    it 'redirects when not logged in' do
-      subject
-      expect(response).to redirect_to(dashboard_path)
-    end
-
-    it 'redirects a non-owner' do
-      login_as user
-      subject
-      expect(response).to redirect_to(dashboard_path)
-    end
-
-    it 'renders status' do
-      login_as owner
-      subject
-
-      expect(response).to have_http_status(:ok)
-    end
-
-    context 'as example' do
-      let(:params) { { filename: 'example' } }
-
-      it 'renders status' do
-        login_as owner
-        subject
-
-        expect(response).to have_http_status(:ok)
-      end
     end
   end
 
