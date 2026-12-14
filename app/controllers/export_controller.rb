@@ -9,7 +9,7 @@ class ExportController < ApplicationController
 
   DEFAULT_WORKS_PER_PAGE = 15
 
-  before_action :require_owner, only: [:index, :work_metadata_csv]
+  before_action :require_owner, only: :index
 
   def index
     filtered_data
@@ -79,6 +79,8 @@ class ExportController < ApplicationController
   end
 
   def tei
+    return head :not_acceptable if request.format.json?
+
     tei_xml = work_to_tei(@work, current_user)
 
     render text: tei_xml, content_type: 'application/xml', layout: false
@@ -115,18 +117,6 @@ class ExportController < ApplicationController
     send_data(
       @collection.export_subject_index_as_csv(@collection.works),
       filename: "fromthepage_subject_index_export_#{@collection.id}_#{Time.now.utc.iso8601}.csv",
-      type: 'application/csv'
-    )
-    cookies['download_finished'] = 'true'
-  end
-
-  def work_metadata_csv
-    filename = params[:filename] ? "#{params[:filename]}.csv" : "fromthepage_work_metadata_export_#{@collection.id}_#{Time.now.utc.iso8601}.csv"
-    result = Work::Metadata::ExportCsv.new(collection: @collection, works: @collection.works).call
-
-    send_data(
-      result.csv_string,
-      filename: filename,
       type: 'application/csv'
     )
     cookies['download_finished'] = 'true'

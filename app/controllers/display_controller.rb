@@ -1,5 +1,6 @@
 class DisplayController < ApplicationController
   include ApplicationHelper
+  include EdgeCacheable
 
   public :render_to_string
 
@@ -148,6 +149,12 @@ class DisplayController < ApplicationController
         end
       end
     end
+
+    edge_cache_public
+  end
+
+  def list_pages
+    edge_cache_public
   end
 
   def ai_text

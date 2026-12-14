@@ -61,7 +61,7 @@ class User < ApplicationRecord
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable and :omniauthable
   devise :database_authenticatable, :registerable, :masqueradable,
-         :recoverable, :rememberable, :trackable, :validatable,
+         :recoverable, :rememberable, :trackable, :validatable, :lockable, :timeoutable,
          :omniauthable, omniauth_providers: [:google_oauth2, :saml]
   # After devise, so its valid_password? / password= wrap Devise's bcrypt ones.
   include LegacyPasswordHash

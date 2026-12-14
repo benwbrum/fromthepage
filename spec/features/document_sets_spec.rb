@@ -539,9 +539,9 @@ describe 'document sets' do
     page.find('.tabs').click_link('Settings')
     expect(page.find('h1')).to have_content document_set.title
     expect(page).to have_field('document_set[slug]', with: document_set.slug)
-    page.fill_in 'document_set_slug', with: "new-#{document_set.slug}"
-    script = "$('#collection-settings-save').click()"
-    page.execute_script(script)
+    slug_field = page.find_field('document_set[slug]')
+    slug_field.set(slug)
+    slug_field.send_keys(:tab)
     expect(page).to have_content('Document set has been saved', wait: 5)
     expect(page.find('h1')).to have_content document_set.title
     expect(DocumentSet.find_by(id: document_set.id).slug).to eq "#{slug}"
@@ -565,9 +565,9 @@ describe 'document sets' do
     expect(page.find('h1')).to have_content document_set.title
     new_slug = document_set.reload.slug
     expect(page).to have_field('document_set[slug]', with: new_slug)
-    page.fill_in 'document_set_slug', with: ""
-    script = "$('#collection-settings-save').click()"
-    page.execute_script(script)
+    slug_field = page.find_field('document_set[slug]')
+    slug_field.set('')
+    slug_field.send_keys(:tab)
     expect(page).to have_content('Document set has been saved')
     docset = DocumentSet.find_by(id: document_set.id)
     # note - the document set title was changed so the slug is slightly different

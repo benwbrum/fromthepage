@@ -4,6 +4,32 @@ describe BulkExport do
   let(:collection) { create(:collection) }
   let(:user) { create(:user) }
 
+  describe '#export_to_zip' do
+    let(:collection) { create(:collection, :docset_enabled) }
+    let(:document_set) { create(:document_set, collection: collection, owner: collection.owner) }
+    let(:bulk_export) do
+      create(:bulk_export, collection: collection, document_set: document_set, user: collection.owner, work_metadata_csv: true)
+    end
+
+    around { |example| DatabaseCleaner.cleaning { example.run } }
+
+    after { bulk_export.clean_zip_file }
+
+    it 'includes only works in the document set in the work metadata CSV' do
+      included_work = collection.works.first
+      document_set.works << included_work
+
+      bulk_export.export_to_zip
+
+      bulk_export.output.open do |file|
+        Zip::File.open(file.path) do |zip|
+          csv = CSV.parse(zip.read('work_metadata.csv'), headers: true)
+          expect(csv['*FromThePage ID*']).to eq([included_work.id.to_s])
+        end
+      end
+    end
+  end
+
   describe '#downloadable?' do
     context 'when output is attached via Active Storage' do
       let(:bulk_export) { create(:bulk_export, :finished, collection_id: collection.id, user_id: user.id) }

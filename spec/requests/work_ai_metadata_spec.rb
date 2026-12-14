@@ -87,6 +87,50 @@ describe WorkController, '#ai_metadata' do
     expect(response.body).not_to include('data-view-set="ai"')
   end
 
+  it 'shows when the draft was generated' do
+    draft = create(
+      :ai_work_metadata,
+      work_id: work.id,
+      model: 'gemini-3.7-flash',
+      status: :finished,
+      metadata_json: {}
+    )
+    draft.update_column(:updated_at, Time.zone.local(2026, 11, 5, 14, 30))
+    login_as owner
+
+    get collection_work_ai_metadata_path(owner, collection, work)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(
+      "Generated with gemini-3.7-flash on #{I18n.l(draft.reload.updated_at, format: :long)}"
+    )
+  end
+
+  it 'keeps the previous draft visible until a new attempt succeeds' do
+    field = create(:transcription_field, :as_metadata, :text_field, collection: collection, label: 'Original label')
+    previous = create(:ai_work_metadata, work: work, status: :finished, created_at: 1.hour.ago,
+                        generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection),
+                        metadata_json: { field.id.to_s => 'Original value' })
+    field.update!(label: 'New label')
+    replacement = create(:ai_work_metadata, work: work, status: :new,
+                           generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection))
+    login_as owner
+    path = collection_work_ai_metadata_path(owner, collection, work)
+
+    get path
+    expect(response.body).to include('Original label', 'Original value', 'A new draft is in progress.')
+
+    replacement.update!(status: :error)
+    get path
+    expect(response.body).to include('Original value', 'The latest attempt failed.')
+
+    replacement.update!(status: :finished, metadata_json: { field.id.to_s => 'Updated value' })
+    get path
+    expect(response.body).to include('New label', 'Updated value')
+    expect(response.body).not_to include('Original value', 'The latest attempt failed.')
+    expect(previous.reload).to be_status_finished
+  end
+
   it 'redirects a non-owner visitor when the collection has ai drafts disabled' do
     collection.update!(ai_draft_disabled: true)
     create(

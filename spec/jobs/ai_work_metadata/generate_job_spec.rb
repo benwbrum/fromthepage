@@ -42,6 +42,17 @@ describe AiWorkMetadata::GenerateJob do
       expect(ai_work_metadata.reload.status).to eq('finished')
     end
 
+    it 'claims a work-level draft once, even if the job is delivered again' do
+      ai_work_metadata.update!(status: :new, generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection))
+      expect(AiWorkMetadata::Generate).to receive(:new).with(ai_work_metadata: ai_work_metadata).once.and_call_original
+      allow_any_instance_of(AiWorkMetadata::Lib::Gemini::GenerateHandler).to receive(:perform)
+        .and_return([response_json, nil, {}, nil])
+
+      2.times { worker.perform(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id) }
+
+      expect(ai_work_metadata.reload).to be_status_finished
+    end
+
     context 'when user is admin' do
       let!(:admin) { create(:unique_user, :admin) }
       let(:perform_worker) do

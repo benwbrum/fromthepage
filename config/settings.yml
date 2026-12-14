@@ -13,3 +13,6 @@ spammy_emails:
     - cf
     - gq
     - ru
+edge_cache:
+  # Seconds a CDN may keep an anonymous HTML page (s-maxage). See doc/client_side_performance.md.
+  ttl: 600
