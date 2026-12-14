@@ -6,6 +6,7 @@
 #                  `rake fromthepage:passwords:wrap_legacy` so no plain SHA-1 hash stays at rest
 #
 # Either one is checked here and, when the password matches, replaced with a plain bcrypt hash.
+# A password over bcrypt's 72 bytes keeps the wrapped hash instead (see upgrade_password_hash).
 #
 # Sessions and remember-me cookies are tied to authenticatable_salt, which stays password_salt (as it
 # was under devise-encryptable). An upgrade doesn't touch password_salt, so nobody is logged out by it.
@@ -89,6 +90,11 @@ module LegacyPasswordHash
 
   def upgrade_password_hash(password)
     return unless persisted?
+
+    # Passwords of up to 128 characters were allowed before bcrypt. bcrypt over a longer one would
+    # only cover its first 72 bytes, so that prefix alone would log in. Keep checking the whole
+    # password through SHA-1 instead, wrapped so no plain SHA-1 hash stays at rest.
+    return wrap_legacy_password_hash! if password.bytesize > BCRYPT_MAX_BYTES
 
     replace_encrypted_password(Devise::Encryptor.digest(self.class, password))
   end

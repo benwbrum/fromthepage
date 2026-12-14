@@ -100,6 +100,34 @@ describe User do
     end
   end
 
+  describe 'a legacy password longer than bcrypt reads' do
+    # Allowed before bcrypt (up to 128 characters); 80 bytes here
+    let(:password) { 'a' * 72 + 'longtail' }
+    let(:prefix) { password.byteslice(0, LegacyPasswordHash::BCRYPT_MAX_BYTES) }
+
+    it 'wraps a plain SHA-1 hash instead of upgrading it to bcrypt' do
+      give_legacy_hash(user)
+
+      expect(user.valid_password?(password)).to be(true)
+
+      user.reload
+      expect(user.wrapped_legacy_hash?).to be(true)
+      expect(user.valid_password?(password)).to be(true)
+      expect(user.valid_password?(prefix)).to be(false)
+    end
+
+    it 'keeps a wrapped hash instead of upgrading it to bcrypt' do
+      give_legacy_hash(user)
+      user.wrap_legacy_password_hash!
+      wrapped = user.reload.encrypted_password
+
+      expect(user.valid_password?(password)).to be(true)
+
+      expect(user.reload.encrypted_password).to eq(wrapped)
+      expect(user.valid_password?(prefix)).to be(false)
+    end
+  end
+
   describe 'wrap_legacy_password_hash!' do
     it 'only wraps legacy SHA-1 hashes' do
       user.update!(password: password, password_confirmation: password)
