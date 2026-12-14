@@ -503,7 +503,7 @@ class User < ApplicationRecord
   def join_collection(collection_id)
     collection = Collection.find(collection_id)
 
-    return if collection.visibility_private?
+    return unless collection.visibility_public?
 
     deed = Deed.new
     deed.collection = collection

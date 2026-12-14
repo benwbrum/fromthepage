@@ -8,6 +8,26 @@ RSpec.describe RegistrationsController, type: :request do
   end
 
   describe 'POST /users' do
+    it 'does not count signup from a read-only collection as a contribution' do
+      collection = create(:collection, visibility: :read_only, works: [])
+      get collection_path(collection.owner, collection)
+
+      post user_registration_path, params: { user: user_attributes }
+
+      user = User.find_by!(email: user_attributes[:email])
+      expect(user.deeds.where(collection: collection, deed_type: DeedType::COLLECTION_JOINED)).to be_empty
+    end
+
+    it 'still records a join when signing up from a public collection' do
+      collection = create(:collection, visibility: :public, works: [])
+      get collection_path(collection.owner, collection)
+
+      post user_registration_path, params: { user: user_attributes }
+
+      user = User.find_by!(email: user_attributes[:email])
+      expect(user.deeds.where(collection: collection, deed_type: DeedType::COLLECTION_JOINED).count).to eq(1)
+    end
+
     it 'keeps the last HTML page as the return location through cookie consent' do
       get about_us_path
 
