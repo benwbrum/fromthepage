@@ -91,7 +91,9 @@ module SafeHttp
 
     begin
       address = addresses.shift
-      http = Net::HTTP.new(uri.hostname, uri.port)
+      # No proxy (Net::HTTP reads http_proxy by default): a proxy looks the host up again itself,
+      # so the connection wouldn't be tied to the address checked here.
+      http = Net::HTTP.new(uri.hostname, uri.port, nil)
       http.ipaddr = address
       http.use_ssl = uri.is_a?(URI::HTTPS)
       http.open_timeout = open_timeout

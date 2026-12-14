@@ -51,6 +51,26 @@ describe SafeHttp do
       expect(described_class).to have_received(:resolve).once
     end
 
+    # A proxy would look the host up again itself, so the checked address wouldn't be the one used
+    it 'ignores http_proxy and https_proxy' do
+      stub_request(:get, url).to_return(body: 'direct')
+      connections = []
+      allow(Net::HTTP).to receive(:new).and_wrap_original do |original, *args|
+        original.call(*args).tap { |http| connections << http }
+      end
+
+      proxy_vars = ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY']
+      saved = ENV.to_h.slice(*proxy_vars)
+      begin
+        proxy_vars.each { |name| ENV[name] = 'http://proxy.example.org:3128' }
+        expect(described_class.get(url)).to eq('direct')
+        # proxy? reads the environment when first called, so check it while the variables are set
+        expect(connections.map(&:proxy?)).to eq([false])
+      ensure
+        proxy_vars.each { |name| ENV[name] = saved[name] }
+      end
+    end
+
     it 'tries the next address when one refuses the connection' do
       resolve_to('iiif.example.org' => ['2606:4700::1111', public_ip])
       stub_request(:get, url).to_return(body: 'ok')

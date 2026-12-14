@@ -24,14 +24,23 @@ describe Page do
     end
 
     [File.expand_path(__FILE__), '|echo unsafe'].each do |location|
-      it "falls back without opening #{location.inspect}" do
+      it "returns nothing without opening #{location.inspect}" do
         allow(page).to receive(:image_url_for_download).and_return(location)
 
         expect(File).not_to receive(:open)
         expect(Kernel).not_to receive(:open)
         expect(Magick::Image).not_to receive(:from_blob)
-        expect(page.normalized_image_url_for_download).to eq(location)
+        expect(page.normalized_image_url_for_download).to be_nil
       end
+    end
+
+    # The PDF export would otherwise hand the refused URL to Pandoc, which fetches it itself
+    it 'returns nothing for an image on an internal address' do
+      allow(page).to receive(:image_url_for_download).and_return('http://169.254.169.254/latest/meta-data')
+
+      expect(Magick::Image).not_to receive(:from_blob)
+      expect(page.normalized_image_url_for_download).to be_nil
+      expect(a_request(:get, /169\.254\.169\.254/)).not_to have_been_made
     end
   end
 

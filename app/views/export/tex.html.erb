@@ -1,7 +1,8 @@
 <% @pages.each do |page| %>
-  <% if @edition == 'facing' %>
+  <% image_url = page.normalized_image_url_for_download if @edition == 'facing' %>
+  <% if image_url.present? %>
     \begin{center}
-      \includegraphics[width=\textwidth,height=\textheight,keepaspectratio]{<%= Work::Export::Lib::Utils.latex_escape(page.normalized_image_url_for_download) %>}
+      \includegraphics[width=\textwidth,height=\textheight,keepaspectratio]{<%= Work::Export::Lib::Utils.latex_escape(image_url) %>}
     \end{center}
 
     <%= render partial: 'shared/printable/newpage' %>

@@ -772,7 +772,8 @@ class Page < ApplicationRecord
     rescue => e
       Rails.logger.error("Failed to load image for normalization: #{original_url} – #{e.message}")
 
-      return image_url_for_download
+      # Not the original URL: Pandoc would fetch it itself, without SafeHttp's checks
+      return nil
     end
 
     img = img.auto_orient
