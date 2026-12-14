@@ -41,7 +41,8 @@ In order:
 2. **Update:** `fromthepage.com` is checked out into a new release dir, and `shared/` files and dirs are symlinked in.
 3. **Build:** in the new release, with `RAILS_ENV=production` and the shared `.env` loaded:
    - `bundle install`
-   - `npm ci --omit=dev`, needed by Grover/Puppeteer for PDF export
+   - `npm ci --omit=dev` installs Puppeteer and a release-local Node runtime for Grover.
+     Keep install scripts enabled so npm installs the platform binary and Puppeteer's browser.
    - `rake assets:precompile`
    - `rake db:migrate`
 4. **Publish:** `current` is switched to the new release.
@@ -89,8 +90,12 @@ Implications:
   invalidates every signed or encrypted value derived from it: sessions (everyone is logged out),
   remember-me cookies, Devise reset and confirmation tokens, and Active Storage signed ids and URLs.
   Do it during a quiet window.
-- **Node and system dependencies** (Puppeteer, ImageMagick, Ghostscript) are installed on the server outside
-  Capistrano, apart from `npm ci`. Call out version bumps in the PR so a maintainer can check the host.
+- **PDF runtime.** Grover prefers `node_modules/.bin/node` because an older system Node cannot load
+  Puppeteer's ES module with `require()`. If the local binary is absent, Grover uses Node on the worker's
+  PATH. After a runtime change, run `node_modules/.bin/node --version` and
+  `bundle exec rake fromthepage:check_installation_config` as the app user in the release directory.
+- **Host dependencies** include npm, ImageMagick and Ghostscript. Call out version bumps in the PR
+  so a maintainer can check the host.
 
 ## PR checklist for deploy-affecting changes
 

@@ -1,5 +1,13 @@
 Grover.configure do |config|
+  # Grover uses require() to load Puppeteer's ES module. The worker's system
+  # Node may be too old, so prefer the runtime installed alongside Puppeteer.
+  node = Rails.root.join('node_modules', '.bin', 'node')
+  config.js_runtime_bin = [node.to_s] if node.executable?
+
   options = {
+    # Grover intercepts the first navigation to serve our HTML. An HTTP
+    # upgrade can consume that interception and leave Chrome printing an error.
+    display_url: 'https://export.invalid/',
     format: 'A4',
     prefer_css_page_size: true,
 
