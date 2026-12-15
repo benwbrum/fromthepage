@@ -42,7 +42,8 @@ In order:
 3. **Build:** in the new release, with `RAILS_ENV=production` and the shared `.env` loaded:
    - `bundle install`
    - `npm ci --omit=dev` installs Puppeteer and a release-local Node runtime for Grover.
-     Keep install scripts enabled so npm installs the platform binary and Puppeteer's browser.
+     The runtime is a locked, integrity-checked `node-<platform>-<arch>` package; npm installs only the
+     one matching the host. Keep install scripts enabled so Puppeteer downloads its browser.
    - `rake assets:precompile`
    - `rake db:migrate`
 4. **Publish:** `current` is switched to the new release.
@@ -90,9 +91,11 @@ Implications:
   invalidates every signed or encrypted value derived from it: sessions (everyone is logged out),
   remember-me cookies, Devise reset and confirmation tokens, and Active Storage signed ids and URLs.
   Do it during a quiet window.
-- **PDF runtime.** Grover prefers `node_modules/.bin/node` because an older system Node cannot load
-  Puppeteer's ES module with `require()`. If the local binary is absent, Grover uses Node on the worker's
-  PATH. After a runtime change, run `node_modules/.bin/node --version` and
+- **PDF runtime.** Grover prefers `node_modules/node-<platform>-<arch>/bin/node` (on Apple silicon,
+  `node-bin-darwin-arm64`) because an older system Node cannot load Puppeteer's ES module with `require()`.
+  At boot it runs that binary's `--version` and uses it only if it is 22.12 or newer; otherwise Grover uses
+  Node on the worker's PATH. Hosts on other platforms (e.g. Windows) need Node 22.12+ on PATH. After a
+  runtime change, run `node_modules/node-linux-x64/bin/node --version` and
   `bundle exec rake fromthepage:check_installation_config` as the app user in the release directory.
 - **Host dependencies** include npm, ImageMagick and Ghostscript. Call out version bumps in the PR
   so a maintainer can check the host.

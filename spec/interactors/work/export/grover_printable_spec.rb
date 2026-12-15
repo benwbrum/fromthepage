@@ -44,4 +44,13 @@ describe Work::Export::GroverPrintable do
     expect(status).to be_success, error
     expect(text).to include(page.title, 'December 9, 2020')
   end
+
+  # An https display_url makes Chrome upgrade http <img> requests with no
+  # fallback, which drops IIIF/Internet Archive and host:port images from PDFs.
+  it 'serves the export HTML from a reserved http placeholder so http images load' do
+    display_url = URI.parse(Grover.configuration.options[:display_url])
+
+    expect(display_url.scheme).to eq('http')
+    expect(display_url.host).to end_with('.invalid')
+  end
 end

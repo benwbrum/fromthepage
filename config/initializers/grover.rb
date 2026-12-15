@@ -1,13 +1,18 @@
+require Rails.root.join('lib', 'grover_node_runtime').to_s
+
 Grover.configure do |config|
   # Grover uses require() to load Puppeteer's ES module. The worker's system
   # Node may be too old, so prefer the runtime installed alongside Puppeteer.
-  node = Rails.root.join('node_modules', '.bin', 'node')
-  config.js_runtime_bin = [node.to_s] if node.executable?
+  node = GroverNodeRuntime.bin
+  config.js_runtime_bin = [node] if node
 
   options = {
-    # Grover intercepts the first navigation to serve our HTML. An HTTP
-    # upgrade can consume that interception and leave Chrome printing an error.
-    display_url: 'https://export.invalid/',
+    # Grover intercepts the first navigation to serve our HTML. A real host
+    # such as example.com can be loaded instead, so use a reserved .invalid one.
+    # Keep it http: an https page makes Chrome upgrade http <img> requests
+    # (IIIF, Internet Archive, hosts with a port) with no fallback, and the
+    # images drop out of the PDF.
+    display_url: 'http://export.invalid/',
     format: 'A4',
     prefer_css_page_size: true,
 
