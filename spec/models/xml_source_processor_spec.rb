@@ -234,6 +234,46 @@ RSpec.describe XmlSourceProcessor, type: :model do
       page_multilink.rename_article_links('Old Title', 'New Title')
       expect(page_multilink.source_text).to eq(expected)
     end
+
+    # #5776: the subject title is the link target without its tags
+    context 'when the link target has formatting tags' do
+      let(:formatted) { '<hi rend="underline">Lt</hi> Taunt' }
+
+      it 'renames [[<tag>Title</tag>]] and keeps the formatted text as the display text' do
+        page = build_stubbed(:page, source_text: "Met [[#{formatted}]] today")
+        page.rename_article_links('Lt Taunt', 'Taunt')
+        expect(page.source_text).to eq("Met [[Taunt|#{formatted}]] today")
+      end
+
+      it 'renames [[<tag>Title</tag>|Display]]' do
+        page = build_stubbed(:page, source_text: "[[#{formatted}|the Lieutenant]]")
+        page.rename_article_links('Lt Taunt', 'Taunt')
+        expect(page.source_text).to eq('[[Taunt|the Lieutenant]]')
+      end
+
+      it 'unlinks it and keeps the formatted text' do
+        page = build_stubbed(:page, source_text: "Met [[#{formatted}]] today")
+        page.rename_article_links('Lt Taunt', '')
+        expect(page.source_text).to eq("Met #{formatted} today")
+      end
+    end
+
+    # A target is not trimmed when it becomes a title, so these are different subjects
+    it 'does not treat a target with a leading space as the same subject' do
+      page = build_stubbed(:page, source_text: '[[ Old Title]] and [[Old Title]]')
+      page.rename_article_links('Old Title', 'New Title')
+      expect(page.source_text).to eq('[[ Old Title]] and [[New Title|Old Title]]')
+
+      page = build_stubbed(:page, source_text: '[[ Old Title]] and [[Old Title]]')
+      page.rename_article_links(' Old Title', 'New Title')
+      expect(page.source_text).to eq('[[New Title| Old Title]] and [[Old Title]]')
+    end
+
+    it 'matches a title containing a double quote, which is stored as &quot;' do
+      page = build_stubbed(:page, source_text: '[["Big" Jim]]')
+      page.rename_article_links('&quot;Big&quot; Jim', 'Jim')
+      expect(page.source_text).to eq('[[Jim|"Big" Jim]]')
+    end
   end
 
   describe 'validation' do
