@@ -67,8 +67,10 @@ describe 'document sets' do
         page.find('a', text: 'Edit').click
       end
     end
-    page.find('#document_set_title').set('')
+    # Don't clear the field first: set('') fires a change event, which auto-submits a blank title, and the
+    # Turbo Stream response replaces the form while fill_in is still typing. fill_in types over the old value.
     page.fill_in 'document_set_title', with: 'Edited Test Document Set 1'
+    expect(page).to have_field('document_set_title', with: 'Edited Test Document Set 1')
     script = "$('#collection-settings-save').click()"
     page.execute_script(script)
     expect(page).to have_content('Document set has been saved')
