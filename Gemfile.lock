@@ -964,6 +964,7 @@ DEPENDENCIES
   anthropic
   autoprefixer-rails
   aws-sdk-s3
+  base64
   bcrypt_pbkdf (>= 1.0, < 2.0)
   bento-sdk!
   better_errors
