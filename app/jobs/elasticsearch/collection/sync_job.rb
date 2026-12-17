@@ -2,6 +2,8 @@ class Elasticsearch::Collection::SyncJob < ApplicationJob
   queue_as :default
 
   def perform(user_id:, collection_id:, type: :collection, skip_collection: :true)
+    return unless ELASTIC_ENABLED
+
     if type == :collection
       collection = Collection.find(collection_id)
 
