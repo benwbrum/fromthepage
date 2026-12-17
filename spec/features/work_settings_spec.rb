@@ -97,10 +97,10 @@ describe "Work Settings" do
     expect(page).to have_button('Revert')
 
     # Clear the conventions field and save
+    # fill_in with '' clears the field through Selenium, which fires a change event, and the form auto-submits
+    # on change. Clicking save as well would send a second submit that races the first, so wait for the
+    # auto-submit instead.
     page.fill_in('work_transcription_conventions', with: '')
-
-    script = "$('#collection-settings-save').click()"
-    page.execute_script(script)
 
     expect(page).to have_content("Work updated successfully")
 
