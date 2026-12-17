@@ -4,6 +4,8 @@ namespace :fromthepage do
     collection = Collection.find(args[:collection_id])
     user = args[:user_login].present? ? User.find_by!(login: args[:user_login]) : collection.owner
 
+    # The drafts are queued, not run here. They need a queue that outlives this process
+    # (Solid Queue): with the :async adapter they are lost when the task exits.
     SubjectHeadings::SampleSetJob.perform_now(user_id: user.id, collection_id: collection.id)
 
     run = collection.ai_work_metadata_runs.where(kind: 'sample').order(:id).last

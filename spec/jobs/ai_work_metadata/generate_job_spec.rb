@@ -18,6 +18,27 @@ describe AiWorkMetadata::GenerateJob do
 
   subject(:worker) { described_class.new }
 
+  # #6116: AiWorkMetadata::Create enqueues this inside a transaction
+  describe 'enqueueing inside a transaction' do
+    it 'is stored in the same transaction on Solid Queue' do
+      allow(described_class).to receive(:queue_adapter_name).and_return('solid_queue')
+
+      expect(described_class.enqueue_after_transaction_commit).to eq(:never)
+    end
+
+    # The in-process :async adapter, the F/OSS default, runs the job on another connection
+    it 'waits for the commit on other adapters' do
+      expect(described_class.queue_adapter_name).not_to eq('solid_queue')
+
+      ActiveRecord::Base.transaction do
+        described_class.perform_later(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id)
+
+        expect(enqueued_jobs).to be_empty
+      end
+      expect(enqueued_jobs.map { |job| job['job_class'] }).to eq([described_class.name])
+    end
+  end
+
   let(:perform_worker) do
     worker.perform(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id)
   end
