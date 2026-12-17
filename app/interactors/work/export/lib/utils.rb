@@ -262,11 +262,21 @@ class Work::Export::Lib::Utils
       end
     end
 
+    # Hand-typed tables often put rows directly under <table> with no <tbody>;
+    # treat those as body rows, in document order alongside any <tbody> rows.
+    body_rows = table_element.elements.flat_map do |child|
+      case child.name
+      when 'tbody' then child.elements.to_a('tr')
+      when 'tr' then [child]
+      else []
+      end
+    end
+
     all_rows = []
     all_rows += table_element.elements['thead'].elements.to_a('tr') if table_element.elements['thead']
-    all_rows += table_element.elements['tbody'].elements.to_a('tr') if table_element.elements['tbody']
+    all_rows += body_rows
 
-    column_count = all_rows.map { |tr| tr.elements.count }.max
+    column_count = all_rows.map { |tr| tr.elements.count }.max.to_i
 
     return '' if column_count.zero?
 
@@ -284,10 +294,8 @@ class Work::Export::Lib::Utils
       latex += "\\midrule\n"
     end
 
-    if table_element.elements['tbody']
-      table_element.elements['tbody'].elements.each do |tr|
-        latex += process_element(page, tr, preserve_lb, flatten_links)
-      end
+    body_rows.each do |tr|
+      latex += process_element(page, tr, preserve_lb, flatten_links)
     end
 
     latex += "\\bottomrule\\noalign{}\n"
