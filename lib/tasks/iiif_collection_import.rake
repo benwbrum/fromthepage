@@ -1,3 +1,5 @@
+require 'safe_http'
+
 namespace :fromthepage do
   desc 'Import all pages of a IIIF collection'
   task :import_paged_iiif_collection, [:at_id, :collection_id] => :environment do |t, args|
@@ -6,7 +8,7 @@ namespace :fromthepage do
     collection = Collection.find collection_id
     import_ocr=false
 
-    raw_json = URI.parse(collection_at_id).open.read
+    raw_json = SafeHttp.get(collection_at_id)
     hash = JSON.parse(raw_json)
     manifests=[]
     page_uri = hash['first']
@@ -14,7 +16,7 @@ namespace :fromthepage do
     # loop through each sub-page
     while page_uri
       print "fetching collection page #{page_uri}\n"
-      raw_json = URI.parse(page_uri).open.read
+      raw_json = SafeHttp.get(page_uri)
       hash = JSON.parse(raw_json)
       manifests += hash['manifests']
 
@@ -178,8 +180,7 @@ namespace :fromthepage do
 
   def fetch_raw(at_id)
     puts "Importing #{at_id}"
-    connection = URI.parse(at_id).open
-    manifest_json = connection.read
+    manifest_json = SafeHttp.get(at_id)
 
     manifest_json
   end

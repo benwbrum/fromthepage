@@ -1,6 +1,7 @@
 require 'gemini-ai'
 require 'net/http'
 require 'base64'
+require 'safe_http'
 require_relative 'model_support'
 
 module Gemini
@@ -115,7 +116,7 @@ module Gemini
       raise ArgumentError, 'Too many HTTP redirects' if limit.zero?
 
       uri = URI.parse(url)
-      response = Net::HTTP.get_response(uri)
+      response = SafeHttp.get_response(uri, allow_own_host: true)
 
       case response
       when Net::HTTPSuccess
