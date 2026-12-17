@@ -587,7 +587,7 @@ class Page < ApplicationRecord
   def thumbnail_filename
     filename=modernize_absolute(self.base_image)
     ext=File.extname(filename)
-    filename.sub(/#{ext}$/, "_thumb#{ext}")
+    "#{filename.delete_suffix(ext)}_thumb#{ext}"
   end
 
   def remove_transcription_links(text)

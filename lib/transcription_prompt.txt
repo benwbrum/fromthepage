@@ -12,12 +12,14 @@ Guidelines:
 - Do not add any commentary, explanations, or notes
 - Only provide the transcribed text itself
 
-- Use Markdown tables to format any accounts, lists, or other tabular text, following
-this example:
+- Use Markdown tables to format any accounts, lists, or other tabular text.
+- Keep each entry on one Markdown row. Use <lb/> for line breaks within a cell
+instead of starting a new row. For example:
 
- | | |
- --- | --- | --- | ---
-     |     |     |
+Date | Description | Amount
+--- | --- | ---
+Jan 1 | Payment for flour<lb/>and provisions | 5.00
+Jan 2 | Transportation | 2.00
 
 - Multicolumn texts should be transcribed in reading order
 

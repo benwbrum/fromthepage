@@ -1,3 +1,5 @@
+# Can run for hours, so it needs a persistent queue (Solid Queue). With the in-process :async
+# adapter, the F/OSS release's default, it runs inside the web server and stops on a restart.
 class SubjectHeadings::ValidateJob < ApplicationJob
   queue_as :subject_headings
 

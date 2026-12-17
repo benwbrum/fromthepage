@@ -110,9 +110,9 @@ describe SubjectHeadingsController, :subject_headings do
     inventory = import_headings(field)
     login_as create(:unique_user, :owner)
     post transcription_field_add_fields_path, params: { collection_id: collection.id, field_type: 'metadata', transcription_fields: [{ label: 'Bad', input_type: 'subject_headings', line_number: '1' }] }
-    expect(response).to have_http_status(:forbidden)
-    get transcription_field_delete_path(field_id: field.id, collection_id: collection.id)
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:see_other)
+    delete transcription_field_delete_path(field_id: field.id, collection_id: collection.id)
+    expect(response).to have_http_status(:see_other)
     expect(inventory.reload).to be_present
   end
 

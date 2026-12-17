@@ -47,3 +47,12 @@ server '45.79.222.38', user: 'fromthepage', roles: %(app)
 
 
 set :branch, 'fromthepage.com'
+
+# Production's rvm-auto.sh fails on the nested "rvm env --path" lookup.
+# Run the selected Ruby directly and keep capistrano-bundler's bundle exec prefix.
+set :rvm1_map_bins, []
+ruby_version = File.read(File.expand_path('../../.ruby-version', __dir__)).strip
+
+%i[ruby gem bundle rake rails].each do |command|
+  SSHKit.config.command_map.prefix[command].unshift("/usr/share/rvm/bin/rvm #{ruby_version} do")
+end

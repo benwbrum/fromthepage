@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-ruby '3.3.5'
+ruby '3.3.14'
 
 gem 'rails', '~> 7.2.1'
 gem 'puma'
@@ -27,7 +27,6 @@ gem 'get_process_mem'
 
 # Authentication / Security
 gem 'devise'
-gem 'devise-encryptable'
 gem 'devise_masquerade', '~> 1.2.0'
 gem 'omniauth', '~> 1.9'
 gem 'omniauth-google-oauth2'
@@ -162,3 +161,5 @@ group :test do
   gem 'webmock', require: false
   gem 'with_model'
 end
+
+gem 'base64'
