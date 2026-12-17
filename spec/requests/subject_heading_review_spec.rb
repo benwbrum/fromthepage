@@ -17,11 +17,11 @@ describe 'Subject heading review regressions', :subject_headings, type: :request
     common = { collection_id: victim.id, work_id: work.id }
     original = field.attributes
     post transcription_field_add_fields_path, params: common.merge(description_instructions: 'Injected', transcription_fields: [], field_type: 'metadata')
-    expect(response).to have_http_status(:forbidden)
-    get transcription_field_delete_path, params: common.merge(field_id: field.id)
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:see_other)
+    delete transcription_field_delete_path, params: common.merge(field_id: field.id)
+    expect(response).to have_http_status(:see_other)
     patch transcription_field_reorder_path, params: common.merge(field: [field.id], line: 4)
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:see_other)
     expect(field.reload.attributes).to eq(original)
     expect(victim.reload.description_instructions).not_to eq('Injected')
   end

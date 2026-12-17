@@ -25,7 +25,14 @@ describe DocumentUpload::Create do
     described_class.new(document_upload_params: document_upload_params, user: owner).call
   end
 
+  # submit_process shells out to a detached rake task that ingests the file into the test DB
+  # seconds later, leaking works and deeds into whichever specs run next.
+  before do
+    allow_any_instance_of(DocumentUpload).to receive(:submit_process)
+  end
+
   it 'creates document upload' do
+    expect_any_instance_of(DocumentUpload).to receive(:submit_process)
     expect(result.success?).to be_truthy
     expect(result.document_upload).to have_attributes(
       ocr: true,
