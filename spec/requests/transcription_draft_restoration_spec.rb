@@ -137,7 +137,7 @@ RSpec.describe 'Restoring transcription drafts after a session change', type: :r
     get editor_path
     @original_form = form
 
-    travel 31.minutes do
+    travel 24.hours + 1.minute do
       expect_no_save do
         patch save_path, params: draft_params
         expect(response).to have_http_status(:unprocessable_entity)

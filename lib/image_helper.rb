@@ -68,8 +68,7 @@ module ImageHelper
   end
 
   def self.extract_pdf(filename, ocr = false)
-    pattern = Regexp.new("#{File.extname(filename)}$")
-    destination = filename.gsub(pattern, '')
+    destination = filename.delete_suffix(File.extname(filename))
     FileUtils.mkdir(destination) unless File.exist?(destination)
     pattern = File.join(destination, 'page_%04d.jpg')
 

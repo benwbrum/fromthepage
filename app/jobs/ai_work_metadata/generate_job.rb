@@ -1,8 +1,14 @@
 class AiWorkMetadata::GenerateJob < ApplicationJob
   queue_as :ai_work_metadata
 
-  # Solid Queue shares the application database. Store the work-level attempt and its job together.
-  self.enqueue_after_transaction_commit = :never
+  # AiWorkMetadata::Create enqueues this inside a transaction, before the attempt is committed.
+  # Solid Queue shares the application database, so the job is stored in that same transaction,
+  # together with the attempt. Other adapters, like the in-process :async one the F/OSS release
+  # uses by default, run the job on another connection, which can't see the uncommitted attempt:
+  # wait for the commit there.
+  def self.enqueue_after_transaction_commit
+    queue_adapter_name == 'solid_queue' ? :never : :always
+  end
 
   retry_on StandardError, attempts: 1
 

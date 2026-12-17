@@ -504,6 +504,22 @@ describe Page do
     end
   end
 
+  describe '#thumbnail_filename' do
+    let(:page) { build_stubbed(:page) }
+
+    it 'inserts _thumb before the extension' do
+      page.base_image = '/images/uploaded/1/page.jpg'
+
+      expect(page.thumbnail_filename).to eq(File.join(Rails.root, 'public', 'images/uploaded/1/page_thumb.jpg'))
+    end
+
+    it 'treats regular expression characters in the extension as literal text' do
+      page.base_image = '/images/uploaded/1/page.jp(g'
+
+      expect(page.thumbnail_filename).to eq(File.join(Rails.root, 'public', 'images/uploaded/1/page_thumb.jp(g'))
+    end
+  end
+
   describe '#ai_plaintext_has_emoji_placeholders?' do
     let(:page) { build_stubbed(:page) }
 

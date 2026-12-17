@@ -165,6 +165,20 @@ describe ImageHelper do
         expect { ImageHelper.extract_pdf(test_pdf_with_spaces) }.not_to raise_error
       end
     end
+
+    context 'with regular expression characters in the extension' do
+      let(:filename) { '/tmp/upload.pdf(' }
+
+      before do
+        allow(FileUtils).to receive(:mkdir)
+        allow(ImageHelper).to receive(:calculate_page_size_and_dpi).and_return({ raw_page_size: '612 x 792', dpi: 300 })
+        allow(ImageHelper).to receive(:system)
+      end
+
+      it 'strips the extension as literal text' do
+        expect(ImageHelper.extract_pdf(filename)).to eq('/tmp/upload')
+      end
+    end
   end
 
   describe '.convert_tiff' do
