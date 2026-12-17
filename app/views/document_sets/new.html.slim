@@ -4,7 +4,6 @@
 
   =form_for(@document_set, url: document_set_create_path(collection_id: @collection)) do |f|
     =validation_summary @document_set.errors
-    =f.hidden_field :collection_id
     table.form
       tr.big
         th =f.label :title, t('.title')
