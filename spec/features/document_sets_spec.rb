@@ -4,8 +4,11 @@ require 'spec_helper'
 
 describe 'document sets' do
   let(:owner) { create(:unique_user, :owner) }
-  let(:user) { create(:unique_user) }
-  let(:rest_user) { create(:unique_user) }
+  # The collaborator select only renders the first 100 users by display_name (the rest are
+  # reached via select2 AJAX search, which this non-JS spec can't use). Leading zeros sort
+  # these users first, so they stay in that list however many users earlier specs created.
+  let(:user) { create(:unique_user, login: "000_docset_user_#{SecureRandom.uuid}") }
+  let(:rest_user) { create(:unique_user, login: "000_docset_rest_user_#{SecureRandom.uuid}") }
   let(:collection) do
     create(:collection, :docset_enabled, owner_user_id: owner.id, works: [], hide_completed: false)
   end
@@ -67,8 +70,10 @@ describe 'document sets' do
         page.find('a', text: 'Edit').click
       end
     end
-    page.find('#document_set_title').set('')
+    # Don't clear the field first: set('') fires a change event, which auto-submits a blank title, and the
+    # Turbo Stream response replaces the form while fill_in is still typing. fill_in types over the old value.
     page.fill_in 'document_set_title', with: 'Edited Test Document Set 1'
+    expect(page).to have_field('document_set_title', with: 'Edited Test Document Set 1')
     script = "$('#collection-settings-save').click()"
     page.execute_script(script)
     expect(page).to have_content('Document set has been saved')

@@ -8,12 +8,16 @@ class Transcribe::Lib::MarkAsBlankHandler < Transcribe::Lib::BaseHandler
   end
 
   def perform
-    return @page if no_change_needed?
+    both_blank = @page.status_blank? && @page.translation_status_blank?
 
     if mark_as_blank?
+      return @page if both_blank
+
       set_status(:blank)
       record_blank_deed
     else
+      return @page unless both_blank
+
       set_status(:new)
     end
 
@@ -27,14 +31,6 @@ class Transcribe::Lib::MarkAsBlankHandler < Transcribe::Lib::BaseHandler
 
   def mark_as_blank?
     ActiveModel::Type::Boolean.new.cast(@page_params[:mark_blank])
-  end
-
-  def no_change_needed?
-    status_condition = (mark_as_blank? && @page.status_blank?) || (!mark_as_blank? && !@page.status_blank?)
-    translation_status_condition = (mark_as_blank? && @page.translation_status_blank?) ||
-      (!mark_as_blank? && !@page.translation_status_blank?)
-
-    status_condition || translation_status_condition
   end
 
   def set_status(status)

@@ -477,6 +477,29 @@ describe TranscribeController do
         end
       end
 
+      context 'when only the translation is marked blank' do
+        let!(:page) { create(:page, work: work, status: :new, translation_status: :blank) }
+
+        it 'persists the blank transcription before redirecting' do
+          login_as owner
+          subject
+
+          expect(response).to have_http_status(:redirect)
+          expect(page.reload).to be_status_blank
+          expect(page).to be_translation_status_blank
+        end
+
+        it 'allows an ordinary transcription save with the box unchecked' do
+          login_as owner
+          patch action_path, params: {
+            page_id: page.id, save: 'Save', page: { mark_blank: '0', source_text: 'First line' }
+          }
+
+          expect(page.reload.source_text).to eq('First line')
+          expect(page).to be_status_transcribed
+        end
+      end
+
       context 'when last blank page was set to blank again' do
         let!(:page) { create(:page, work: work, status: :blank, translation_status: :blank) }
 
@@ -639,6 +662,19 @@ describe TranscribeController do
           expect(response).to redirect_to(
             collection_display_page_path(collection.owner, collection, page.work, page.id)
           )
+        end
+      end
+
+      context 'when only the transcription is marked blank' do
+        let!(:page) { create(:page, work: work, status: :blank, translation_status: :new) }
+
+        it 'persists the blank translation before redirecting' do
+          login_as owner
+          subject
+
+          expect(response).to have_http_status(:redirect)
+          expect(page.reload).to be_translation_status_blank
+          expect(page).to be_status_blank
         end
       end
 

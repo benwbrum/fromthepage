@@ -962,6 +962,7 @@ DEPENDENCIES
   anthropic
   autoprefixer-rails
   aws-sdk-s3
+  base64
   bcrypt_pbkdf (>= 1.0, < 2.0)
   bento-sdk!
   better_errors
@@ -1076,7 +1077,7 @@ DEPENDENCIES
   with_model
 
 RUBY VERSION
-   ruby 3.3.5p100
+   ruby 3.3.14p208
 
 BUNDLED WITH
    2.7.2
