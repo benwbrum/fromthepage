@@ -62,8 +62,9 @@ class User < ApplicationRecord
   # :confirmable, :lockable, :timeoutable and :omniauthable
   devise :database_authenticatable, :registerable, :masqueradable,
          :recoverable, :rememberable, :trackable, :validatable, :lockable, :timeoutable,
-         :omniauthable, :encryptable, encryptor: :restful_authentication_sha1,
-         omniauth_providers: [:google_oauth2, :saml]
+         :omniauthable, omniauth_providers: [:google_oauth2, :saml]
+  # After devise, so its valid_password? / password= wrap Devise's bcrypt ones.
+  include LegacyPasswordHash
 
   include OwnerStatistic
   extend FriendlyId
@@ -310,6 +311,8 @@ class User < ApplicationRecord
     Work.where(collection_id: all_owner_collections.select(:id))
   end
 
+  # TODO: Deprecate. Duplicated in Permissions::WorkRules.transcriber? (app/lib/permissions).
+  # Keep both in sync until every controller uses require_permission.
   def can_transcribe?(work, collection = nil)
     return true if like_owner?(collection)
 
@@ -329,6 +332,8 @@ class User < ApplicationRecord
     !work&.restrict_scribes || has_scribe_access || like_owner?(work)
   end
 
+  # TODO: Deprecate. Duplicated in Permissions::CollectionRules.reviewer? (app/lib/permissions).
+  # Keep both in sync until every controller uses require_permission.
   def can_review?(obj)
     # object could be a page or a collection
     if obj.is_a? Page
@@ -342,6 +347,9 @@ class User < ApplicationRecord
     end
   end
 
+  # TODO: Deprecate. Duplicated in Permissions::CollectionRules.collaborator? and
+  # Permissions::DocumentSetRules.collaborator? (app/lib/permissions).
+  # Keep both in sync until every controller uses require_permission.
   def collaborator?(obj)
     if obj.is_a? DocumentSet
       obj.collection.collaborators.include?(self) || obj.collaborators.include?(self)
@@ -350,6 +358,8 @@ class User < ApplicationRecord
     end
   end
 
+  # TODO: Deprecate. Duplicated in Permissions::{Collection,DocumentSet,Work}Rules.owner?
+  # (app/lib/permissions). Keep both in sync until every controller uses require_permission.
   def like_owner?(obj)
     if Collection == obj.class
       return self == obj.owner || obj.owners.include?(self)
@@ -472,7 +482,7 @@ class User < ApplicationRecord
       self.deleted = true
       self.admin = false
       self.owner = false
-      self.password = [*'A'..'Z'].sample(8).join
+      self.password = Devise.friendly_token(32)
       self.save!
     end
   end

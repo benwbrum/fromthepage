@@ -1,5 +1,11 @@
 {
   "dependencies": {
     "puppeteer": "26.0.0"
+  },
+  "optionalDependencies": {
+    "node-bin-darwin-arm64": "24.24.0",
+    "node-darwin-x64": "24.24.0",
+    "node-linux-arm64": "24.24.0",
+    "node-linux-x64": "24.24.0"
   }
 }

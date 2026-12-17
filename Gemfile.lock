@@ -5,15 +5,6 @@ GIT
     gravatar_image_tag (1.2.0)
 
 GIT
-  remote: https://github.com/bentonow/bento-ruby-sdk.git
-  revision: 40147a64c6d6d195a4fe21666da9d0f7811b9672
-  branch: master
-  specs:
-    bento-sdk (0.5.3)
-      base64 (~> 0.1)
-      faraday (>= 0.14)
-
-GIT
   remote: https://github.com/ruby/net-pop.git
   revision: 30d89b359c940610d84ecd1fed0dba4003508fde
   specs:
@@ -259,8 +250,6 @@ GEM
       railties (>= 7.0)
       responders
       warden (~> 1.2.3)
-    devise-encryptable (0.2.0)
-      devise (>= 2.1.0)
     devise_masquerade (1.2.0)
       devise (>= 4.7.0)
       railties (>= 5.2.0)
@@ -964,8 +953,8 @@ DEPENDENCIES
   anthropic
   autoprefixer-rails
   aws-sdk-s3
+  base64
   bcrypt_pbkdf (>= 1.0, < 2.0)
-  bento-sdk!
   better_errors
   binding_of_caller
   bootsnap
@@ -982,7 +971,6 @@ DEPENDENCIES
   config
   database_cleaner
   devise
-  devise-encryptable
   devise_masquerade (~> 1.2.0)
   diffy
   dotenv
@@ -1079,7 +1067,7 @@ DEPENDENCIES
   with_model
 
 RUBY VERSION
-   ruby 3.3.5p100
+   ruby 3.3.14p208
 
 BUNDLED WITH
    2.7.2

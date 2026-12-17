@@ -21,4 +21,12 @@ describe DocumentSet::UpdateWorks do
     expect(result.success?).to be_truthy
     expect(result.document_set.work_ids).to eq([work_2.id])
   end
+
+  it "ignores another collection's works" do
+    other_work = create(:work, collection: create(:collection, owner_user_id: owner.id), owner_user_id: owner.id)
+    work_params[other_work.id.to_s] = { included: 'true' }
+
+    expect(result.success?).to be_truthy
+    expect(result.document_set.work_ids).to eq([work_2.id])
+  end
 end

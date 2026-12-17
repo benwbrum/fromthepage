@@ -52,13 +52,14 @@ describe User do
       expect(user.errors[:password]).to be_present
     end
 
-    it 'accepts passwords from 8 to 128 characters' do
+    # bcrypt ignores everything after 72 bytes
+    it 'accepts passwords from 8 to 72 characters' do
       expect(user_with_password('a' * 8)).to be_valid
-      expect(user_with_password('a' * 128)).to be_valid
+      expect(user_with_password('a' * 72)).to be_valid
     end
 
-    it 'rejects passwords longer than 128 characters' do
-      expect(user_with_password('a' * 129)).not_to be_valid
+    it 'rejects passwords longer than 72 characters' do
+      expect(user_with_password('a' * 73)).not_to be_valid
     end
   end
 

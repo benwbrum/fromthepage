@@ -13,7 +13,7 @@ jobs:
         ci_node_index: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/willnigel23/ftp-ci:latest
+      image: ghcr.io/willnigel23/ftp-ci:ruby-3.3.14
     services:
       mysql:
         image: mariadb:11.8
@@ -61,6 +61,9 @@ jobs:
       - name: Install Ruby gems
         run: bundle install --jobs 4 --retry 3
 
+      - name: Install the same PDF dependencies as production
+        run: npm ci --omit=dev
+
       - name: Create database
         run: bundle exec rake db:create
 
@@ -107,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     container:
-      image: ghcr.io/willnigel23/ftp-ci:latest
+      image: ghcr.io/willnigel23/ftp-ci:ruby-3.3.14
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -121,7 +124,7 @@ jobs:
   solid_queue:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/willnigel23/ftp-ci:latest
+      image: ghcr.io/willnigel23/ftp-ci:ruby-3.3.14
     services:
       mysql:
         image: mariadb:11.8
