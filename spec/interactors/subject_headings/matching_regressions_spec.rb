@@ -54,6 +54,74 @@ describe 'Evidence-based LC matching', :subject_headings do
     end
   end
 
+  describe 'subdivided subject headings' do
+    it 'discovers a full authority with spaces and preserves the uploaded punctuation and URI' do
+      heading = 'Academic libraries--Oklahoma.'
+      full = record('Academic libraries--Oklahoma')
+      search('Academic libraries Oklahoma', [full.merge('aLabel' => 'Academic libraries Oklahoma')])
+      expect(result(heading, uri: 'https://example.org/local')).to include(
+        'heading' => heading, 'uri' => 'https://example.org/local', 'result' => 'formatting_suggestion',
+        'suggested_heading' => full['aLabel'], 'suggested_uri' => full['uri'])
+      expect(a_request(:get, /suggest2/).with(query: hash_including('q' => 'Academic libraries'))).not_to have_been_made
+    end
+
+    it 'preserves exact matches for literal subdivisions and normalizes separator spacing' do
+      heading = 'Academic libraries--Oklahoma--Statistics'
+      search(heading, [record(heading)])
+      expect(result(heading)['result']).to eq('exact_match')
+      expect(result('Academic libraries -- Oklahoma — Statistics.')['result']).to eq('formatting_suggestion')
+      expect(a_request(:get, /suggest2/).with(query: hash_including('q' => 'Academic libraries Oklahoma Statistics'))).not_to have_been_made
+    end
+
+    it 'reports verified components without assigning a component URI to a constructed heading' do
+      search('Academic libraries', [record('Academic libraries')])
+      search('Oklahoma', [record('Oklahoma', source: 'names', id: 'n123')], source: 'names')
+      search('Statistics', [record('Statistics', id: 'sh234')])
+      search('Periodicals', [record('Periodicals', id: 'sh345')])
+      matched = result('Academic libraries--Oklahoma--Statistics.')
+      expect(matched['result']).to eq('possible_match')
+      expect(matched['rationale']).to include('3 of 3 components', 'Review the combined heading')
+      expect(matched['suggested_heading']).to be_nil
+      expect(matched['suggested_uri']).to be_nil
+
+      partial = result('Academic libraries--Oklahoma--Stillwater--Periodicals.')
+      expect(partial['rationale']).to include('3 of 4 components', 'Unverified components: Stillwater')
+      expect(partial['suggested_uri']).to be_nil
+      expect(a_request(:get, %r{subjects/suggest2/}).with(query: hash_including('q' => 'Academic libraries'))).to have_been_made.once
+    end
+
+    it 'does not treat spaces, extra subdivisions or unverified hints as matching the full string' do
+      search('Academic libraries Oklahoma', [record('Academic libraries Oklahoma'),
+        record('Academic libraries--Oklahoma--Stillwater--History', id: 'sh456')])
+      search('Academic libraries', [record('Different topic', id: 'sh789').merge('aLabel' => 'Academic libraries')])
+      matched = result('Academic libraries--Oklahoma.')
+      expect(matched['result']).to eq('possible_match')
+      expect(matched['rationale']).to include('Related search results only')
+      expect(matched['suggested_uri']).to be_nil
+    end
+
+    it 'propagates component lookup failures and rechecks them on retry' do
+      search('Academic libraries', [record('Academic libraries')])
+      stub_request(:get, %r{subjects/suggest2/}).with(query: hash_including('q' => 'Oklahoma')).to_timeout
+      expect { result('Academic libraries--Oklahoma.') }.to raise_error(SubjectHeadings::AuthorityLookup::LookupError)
+      search('Oklahoma', [record('Oklahoma', id: 'sh234')])
+      expect(result('Academic libraries--Oklahoma.')['rationale']).to include('2 of 2 components')
+    end
+
+    it 'bounds component lookups while still checking long headings as a whole' do
+      heading = (['Libraries'] + Array.new(8, 'Unknown')).join('--')
+      expect(result(heading)['result']).to eq('no_match_found')
+      expect(a_request(:get, /suggest2/).with(query: hash_including('q' => heading.tr('-', ' ').squeeze(' ')))).to have_been_made
+      expect(a_request(:get, /suggest2/).with(query: hash_including('q' => 'Libraries'))).not_to have_been_made
+    end
+
+    it 'leaves an unrecognized constructed string unmatched and preserves single hyphens' do
+      expect(result('Unknown term--Oklahoma.')['result']).to eq('no_match_found')
+      expect(result('French-Canadian literature')['result']).to eq('no_match_found')
+      expect(a_request(:get, /suggest2/).with(query: hash_including('q' => 'French Canadian literature'))).not_to have_been_made
+    end
+  end
+
   %w[Account\ books Abstracts].each do |heading|
     it "reports multiple authorities for #{heading} only with verified matching labels" do
       subject = record(heading)

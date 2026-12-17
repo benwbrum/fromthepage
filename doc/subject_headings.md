@@ -172,8 +172,22 @@ version to avoid reusing the old keyword-only evidence.
 The report adds `authority_type` (Subject, Name, Genre/form) based on verified
 records. Multiple verified equivalent records produce `multiple_authority_matches`,
 with alternatives grouped into `subject_candidates`, `genre_form_candidates` and `name_candidates` and a blank `suggested_uri`; unrelated keyword candidates
-produce `possible_match` without replacement suggestions. A constructed heading
-with no standalone match remains `no_match_found`, with a specific explanation.
+produce `possible_match` without replacement suggestions.
+
+For subdivided headings, an additional left-anchored subject search uses spaces
+in place of `--`. The validator still checks the complete authority label or
+documented variant with subdivision boundaries intact. It treats em dashes and
+spacing around separators as formatting differences.
+
+When no complete record matches, the validator checks individual labels for
+headings of up to eight components, starting with the main heading. This follows
+the distinction between complex headings and components in
+[LC's Marva editor](https://github.com/lcnetdev/marva-quartz/blob/37638a06c0042911952d10cbdf8ccaa8fea44ece/src/lib/utils_network.js#L1705-L1747).
+A verified main heading yields `possible_match` with a count of matching labels
+and any unverified components. These checks establish label evidence only.
+The combination and order still need review, and component URIs never populate
+the suggested URI for the whole string. A heading with no evidence remains
+`no_match_found`.
 No absence of a match implies an invalid heading. Uploaded identifiers are
 preserved as data and never fetched. No authentication credential is assumed or
 added. No advertised service rate limit is assumed: the application throttles

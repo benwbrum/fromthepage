@@ -12,6 +12,7 @@ class SubjectHeadings::AuthorityLookup
       @retry_after, @status = retry_after, status
     end
   end
+  MAX_COMPONENTS = 8
   SOURCES = %w[subjects names genreForms].freeze
 
   # LC's Suggest2 contract: hits[].aLabel, suggestLabel, uri.
@@ -24,13 +25,18 @@ class SubjectHeadings::AuthorityLookup
   MADS = 'http://www.loc.gov/mads/rdf/v1#'.freeze
 
   def self.normalize(label)
-    label.to_s.gsub(/[[:space:]]+/, ' ').strip.sub(/\.\z/, '').gsub(/(?<=[[:alpha:]][[:alpha:]])\.(?=[[:alpha:]])/, '. ')
+    label.to_s.gsub(/[[:space:]]+/, ' ').strip.gsub(/ ?(?:--|—) ?/, '--')
+      .sub(/\.\z/, '').gsub(/(?<=[[:alpha:]][[:alpha:]])\.(?=[[:alpha:]])/, '. ')
   end
 
   def call(heading, identifier: nil)
     key = Digest::SHA256.hexdigest([heading, identifier].to_json)
     fetched = false
-    result = @cache.fetch("subject-headings/loc/v2/#{key}", expires_in: 7.days) do
+    normalized = self.class.normalize(heading)
+    parts = normalized.split('--', -1)
+    subdivided = parts.size > 1 && parts.none?(&:blank?)
+    version = subdivided ? 'v3' : 'v2'
+    result = @cache.fetch("subject-headings/loc/#{version}/#{key}", expires_in: 7.days) do
       fetched = true
       supplied = authority(identifier) if authority_uri(identifier)
       if supplied && equivalent?(heading, supplied)
@@ -40,7 +46,6 @@ class SubjectHeadings::AuthorityLookup
       candidates = search(heading, 'leftanchored')
       verified = verify_candidates(heading, candidates)
       next (verified + [supplied]).compact if verified.any? { |hit| hit['aLabel'] == heading }
-      normalized = self.class.normalize(heading)
       if normalized != heading
         candidates += search(normalized, 'leftanchored')
         verified += verify_candidates(heading, candidates)
@@ -50,9 +55,23 @@ class SubjectHeadings::AuthorityLookup
       end
       verified += candidates.map { |hit| authority(hit['uri']) }
       next (verified + [supplied]).compact.uniq { |hit| hit['uri'] } if verified.any? { |hit| equivalent?(heading, hit) }
-      candidates += search(heading, 'keyword')
-      verified += verify_candidates(heading, candidates)
-      (verified + [supplied].compact + candidates.map { |hit| hit.merge('evidence' => 'keyword') }).uniq { |hit| hit['uri'] }
+      if subdivided
+        # Spaces help discover candidates. Only the original subdivision boundaries
+        # count when comparing the returned authority with the uploaded heading.
+        query = parts.join(' ')
+        spaced = search(query, 'leftanchored', sources: ['subjects'])
+        verified += verify_candidates(heading, spaced, alternate: query)
+        next (verified + [supplied]).compact.uniq { |hit| hit['uri'] } if verified.any? { |hit| equivalent?(heading, hit) }
+        candidates += spaced
+      end
+      keywords = search(heading, 'keyword')
+      verified += verify_candidates(heading, keywords)
+      candidates += keywords
+      hits = (verified + [supplied].compact + candidates.map { |hit| hit.merge('evidence' => 'keyword') }).uniq { |hit| hit['uri'] }
+      if subdivided && parts.size <= MAX_COMPONENTS && verified.none? { |hit| equivalent?(heading, hit) }
+        hits.concat(component_evidence(parts))
+      end
+      hits
     end
     @logger.info("LC_AUTHORITY lookup_finished #{ { heading: heading, cache_hit: !fetched, candidates: result.size }.to_json}")
     result
@@ -99,8 +118,27 @@ class SubjectHeadings::AuthorityLookup
     Array(node && node["#{MADS}#{predicate}"]).filter_map { |value| value['@value'] if value.is_a?(Hash) }
   end
 
-  def search(heading, searchtype)
-    SOURCES.flat_map do |source|
+  # A constructed string may appear in the catalog without a standalone URI.
+  # Reuse checks for common places and form subdivisions across an entire file.
+  def component_evidence(parts)
+    return [] unless component_match?(parts.first)
+
+    missing = parts.drop(1).reject { |part| component_match?(part) }
+    [{ 'evidence' => 'components', 'missing' => missing, 'total' => parts.size }]
+  end
+
+  def component_match?(part)
+    key = Digest::SHA256.hexdigest(part)
+    @cache.fetch("subject-headings/component/v1/#{key}", expires_in: 7.days) do
+      SOURCES.any? do |source|
+        candidates = search(part, 'leftanchored', sources: [source])
+        verify_candidates(part, candidates).any? { |hit| equivalent?(part, hit) }
+      end
+    end
+  end
+
+  def search(heading, searchtype, sources: SOURCES)
+    sources.flat_map do |source|
       uri = URI("https://id.loc.gov/authorities/#{source}/suggest2/")
       uri.query = URI.encode_www_form(q: heading, count: 20, searchtype: searchtype)
       data = request_json(uri, source)
@@ -114,10 +152,11 @@ class SubjectHeadings::AuthorityLookup
     end.uniq { |hit| hit['uri'] }
   end
 
-  def verify_candidates(heading, hits)
+  def verify_candidates(heading, hits, alternate: nil)
+    labels = [self.class.normalize(heading), alternate].compact
     hits.select do |hit|
-      !hit['aLabel'].is_a?(String) || self.class.normalize(hit['aLabel']) == self.class.normalize(heading) ||
-        self.class.normalize(hit['suggestLabel']) == self.class.normalize(heading)
+      !hit['aLabel'].is_a?(String) || labels.include?(self.class.normalize(hit['aLabel'])) ||
+        labels.include?(self.class.normalize(hit['suggestLabel']))
     end.map { |hit| authority(hit['uri']) }
   end
 
