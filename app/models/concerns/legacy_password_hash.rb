@@ -11,6 +11,11 @@
 # Sessions and remember-me cookies are tied to authenticatable_salt, which stays password_salt (as it
 # was under devise-encryptable). An upgrade doesn't touch password_salt, so nobody is logged out by it.
 # Setting a new password does regenerate it, which still ends the user's other sessions.
+
+# bcrypt only comes in through Devise, which requires it lazily (Devise::Encryptor). A fresh process can
+# wrap a legacy hash before anything has loaded it, so require it here.
+require 'bcrypt'
+
 module LegacyPasswordHash
   extend ActiveSupport::Concern
 
