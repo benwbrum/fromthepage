@@ -178,5 +178,48 @@ describe Work::Export::Lib::Utils do
 
       expect(result).to include('\\textbf{100\\%}')
     end
+
+    context 'with tables that have no tbody' do
+      it 'renders rows placed directly under table' do
+        xml = '<page><table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table></page>'
+
+        result = described_class.xml_to_latex(page: page, xml_text: xml)
+
+        expect(result).to include("\\begin{xltabular}{\\textwidth}{XX}\n")
+        expect(result).to include("a & b \\\\\nc & d \\\\\n")
+      end
+
+      it 'renders row/cell tables' do
+        xml = '<page><table><row><cell>a</cell><cell>b</cell></row></table></page>'
+
+        result = described_class.xml_to_latex(page: page, xml_text: xml)
+
+        expect(result).to include("a & b \\\\\n")
+      end
+
+      it 'keeps header rows and renders direct rows as the body' do
+        xml = '<page><table><thead><tr><th>H1</th><th>H2</th></tr></thead>' \
+              '<tr><td>a</td><td>b</td></tr></table></page>'
+
+        result = described_class.xml_to_latex(page: page, xml_text: xml)
+
+        expect(result).to include("\\toprule\nH1 & H2 \\\\\n\\midrule\na & b \\\\\n\\bottomrule")
+      end
+
+      it 'renders tbody rows and direct rows in document order' do
+        xml = '<page><table><tbody><tr><td>first</td></tr></tbody><tr><td>second</td></tr></table></page>'
+
+        result = described_class.xml_to_latex(page: page, xml_text: xml)
+
+        expect(result).to include("first \\\\\nsecond \\\\\n")
+      end
+
+      it 'skips an empty table instead of raising' do
+        result = described_class.xml_to_latex(page: page, xml_text: '<page><p>Before</p><table></table></page>')
+
+        expect(result).to start_with('Before')
+        expect(result).not_to include('xltabular')
+      end
+    end
   end
 end
