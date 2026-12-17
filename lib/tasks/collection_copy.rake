@@ -2,7 +2,8 @@
 module CollectionCopyHelper
   # Copy uploaded page image files to prevent sharing between collections
   def self.copy_page_image_files(source_page, target_page)
-    if ACTIVE_STORAGE_ENABLED
+    # A page uploaded while ActiveStorage was set up keeps its attachment after it is turned off
+    if ACTIVE_STORAGE_ENABLED || source_page.image.attached?
       # Only copy files for uploaded images (not IIIF or Internet Archive)
       return if !source_page.image.attached? && source_page.base_image.blank?
       return if source_page.sc_canvas.present?
@@ -72,6 +73,8 @@ module CollectionCopyHelper
       # Update the target page's base_image attribute to point to the new file
       # Note: base_image is stored as absolute path matching the pattern from Page::Lib::Common
       target_page.base_image = target_base_path
+      # Only the base image is copied, not the legacy scaled copies (`_1.jpg`...) that rotation reads
+      target_page.shrink_factor = 0
       target_page.save!
 
       # Reload to ensure thumbnail_filename uses the updated base_image

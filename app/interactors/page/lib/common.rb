@@ -30,7 +30,7 @@ module Page::Lib::Common
   def assign_dimensions
     File.unlink @page.thumbnail_filename if File.exist?(@page.thumbnail_filename)
 
-    image = Magick::ImageList.new(@page.base_image)
+    image = Magick::ImageList.new(@page.scaled_image(0))
     @page.base_width = image.columns
     @page.base_height = image.rows
     @page.save!

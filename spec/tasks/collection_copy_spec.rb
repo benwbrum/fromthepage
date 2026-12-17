@@ -35,6 +35,19 @@ RSpec.describe 'Collection Copy Rake Task' do
         FileUtils.rm_f(path)
       end
 
+      it 'does not keep the source shrink_factor, since scaled copies are not copied' do
+        stub_const('ACTIVE_STORAGE_ENABLED', false)
+        source_page.update_columns(shrink_factor: 2)
+        path = Rails.root.join('public/images/working/upload', "#{target_page.id}.jpg").to_s
+        target_page.update_columns(shrink_factor: 2)
+
+        CollectionCopyHelper.copy_page_image_files(source_page, target_page)
+
+        expect(target_page.reload.shrink_factor).to eq(0)
+      ensure
+        FileUtils.rm_f(path)
+      end
+
       it 'copies the base image file to active_storage when it is set up' do
         stub_const('ACTIVE_STORAGE_ENABLED', true)
 
@@ -61,6 +74,16 @@ RSpec.describe 'Collection Copy Rake Task' do
         target_page.reload
 
         expect(target_page.image.attached?).to be_truthy
+      end
+
+      it 'attaches the source image even when ActiveStorage is off' do
+        stub_const('ACTIVE_STORAGE_ENABLED', false)
+
+        CollectionCopyHelper.copy_page_image_files(source_page, target_page)
+
+        target_page.reload
+        expect(target_page.image.attached?).to be_truthy
+        expect(target_page.image.blob).to eq(source_page.image.blob)
       end
     end
 

@@ -12,7 +12,8 @@ class Page::Rotate < ApplicationInteractor
   end
 
   def perform
-    if ACTIVE_STORAGE_ENABLED
+    # A page uploaded while ActiveStorage was set up keeps its attachment after it is turned off
+    if ACTIVE_STORAGE_ENABLED || @page.image.attached?
       ensure_active_storage_image!
 
       filename = @page.image.filename.to_s

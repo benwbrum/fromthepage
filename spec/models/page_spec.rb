@@ -495,6 +495,29 @@ describe Page do
     end
   end
 
+  describe '#scaled_image' do
+    let(:upload_dir) { "#{Rails.root}/public/images/uploaded/12" }
+
+    it 'returns the base image on disk for factor 0' do
+      page = build_stubbed(:page, base_image: "#{upload_dir}/scan.jpg")
+
+      expect(page.scaled_image(0)).to eq("#{upload_dir}/scan.jpg")
+    end
+
+    it 'adds the factor before the .jpg extension only' do
+      page = build_stubbed(:page, base_image: "#{upload_dir}/xjpg_scan.jpg")
+
+      expect(page.scaled_image(1)).to eq("#{upload_dir}/xjpg_scan_1.jpg")
+    end
+
+    it 'resolves a path saved under an old release directory into the current public folder' do
+      page = build_stubbed(:page, base_image: '/srv/app/releases/20250101/public/images/uploaded/12/scan.jpg')
+
+      expect(page.scaled_image(0)).to eq("#{upload_dir}/scan.jpg")
+      expect(page.scaled_image(2)).to eq("#{upload_dir}/scan_2.jpg")
+    end
+  end
+
   describe '#ai_plaintext_has_emoji_placeholders?' do
     let(:page) { build_stubbed(:page) }
 

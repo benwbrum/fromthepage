@@ -81,5 +81,50 @@ describe Page::Rotate do
     ensure
       FileUtils.rm_f([path, page.thumbnail_filename])
     end
+
+    context 'when ActiveStorage is off' do
+      let(:upload_dir) { Rails.root.join('public/images/working/upload') }
+      let(:path) { upload_dir.join("rotate_spec_#{page.id}.jpg").to_s }
+      let(:scaled_path) { upload_dir.join("rotate_spec_#{page.id}_1.jpg").to_s }
+
+      before do
+        stub_const('ACTIVE_STORAGE_ENABLED', false)
+        FileUtils.mkdir_p(upload_dir)
+        [path, scaled_path].each { |file| FileUtils.cp(Rails.root.join('test_data/images/pages/sanskrit.jpg'), file) }
+      end
+
+      after { FileUtils.rm_f([path, scaled_path, page.thumbnail_filename]) }
+
+      it 'rotates the scaled copies and finds files saved under an old release directory' do
+        page.update!(base_image: "/srv/app/releases/20250101/public/images/working/upload/rotate_spec_#{page.id}.jpg",
+                     shrink_factor: 1)
+
+        expect(result.success?).to be_truthy
+
+        page.reload
+        expect(page.base_width).to eq(original_base_height)
+        expect(page.base_height).to eq(original_base_width)
+        [path, scaled_path].each do |file|
+          rotated = Magick::Image.ping(file).first
+          expect([rotated.columns, rotated.rows]).to eq([original_base_height, original_base_width])
+        end
+      end
+    end
+  end
+
+  context 'when ActiveStorage is off but the page image is an attachment' do
+    let(:orientation) { 90 }
+
+    before { stub_const('ACTIVE_STORAGE_ENABLED', false) }
+
+    it 'rotates the attached image' do
+      expect(page.base_image).to be_blank
+      expect(result.success?).to be_truthy
+
+      page.reload
+      expect(page.image.attached?).to be_truthy
+      expect(page.base_width).to eq(original_base_height)
+      expect(page.base_height).to eq(original_base_width)
+    end
   end
 end
