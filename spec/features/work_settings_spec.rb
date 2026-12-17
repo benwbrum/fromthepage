@@ -96,9 +96,11 @@ describe "Work Settings" do
     # Verify the revert button is visible
     expect(page).to have_button('Revert')
 
-    # Clear the conventions field and leave it; the form submits itself on change
+    # Clear the conventions field and save
+    # fill_in with '' clears the field through Selenium, which fires a change event, and the form auto-submits
+    # on change. Clicking save as well would send a second submit that races the first, so wait for the
+    # auto-submit instead.
     page.fill_in('work_transcription_conventions', with: '')
-    page.find('#work_transcription_conventions').send_keys(:tab)
 
     expect(page).to have_content("Work updated successfully")
 

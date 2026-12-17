@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-ruby '3.3.5'
+ruby '3.3.14'
 
 gem 'rails', '~> 7.2.1'
 gem 'puma'
@@ -163,3 +163,5 @@ group :test do
   gem 'webmock', require: false
   gem 'with_model'
 end
+
+gem 'base64'

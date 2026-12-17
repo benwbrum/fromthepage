@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'open3'
 
 describe Work::Export::GroverPrintable do
   before do
@@ -13,19 +14,13 @@ describe Work::Export::GroverPrintable do
     File.read(Rails.root.join('test_data', 'transcripts', 'special_tags.txt'))
   end
 
-  let(:tex_text) do
-    File.read(Rails.root.join('test_data', 'transcripts', 'special_tags.tex.erb'))
+  let(:xml_text) do
+    File.read(Rails.root.join('test_data', 'transcripts', 'special_tags.xml'))
   end
 
   let!(:page) do
     create(:page, title: 'Special Tags Page', work: work, source_text: source_text, xml_text: xml_text, search_text: 'Search text',
       status: :transcribed)
-  end
-  let!(:page) do
-    page = create(:page, title: 'Special Tags Page', work: work, search_text: 'Search text', status: :transcribed)
-    page.update!(source_text: source_text)
-
-    page
   end
   let!(:deed) { create(:deed, deed_type: DeedType::WORK_ADDED, work: work, collection: collection, user: owner) }
 
@@ -43,8 +38,19 @@ describe Work::Export::GroverPrintable do
     ).call
   end
 
-  it 'generates successfully' do
-    expect(result.success?).to be_truthy
-    expect(result.file).to be_present
+  it 'renders a PDF from the human transcription through Grover' do
+    expect(result.success?).to be_truthy, result.full_errors.to_s
+    text, error, status = Open3.capture3('pdftotext', '-', '-', stdin_data: result.file, binmode: true)
+    expect(status).to be_success, error
+    expect(text).to include(page.title, 'December 9, 2020')
+  end
+
+  # An https display_url makes Chrome upgrade http <img> requests with no
+  # fallback, which drops IIIF/Internet Archive and host:port images from PDFs.
+  it 'serves the export HTML from a reserved http placeholder so http images load' do
+    display_url = URI.parse(Grover.configuration.options[:display_url])
+
+    expect(display_url.scheme).to eq('http')
+    expect(display_url.host).to end_with('.invalid')
   end
 end
