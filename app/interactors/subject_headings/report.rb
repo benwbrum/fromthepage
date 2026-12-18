@@ -38,12 +38,19 @@ class SubjectHeadings::Report
       [exact, 'exact_match', "Matches an LC #{exact.first['authority_type'].downcase} authority."]
     elsif normalized.any?
       period_only = normalized.all? { |hit| hit['aLabel'].sub(/\.\z/, '') == row['heading'].sub(/\.\z/, '') }
-      [normalized, 'formatting_suggestion', period_only ? 'Terminal period differs from authorized label.' : 'Spacing differs from authorized label.']
+      [normalized, 'formatting_suggestion', period_only ? 'Terminal period differs from authorized label.' : 'Spacing or separator formatting differs from authorized label.']
     elsif variants.any?
       [variants, 'variant_match', 'Documented variant of the authorized label.']
     else
+      components = hits.find { |hit| hit['evidence'] == 'components' }
       rationale = if hits.any? { |hit| hit['identifier_mismatch'] }
         'Supplied identifier has a different authorized label; review it.'
+      elsif components
+        missing = components.fetch('missing')
+        total = components.fetch('total')
+        message = "LC records match #{total - missing.size} of #{total} components. Review the combined heading."
+        message += " Unverified components: #{missing.join(', ')}." if missing.any?
+        message
       elsif hits.any?
         'Related search results only; no equivalent authority verified.'
       elsif row['heading'].include?('--')
