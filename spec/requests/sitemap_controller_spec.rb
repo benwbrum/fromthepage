@@ -1,6 +1,14 @@
 require 'spec_helper'
 
 RSpec.describe SitemapController, type: :request do
+  around do |example|
+    DatabaseCleaner.cleaning do
+      # Each sitemap returns at most 1,000 entries. Keep earlier examples off the first page.
+      Collection.unrestricted.update_all(visibility: :private)
+      example.run
+    end
+  end
+
   let!(:owner) { create(:unique_user, :owner) }
   let!(:collection) { create(:collection, owner: owner, is_active: true, visibility: :public) }
   let!(:work) { create(:work, collection: collection) }

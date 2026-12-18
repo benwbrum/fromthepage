@@ -27,7 +27,7 @@ require 'safe_http'
 class ScManifest < ApplicationRecord
   # Custom error for version mismatches
   class VersionMismatchError < StandardError; end
-  belongs_to :work, optional: true
+  belongs_to :work, optional: true, touch: true
   belongs_to :sc_collection, optional: true
   belongs_to :collection, optional: true
 

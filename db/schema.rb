@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_09_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_18_000000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -1072,6 +1072,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_000000) do
     t.datetime "notified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "checkpoint", size: :long
+    t.string "worker_attempt"
     t.index ["transcription_field_id"], name: "index_subject_heading_validations_on_transcription_field_id", unique: true
   end
 
@@ -1542,6 +1544,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_09_000000) do
     t.datetime "most_recent_deed_created_at", precision: nil
     t.boolean "edit_metadata_after_split", default: false, null: false
     t.integer "split_from_work_id"
+    t.datetime "updated_at", default: -> { "current_timestamp(6)" }, null: false
     t.index ["collection_id", "title"], name: "index_works_on_collection_id_and_title", length: { title: 255 }
     t.index ["collection_id"], name: "index_works_on_collection_id"
     t.index ["metadata_description_version_id"], name: "index_works_on_metadata_description_version_id"
