@@ -192,22 +192,21 @@ class IiifController < ApplicationController
       )
 
     latest_page_update, page_count, latest_ai_update, ai_count = stats
-    latest_update = [latest_page_update, latest_ai_update].compact.max
-    # Works have no updated_at, so key both caches on the metadata we actually export.
-    metadata = [dc_source_from_work(work)].compact + work.merge_metadata
+    latest_update = [work.updated_at, latest_page_update, latest_ai_update].compact.max
     cache_key = [
-      'iiif-v2-manifest-v1',
-      "work-#{work.id}",
-      Digest::SHA256.hexdigest(metadata.to_json),
-      latest_update&.to_i,
+      'iiif-v2-manifest-v2',
+      work.cache_key_with_version,
+      latest_page_update&.iso8601(6),
       page_count,
+      latest_ai_update&.iso8601(6),
       ai_count
     ]
 
-    # Page timestamps alone cannot validate metadata-only edits.
-    if stale?(etag: cache_key, public: true, cache_control: { no_cache: true })
+    # HTTP dates have whole-second precision. Only advertise a date once that second has ended.
+    last_modified = latest_update if latest_update < Time.current.change(usec: 0)
+    if stale?(etag: cache_key, last_modified: last_modified, public: true, cache_control: { no_cache: true })
       json_manifest = Rails.cache.fetch(cache_key, expires_in: 1.day) do
-        build_iiif_manifest(work, metadata).to_json(pretty: true)
+        build_iiif_manifest(work).to_json(pretty: true)
       end
 
       render plain: json_manifest, content_type: 'application/json'
@@ -1070,7 +1069,7 @@ private
     service
   end
 
-  def build_iiif_manifest(work, metadata)
+  def build_iiif_manifest(work)
     work_id = work.id
     seed = {
       '@id' => url_for({ controller: 'iiif', action: 'manifest', id: work_id, only_path: false }),
@@ -1079,7 +1078,7 @@ private
 
     manifest = IIIF::Presentation::Manifest.new(seed)
     manifest.label = work.title
-    manifest.metadata = metadata
+    manifest.metadata = [dc_source_from_work(work)].compact + work.merge_metadata
 
     if work.sc_manifest
       manifest.description = 'This is an annotated version of the original manifest produced by FromThePage'
