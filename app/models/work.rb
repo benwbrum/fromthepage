@@ -38,6 +38,7 @@
 #  transcription_version           :integer          default(0)
 #  translation_instructions        :text(65535)
 #  uploaded_filename               :string(255)
+#  updated_at                      :datetime         not null
 #  collection_id                   :integer
 #  metadata_description_version_id :integer
 #  next_untranscribed_page_id      :integer
@@ -61,6 +62,8 @@ class Work < ApplicationRecord
   include EdtfDate
   extend FriendlyId
   friendly_id :slug_candidates, use: %i[slugged history]
+
+  alias_attribute :created_at, :created_on
 
   PUBLIC_ATTRIBUTES = %w[
     title

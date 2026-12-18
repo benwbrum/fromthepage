@@ -7,6 +7,18 @@ describe Work do
   after :each do
     DatabaseCleaner.clean
   end
+
+  it 'preserves the original creation date and timestamps metadata edits' do
+    work = create(:work, created_on: 1.year.ago, updated_at: 1.day.ago).reload
+    created_on = work.created_on
+    previous_update = work.updated_at
+
+    work.update!(author: 'Example author')
+
+    expect(work.reload.created_at).to eq(created_on)
+    expect(work.updated_at).to be > previous_update
+  end
+
   describe '#supports_indexing?' do
     it "returns true if a work's collection does not have subjects disabled" do
       collection = create(:collection, :with_pages, subjects_disabled: false)

@@ -21,10 +21,13 @@
 #  index_sc_manifests_on_sc_collection_id  (sc_collection_id)
 #  index_sc_manifests_on_work_id           (work_id)
 #
+
+require 'safe_http'
+
 class ScManifest < ApplicationRecord
   # Custom error for version mismatches
   class VersionMismatchError < StandardError; end
-  belongs_to :work, optional: true
+  belongs_to :work, optional: true, touch: true
   belongs_to :sc_collection, optional: true
   belongs_to :collection, optional: true
 
@@ -59,7 +62,7 @@ class ScManifest < ApplicationRecord
     uri = URI.parse(at_id)
     raise ArgumentError, 'manifest URL must use HTTP or HTTPS' unless uri.is_a?(URI::HTTP)
 
-    manifest_for_v2_service(at_id, IIIF::Service.parse(uri.open.read))
+    manifest_for_v2_service(at_id, IIIF::Service.parse(SafeHttp.get(uri)))
   end
 
   def self.manifest_for_v2_service(at_id, service)
