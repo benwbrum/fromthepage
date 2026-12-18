@@ -15,8 +15,6 @@ class IiifController < ApplicationController
     'notes'         => :notes
   }.freeze
 
-  MANIFEST_EXPIRES_AT = 1.day
-
   def load_objects_from_ids
     if params[:page_id] && params[:page_id] =~ /^\d+$/
       @page = Page.find(params[:page_id].to_i)
@@ -194,18 +192,19 @@ class IiifController < ApplicationController
       )
 
     latest_page_update, page_count, latest_ai_update, ai_count = stats
-    latest_update = [latest_page_update, latest_ai_update].compact.max
+    latest_update = [work.updated_at, latest_page_update, latest_ai_update].compact.max
     cache_key = [
-      'iiif-v2-manifest-v1',
-      "work-#{work.id}",
-      latest_update&.to_i,
+      'iiif-v2-manifest-v2',
+      work.cache_key_with_version,
+      latest_page_update&.iso8601(6),
       page_count,
+      latest_ai_update&.iso8601(6),
       ai_count
     ]
 
-    expires_in MANIFEST_EXPIRES_AT, public: true
-
-    if stale?(etag: cache_key, last_modified: latest_update)
+    # HTTP dates have whole-second precision. Only advertise a date once that second has ended.
+    last_modified = latest_update if latest_update < Time.current.change(usec: 0)
+    if stale?(etag: cache_key, last_modified: last_modified, public: true, cache_control: { no_cache: true })
       json_manifest = Rails.cache.fetch(cache_key, expires_in: 1.day) do
         build_iiif_manifest(work).to_json(pretty: true)
       end

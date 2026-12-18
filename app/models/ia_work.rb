@@ -35,7 +35,7 @@ class IaWork < ApplicationRecord
   DESCRIPTION_MAX_LENGTH = 16.megabytes - 1
 
   belongs_to :user, optional: true
-  belongs_to :work, optional: true
+  belongs_to :work, optional: true, touch: true
   has_many :ia_leaves, class_name: 'IaLeaf'
 
   validates :description, html: true, length: { maximum: DESCRIPTION_MAX_LENGTH }

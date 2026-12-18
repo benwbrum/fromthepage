@@ -15,6 +15,9 @@
 #
 #  index_sc_collections_on_collection_id  (collection_id)
 #
+
+require 'safe_http'
+
 class ScCollection < ApplicationRecord
   belongs_to :collection, optional: true
   has_many :sc_manifests
@@ -55,8 +58,7 @@ class ScCollection < ApplicationRecord
     uri = URI.parse(at_id)
     raise ArgumentError, 'collection URL must use HTTP or HTTPS' unless uri.is_a?(URI::HTTP)
 
-    connection = uri.open
-    collection_json = connection.read
+    collection_json = SafeHttp.get(uri)
     # collection_json = TEST_COLLECTION
     service = IIIF::Service.parse(collection_json)
     sc_collection = ScCollection.where(at_id: at_id).first || ScCollection.new

@@ -104,6 +104,23 @@ describe Work::Export::Printable do
       expect(status.success?).to be(true), error
       expect(output).to include(image_url)
     end
+
+    it 'leaves out a facing image that could not be loaded' do
+      exporter = described_class.new(
+        work: work,
+        format: 'pdf',
+        edition: 'facing',
+        include_metadata: false,
+        include_contributors: false,
+        include_notes: false,
+        preserve_lb: false,
+        time: time
+      )
+      allow(exporter).to receive(:pages).and_return([page])
+      allow(page).to receive(:normalized_image_url_for_download).and_return(nil)
+
+      expect(exporter.tex_string_for_conversion).not_to include('\\includegraphics')
+    end
   end
 
   describe '#tex_string_for_conversion' do

@@ -7,7 +7,10 @@ require 'shellwords'
 
 class ScCollectionsController < ApplicationController
   before_action :set_sc_collection, only: %i[show edit update destroy explore_manifest import_manifest]
-  before_action :require_authenticated_user, only: %i[import_collection convert_manifest cdm_bulk_import_new cdm_bulk_import_create import_ia]
+  before_action :require_authenticated_user, only: [
+    :import, :explore_manifest, :explore_collection, :import_collection, :convert_manifest,
+    :import_cdm, :import_ia, :cdm_bulk_import_new, :cdm_bulk_import_create
+  ]
 
   respond_to :html
 

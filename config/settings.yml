@@ -3,6 +3,9 @@ slack_webhook:
   channel: '#solid-queue-health-check'
   url: <%= ENV['SLACK_WEBHOOK_URL'] %>
   username: bot
+outbound_http:
+  # Internal hosts that imports may fetch from, separated by commas (see lib/safe_http.rb)
+  allowed_hosts: <%= ENV['OUTBOUND_ALLOWED_HOSTS'] %>
 spammy_emails:
   tlds:
     - io
