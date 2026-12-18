@@ -15,8 +15,6 @@ class IiifController < ApplicationController
     'notes'         => :notes
   }.freeze
 
-  MANIFEST_EXPIRES_AT = 1.day
-
   def load_objects_from_ids
     if params[:page_id] && params[:page_id] =~ /^\d+$/
       @page = Page.find(params[:page_id].to_i)
@@ -195,19 +193,21 @@ class IiifController < ApplicationController
 
     latest_page_update, page_count, latest_ai_update, ai_count = stats
     latest_update = [latest_page_update, latest_ai_update].compact.max
+    # Works have no updated_at, so key both caches on the metadata we actually export.
+    metadata = [dc_source_from_work(work)].compact + work.merge_metadata
     cache_key = [
       'iiif-v2-manifest-v1',
       "work-#{work.id}",
+      Digest::SHA256.hexdigest(metadata.to_json),
       latest_update&.to_i,
       page_count,
       ai_count
     ]
 
-    expires_in MANIFEST_EXPIRES_AT, public: true
-
-    if stale?(etag: cache_key, last_modified: latest_update)
+    # Page timestamps alone cannot validate metadata-only edits.
+    if stale?(etag: cache_key, public: true, cache_control: { no_cache: true })
       json_manifest = Rails.cache.fetch(cache_key, expires_in: 1.day) do
-        build_iiif_manifest(work).to_json(pretty: true)
+        build_iiif_manifest(work, metadata).to_json(pretty: true)
       end
 
       render plain: json_manifest, content_type: 'application/json'
@@ -1070,7 +1070,7 @@ private
     service
   end
 
-  def build_iiif_manifest(work)
+  def build_iiif_manifest(work, metadata)
     work_id = work.id
     seed = {
       '@id' => url_for({ controller: 'iiif', action: 'manifest', id: work_id, only_path: false }),
@@ -1079,7 +1079,7 @@ private
 
     manifest = IIIF::Presentation::Manifest.new(seed)
     manifest.label = work.title
-    manifest.metadata = [dc_source_from_work(work)].compact + work.merge_metadata
+    manifest.metadata = metadata
 
     if work.sc_manifest
       manifest.description = 'This is an annotated version of the original manifest produced by FromThePage'

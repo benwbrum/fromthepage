@@ -16,6 +16,45 @@ describe 'IIIF Manifests API' do
     expect(json['within']['@id']).to eql("http://www.example.com/iiif/collection/cs-pierce")
   end
 
+  context 'with a cached manifest' do
+    let(:work) { create(:work, :with_pages, collection: collections(:collection_1), author: 'Example A') }
+    let(:path) { iiif_manifest_path(work.id) }
+
+    before do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      get path
+      expect(JSON.parse(response.body)['metadata']).to include('label' => 'Author', 'value' => 'Example A')
+    end
+
+    it 'refreshes cached JSON after a metadata-only edit' do
+      work.update!(author: 'Example B')
+      get path
+
+      expect(JSON.parse(response.body)['metadata']).to include('label' => 'Author', 'value' => 'Example B')
+    end
+
+    it 'does not use a page timestamp to validate a metadata-only edit' do
+      page_time = work.pages.maximum(:updated_at).httpdate
+      work.update!(author: nil)
+      get path, headers: { 'If-Modified-Since' => page_time }
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['metadata']).not_to include(a_hash_including('label' => 'Author'))
+    end
+
+    it 'revalidates the manifest and only returns 304 while the metadata is unchanged' do
+      headers = { 'If-None-Match' => response.headers['ETag'] }
+      get path, headers: headers
+      expect(response).to have_http_status(:not_modified)
+
+      work.update!(author: 'Example B')
+      get path, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Cache-Control']).to include('no-cache')
+      expect(JSON.parse(response.body)['metadata']).to include('label' => 'Author', 'value' => 'Example B')
+    end
+  end
+
   it 'blocks access to private collections without API access' do
     collection = create(:collection, :private, owner_user_id: owner.id)
     work = create(:work, collection: collection, owner_user_id: owner.id)
