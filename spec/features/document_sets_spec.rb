@@ -3,6 +3,8 @@
 require 'spec_helper'
 
 describe 'document sets' do
+  include ActiveJob::TestHelper
+
   let(:owner) { create(:unique_user, :owner) }
   # The collaborator select only renders the first 100 users by display_name (the rest are
   # reached via select2 AJAX search, which this non-JS spec can't use). Leading zeros sort
@@ -263,6 +265,8 @@ describe 'document sets' do
     page.find('a', text: "Test private note").click
     expect(page.current_path).to eq collection_display_page_path(document_set.owner, document_set, document_set.works.first, document_set.works.first.pages.first)
     page.find('.user-bubble_content', text: "Test private note")
+
+    perform_enqueued_jobs
 
     # test activity stream for set
     visit collection_path(document_set.owner, document_set)
