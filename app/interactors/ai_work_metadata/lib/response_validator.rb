@@ -66,11 +66,11 @@ class AiWorkMetadata::Lib::ResponseValidator
   def validate_select(field, value)
     return unless field.options.present?
 
-    valid_options = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
+    valid_options = TranscriptionField.option_list(field.options, field.input_type)
     return if valid_options.include?(value.to_s)
 
     @errors << "Field \"#{field.label}\" (#{field.id}): invalid select value \"#{value}\", " \
-               "expected one of: #{valid_options.join(', ')}"
+               "expected one of: #{JSON.generate(valid_options)}"
   end
 
   def validate_multiselect(field, value)
@@ -81,11 +81,11 @@ class AiWorkMetadata::Lib::ResponseValidator
 
     return unless field.options.present?
 
-    valid_options = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
+    valid_options = TranscriptionField.option_list(field.options, field.input_type)
     invalid_values = value.map(&:to_s) - valid_options
     return if invalid_values.empty?
 
     @errors << "Field \"#{field.label}\" (#{field.id}): invalid multiselect value(s) \"#{invalid_values.join(', ')}\", " \
-               "expected one of: #{valid_options.join(', ')}"
+               "expected one of: #{JSON.generate(valid_options)}"
   end
 end

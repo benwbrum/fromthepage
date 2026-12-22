@@ -82,8 +82,8 @@ class AiWorkMetadata::Lib::PromptBuilder
   def format_field(field)
     desc = "- #{field.id} \"#{field.label}\" (#{field.input_type})"
     if %w[select multiselect].include?(field.input_type)
-      opts = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
-      desc += ", options: [#{opts.join(', ')}]" if opts.any?
+      opts = TranscriptionField.option_list(field.options, field.input_type)
+      desc += ", options: #{JSON.generate(opts)}" if opts.any?
     end
     desc
   end
@@ -97,10 +97,10 @@ class AiWorkMetadata::Lib::PromptBuilder
     case field.input_type
     when 'date' then 'YYYY-MM-DD'
     when 'select'
-      opts = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
+      opts = TranscriptionField.option_list(field.options, field.input_type)
       opts.first || 'option_value'
     when 'multiselect'
-      opts = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
+      opts = TranscriptionField.option_list(field.options, field.input_type)
       opts.first(1).presence || ['option_value']
     else
       'extracted text'

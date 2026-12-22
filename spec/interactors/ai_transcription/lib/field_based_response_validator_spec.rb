@@ -84,6 +84,24 @@ describe AiTranscription::Lib::FieldBasedResponseValidator do
         end
       end
 
+      context 'with options containing commas' do
+        let!(:select_field) do
+          create(:transcription_field, label: 'Residence',
+                 input_type: 'select', options: 'Beaver, Utah;Cache, Utah',
+                 collection: collection, position: 2, line_number: 2)
+        end
+
+        it 'accepts a whole option value' do
+          json = JSON.generate(text_field.id.to_s => 'John', select_field.id.to_s => 'Beaver, Utah')
+          expect(validator_for(json).valid?).to be true
+        end
+
+        it 'rejects a fragment of an option' do
+          json = JSON.generate(text_field.id.to_s => 'John', select_field.id.to_s => 'Beaver')
+          expect(validator_for(json).valid?).to be false
+        end
+      end
+
       context 'with trailing semicolons in options' do
         let!(:select_field) do
           create(:transcription_field, label: 'Amendment',
