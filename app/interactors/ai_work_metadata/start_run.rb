@@ -39,6 +39,7 @@ class AiWorkMetadata::StartRun < ApplicationInteractor
   end
 
   # Chooses the run's works and queues their drafts. Called once the collection is transcribed.
+  # If that fails, the run is deleted and the error raised again.
   def self.begin!(run)
     run.with_lock do
       return false unless run.waiting?
@@ -56,6 +57,10 @@ class AiWorkMetadata::StartRun < ApplicationInteractor
       run.update!(started_at: Time.current)
     end
     true
+  rescue StandardError
+    # A run that can't start would otherwise wait forever and block new runs for the collection
+    AiWorkMetadataRun.where(id: run.id, started_at: nil).destroy_all
+    raise
   end
 
   # The collection's sample set, or nil

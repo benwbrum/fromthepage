@@ -163,4 +163,36 @@ describe AiWorkMetadata::BulkCreate do
       expect(result.full_errors.message).to eq('User has no permission to create AiWorkMetadata on this work')
     end
   end
+
+  context "when one work's text is too long for a prompt" do
+    before do
+      stub_const('AiWorkMetadata::MAX_PROMPT_BYTES', 50_000)
+      allow_any_instance_of(Work).to receive(:plaintext_for_ai) { |work| work.id == work_1.id ? 'x' * 60_000 : 'Short text' }
+    end
+
+    it 'fails that work alone and drafts the others' do
+      expect(result).to be_success
+      long_draft = work_1.ai_work_metadata.sole
+      expect(long_draft).to be_status_error
+      expect(long_draft.prompt).to be_nil
+      expect(long_draft.metadata['error_message']).to include('too long for an AI metadata draft')
+      expect(work_2.ai_work_metadata.sole).to be_status_processing
+    end
+
+    it 'fails an existing draft that would be requeued' do
+      draft = create(:ai_work_metadata, work_id: work_1.id, status: :finished, prompt: 'Old prompt',
+                                        metadata_json: { text_field.id.to_s => nil })
+
+      expect(result).to be_success
+      expect(draft.reload).to be_status_error
+      expect(draft.metadata['error_message']).to include('too long for an AI metadata draft')
+    end
+  end
+
+  it 'stores prompts longer than 64 KB' do
+    allow_any_instance_of(Work).to receive(:plaintext_for_ai).and_return('x' * 100_000)
+
+    expect(result).to be_success
+    expect(work_1.ai_work_metadata.sole.prompt.bytesize).to be > 100_000
+  end
 end

@@ -82,4 +82,29 @@ describe AiWorkMetadata::StartRun do
     expect(result.run).not_to be_waiting
     expect(result.run.ai_work_metadata.pluck(:status).uniq).to eq(['new'])
   end
+
+  context 'when the drafts cannot be created' do
+    before do
+      transcribe_all
+      allow(AiWorkMetadata::BulkCreate).to receive(:new).and_wrap_original do |original, **args|
+        original.call(**args).tap { |bulk| allow(bulk).to receive(:perform).and_raise('Database error') }
+      end
+    end
+
+    it 'reports the error and deletes the run so a new one can start' do
+      result = start(:all)
+
+      expect(result).not_to be_success
+      expect(result.full_errors.message).to eq('Database error')
+      expect(AiWorkMetadataRun.where(collection_id: collection.id)).to be_empty
+      expect(AiWorkMetadata.where(work_id: works.map(&:id))).to be_empty
+    end
+
+    it 'deletes a run that was waiting for transcription' do
+      run = collection.ai_work_metadata_runs.create!(kind: 'all', user: owner)
+
+      expect { described_class.begin!(run) }.to raise_error('Database error')
+      expect(AiWorkMetadataRun.exists?(run.id)).to be(false)
+    end
+  end
 end
