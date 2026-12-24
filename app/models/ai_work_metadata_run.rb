@@ -1,3 +1,28 @@
+# == Schema Information
+#
+# Table name: ai_work_metadata_runs
+#
+#  id                     :bigint           not null, primary key
+#  example_work_ids       :text(65535)
+#  kind                   :string(255)      not null
+#  started_at             :datetime
+#  subject_heading_caches :text(65535)
+#  created_at             :datetime         not null
+#  updated_at             :datetime         not null
+#  collection_id          :integer          not null
+#  user_id                :integer
+#
+# Indexes
+#
+#  index_ai_work_metadata_runs_on_collection_id  (collection_id)
+#  index_ai_work_metadata_runs_on_user_id        (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (collection_id => collections.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#
+
 # One launch of AI metadata drafting from the collection AI settings tab.
 #
 # - sample:    drafts the collection's sample set (SubjectHeadings::CreateSampleSet) for the owner to review
