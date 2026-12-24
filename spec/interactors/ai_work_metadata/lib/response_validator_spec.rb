@@ -74,7 +74,7 @@ describe AiWorkMetadata::Lib::ResponseValidator do
   context 'when a multiselect field is present' do
     let!(:multiselect_field) do
       create(:transcription_field, :as_metadata,
-             label: 'Topics', input_type: 'multiselect', options: 'History;Art',
+             label: 'Topics', input_type: 'multiselect', options: "History\nArt",
              collection: collection, position: 3, line_number: 3)
     end
 
@@ -119,6 +119,49 @@ describe AiWorkMetadata::Lib::ResponseValidator do
       it 'is invalid' do
         expect(validator.valid?).to be false
         expect(validator.errors.first).to include('invalid multiselect value')
+      end
+    end
+  end
+
+  context 'when options contain commas' do
+    let!(:select_field) do
+      create(:transcription_field, :as_metadata, :select_field,
+             label: 'Agency', options: 'Education, Oklahoma State Department of;Tourism, Oklahoma Department of',
+             collection: collection, position: 2, line_number: 2)
+    end
+    let!(:multiselect_field) do
+      create(:transcription_field, :as_metadata,
+             label: 'Places', input_type: 'multiselect', options: "Tulsa, Oklahoma\nNorman, Oklahoma",
+             collection: collection, position: 3, line_number: 3)
+    end
+
+    context 'with whole option values' do
+      let(:response_text) do
+        {
+          text_field.id.to_s => 'Sample title',
+          select_field.id.to_s => 'Education, Oklahoma State Department of',
+          multiselect_field.id.to_s => ['Tulsa, Oklahoma']
+        }.to_json
+      end
+
+      it 'is valid' do
+        expect(validator.valid?).to be true
+      end
+    end
+
+    context 'with a fragment of an option' do
+      let(:response_text) do
+        {
+          text_field.id.to_s => 'Sample title',
+          select_field.id.to_s => 'Education',
+          multiselect_field.id.to_s => ['Oklahoma']
+        }.to_json
+      end
+
+      it 'rejects the fragments' do
+        expect(validator.valid?).to be false
+        expect(validator.errors).to include(a_string_including('invalid select value "Education"'))
+        expect(validator.errors).to include(a_string_including('invalid multiselect value(s) "Oklahoma"'))
       end
     end
   end
