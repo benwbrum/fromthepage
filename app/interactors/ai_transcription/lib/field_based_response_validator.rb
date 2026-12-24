@@ -64,11 +64,11 @@ class AiTranscription::Lib::FieldBasedResponseValidator
   def validate_select(field, value)
     return unless field.options.present?
 
-    valid_options = parse_options(field.options)
+    valid_options = TranscriptionField.option_list(field.options, field.input_type)
     return if valid_options.include?(value.to_s)
 
     @errors << "Field \"#{field.label}\" (#{field.id}): invalid select value \"#{value}\", " \
-               "expected one of: #{valid_options.join(', ')}"
+               "expected one of: #{JSON.generate(valid_options)}"
   end
 
   def validate_spreadsheet(field, value)
@@ -88,12 +88,5 @@ class AiTranscription::Lib::FieldBasedResponseValidator
         row[column_id] = nil unless row.key?(column_id)
       end
     end
-  end
-
-  def parse_options(options_text)
-    return [] if options_text.blank?
-    JSON.parse(options_text)
-  rescue JSON::ParserError
-    options_text.split(/[;,]/).map(&:strip).reject(&:blank?)
   end
 end

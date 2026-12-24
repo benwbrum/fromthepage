@@ -40,9 +40,19 @@ describe AiTranscription::Lib::FieldBasedPromptBuilder do
   end
 
   it 'includes select options' do
-    expect(prompt).to include('Beaver')
-    expect(prompt).to include('Box Elder')
-    expect(prompt).to include('Cache')
+    expect(prompt).to include('options: ["Beaver","Box Elder","Cache"]')
+  end
+
+  context 'when select options contain commas' do
+    let!(:select_field) do
+      create(:transcription_field, :select_field,
+             label: 'Residence', options: 'Beaver, Utah;Cache, Utah',
+             collection: collection, position: 2, line_number: 2)
+    end
+
+    it 'keeps each option whole' do
+      expect(prompt).to include('options: ["Beaver, Utah","Cache, Utah"]')
+    end
   end
 
   it 'excludes description fields' do

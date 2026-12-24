@@ -46,8 +46,8 @@ class AiTranscription::Lib::FieldBasedPromptBuilder
     desc = "- #{field.id} \"#{field.label}\" (#{field.input_type})"
     case field.input_type
     when 'select'
-      opts = parse_options(field.options)
-      desc += ", options: [#{opts.join(', ')}]" if opts.any?
+      opts = TranscriptionField.option_list(field.options, field.input_type)
+      desc += ", options: #{JSON.generate(opts)}" if opts.any?
     when 'spreadsheet'
       cols = field.spreadsheet_columns.map { |c| "#{c.id} \"#{c.label}\" (#{c.input_type})" }.join(', ')
       desc += " with columns: #{cols}" if cols.present?
@@ -64,7 +64,7 @@ class AiTranscription::Lib::FieldBasedPromptBuilder
     case field.input_type
     when 'date' then 'YYYY-MM-DD'
     when 'select'
-      opts = parse_options(field.options)
+      opts = TranscriptionField.option_list(field.options, field.input_type)
       opts.first || 'option_value'
     when 'spreadsheet'
       cols = field.spreadsheet_columns
@@ -80,17 +80,10 @@ class AiTranscription::Lib::FieldBasedPromptBuilder
     when 'numeric' then '0'
     when 'checkbox' then 'true'
     when 'select'
-      opts = parse_options(col.options)
+      opts = TranscriptionField.option_list(col.options, col.input_type)
       opts.first || 'option_value'
     else
       'text value'
     end
-  end
-
-  def parse_options(options_text)
-    return [] if options_text.blank?
-    JSON.parse(options_text)
-  rescue JSON::ParserError
-    options_text.split(/[;,]/).map(&:strip).reject(&:blank?)
   end
 end
