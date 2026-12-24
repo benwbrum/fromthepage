@@ -45,27 +45,46 @@ class AiWorkMetadata::Lib::SubjectHeadingCache
     nil
   end
 
-  # Forgets a cache Gemini no longer has (expired or deleted), unless another job has already replaced it
+  # Forgets a cache Gemini no longer has (expired or deleted), unless another job has already replaced it.
+  # Caches it replaced are kept for the run's cleanup.
   def forget(name)
     @run.with_lock do
       caches = @run.subject_heading_caches
-      @run.update!(subject_heading_caches: caches.except(field_key)) if caches.dig(field_key, 'name') == name
+      entry = caches[field_key]
+      if entry.is_a?(Hash) && entry['name'] == name
+        remaining = entry.slice('retired')
+        @run.update!(subject_heading_caches: remaining.empty? ? caches.except(field_key) : caches.merge(field_key => remaining))
+      end
     end
   end
 
-  # Deletes the run's caches once it has finished; caches that already expired are simply forgotten
+  # Deletes the run's caches, including replaced ones, once it has finished; caches that already expired are
+  # simply forgotten. Whether the run has finished is checked again under the lock: a draft retried since the
+  # caller's check still needs the caches, and #name waits for this lock before handing a cache out.
   def self.delete_all(run)
     run.with_lock do
-      run.subject_heading_caches.each_value do |entry|
-        next if entry['name'].blank?
-
-        AiWorkMetadata::Lib::Gemini::GenerateHandler.client_for(entry['model'])
-                                                     .request(entry['name'], nil, request_method: 'DELETE')
-      rescue StandardError => e
-        Rails.logger.warn("Could not delete subject heading cache for run #{run.id}: #{sanitize(e)}")
+      unless run.running?
+        run.subject_heading_caches.each_value do |entry|
+          cache_names(entry).each { |name, model| delete(run, name, model) }
+        end
+        run.update!(subject_heading_caches: nil)
       end
-      run.update!(subject_heading_caches: nil)
     end
+  end
+
+  # [name, model] pairs for an entry's current cache and the caches it replaced
+  def self.cache_names(entry)
+    return [] unless entry.is_a?(Hash)
+
+    [*Array(entry['retired']), entry].filter_map do |cache|
+      [cache['name'], cache['model']] if cache.is_a?(Hash) && cache['name'].present?
+    end
+  end
+
+  def self.delete(run, name, model)
+    AiWorkMetadata::Lib::Gemini::GenerateHandler.client_for(model).request(name, nil, request_method: 'DELETE')
+  rescue StandardError => e
+    Rails.logger.warn("Could not delete subject heading cache for run #{run.id}: #{sanitize(e)}")
   end
 
   def self.sanitize(error)
@@ -117,8 +136,12 @@ class AiWorkMetadata::Lib::SubjectHeadingCache
     nil
   end
 
+  # A cache being replaced (near expiry, or its instruction changed) may still be serving requests, so it isn't
+  # deleted here; it's kept under 'retired' and deleted with the run's other caches
   def record(attributes)
     entry = { 'model' => @model, 'digest' => digest }.merge(attributes)
+    retired = self.class.cache_names(@run.subject_heading_caches[field_key]).map { |name, model| { 'name' => name, 'model' => model } }
+    entry['retired'] = retired if retired.any?
     @run.update!(subject_heading_caches: @run.subject_heading_caches.merge(field_key => entry))
   end
 

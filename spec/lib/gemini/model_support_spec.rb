@@ -26,6 +26,20 @@ RSpec.describe 'Gemini model support' do
     end
   end
 
+  describe 'EXPLICIT_CACHE_MODELS' do
+    it 'is its own list, so registering an API version does not claim caching support' do
+      stub_const('Gemini::ModelSupport::VERSION_MAP', Gemini::ModelSupport::VERSION_MAP.merge('gemini-4-neon' => 'v1beta'))
+
+      expect(Gemini::ModelSupport.explicit_cache?('gemini-4-neon')).to be(false)
+    end
+
+    it 'only lists models with a v1beta API version, where cachedContents lives' do
+      Gemini::ModelSupport::EXPLICIT_CACHE_MODELS.each do |model|
+        expect(Gemini::ModelSupport::VERSION_MAP[model]).to eq('v1beta'), "#{model} needs a v1beta entry in VERSION_MAP"
+      end
+    end
+  end
+
   describe '.explicit_cache?' do
     it 'is true for the Gemini 3 models we use and false for others' do
       expect(Gemini::ModelSupport.explicit_cache?('gemini-3.6-flash')).to be(true)

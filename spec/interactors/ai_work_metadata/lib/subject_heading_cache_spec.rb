@@ -6,7 +6,7 @@ describe AiWorkMetadata::Lib::SubjectHeadingCache do
   let!(:owner) { create(:unique_user, :owner) }
   let!(:collection) { create(:collection, owner_user_id: owner.id, works: []) }
   let!(:field) { create(:transcription_field, :as_metadata, label: 'Subject', input_type: 'subject_headings', collection: collection) }
-  let!(:run) { AiWorkMetadataRun.create!(collection: collection, kind: 'all') }
+  let!(:run) { AiWorkMetadataRun.create!(collection: collection, kind: 'all', started_at: Time.current) }
 
   let(:model) { 'gemini-3.6-flash' }
   let(:system_instruction) { "VOCABULARY\n" + ('H0001 Murder' * 2_000) }
@@ -63,6 +63,8 @@ describe AiWorkMetadata::Lib::SubjectHeadingCache do
     } })
 
     expect(cache.name).to eq('cachedContents/first')
+    expect(run.reload.subject_heading_caches[field.id.to_s]['retired'])
+      .to eq([{ 'name' => 'cachedContents/old', 'model' => model }])
   end
 
   it 'falls back to inline instructions for models without explicit caching' do
@@ -134,6 +136,16 @@ describe AiWorkMetadata::Lib::SubjectHeadingCache do
 
       expect(run.reload.subject_heading_caches[field.id.to_s]['name']).to eq('cachedContents/first')
     end
+
+    it 'keeps the caches it replaced for cleanup' do
+      run.update!(subject_heading_caches: { field.id.to_s => {
+        'name' => 'cachedContents/first', 'model' => model, 'retired' => [{ 'name' => 'cachedContents/old', 'model' => model }]
+      } })
+      cache.forget('cachedContents/first')
+
+      expect(run.reload.subject_heading_caches)
+        .to eq(field.id.to_s => { 'retired' => [{ 'name' => 'cachedContents/old', 'model' => model }] })
+    end
   end
 
   describe '.delete_all' do
@@ -148,6 +160,29 @@ describe AiWorkMetadata::Lib::SubjectHeadingCache do
 
       expect(delete_request).to have_been_made.once
       expect(run.reload.subject_heading_caches).to eq({})
+    end
+
+    it 'deletes the caches it replaced too' do
+      old_request = stub_request(:delete, %r{\Ahttps://generativelanguage\.googleapis\.com/v1beta/cachedContents/old\?})
+                    .to_return(status: 200, body: '{}', headers: { 'Content-Type' => 'application/json' })
+      run.update!(subject_heading_caches: { field.id.to_s => {
+        'name' => 'cachedContents/first', 'model' => model, 'retired' => [{ 'name' => 'cachedContents/old', 'model' => model }]
+      } })
+      described_class.delete_all(run)
+
+      expect(delete_request).to have_been_made.once
+      expect(old_request).to have_been_made.once
+      expect(run.reload.subject_heading_caches).to eq({})
+    end
+
+    it 'keeps the caches while a draft is still queued, as after a retry' do
+      cache.name
+      work = create(:work, collection: collection)
+      create(:ai_work_metadata, work: work, ai_work_metadata_run: run, status: :new)
+      described_class.delete_all(run)
+
+      expect(delete_request).not_to have_been_made
+      expect(run.reload.subject_heading_caches[field.id.to_s]['name']).to eq('cachedContents/first')
     end
 
     it 'forgets caches Gemini has already removed' do

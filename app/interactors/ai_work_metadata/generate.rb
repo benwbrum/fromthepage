@@ -27,6 +27,7 @@ class AiWorkMetadata::Generate < ApplicationInteractor
     end
 
     generate_subject_headings(subject_fields) if subject_fields.any?
+    record_cached_token_count
   end
 
   private
@@ -75,15 +76,26 @@ class AiWorkMetadata::Generate < ApplicationInteractor
     metadata = @ai_work_metadata.metadata.is_a?(Hash) ? @ai_work_metadata.metadata.dup : {}
     metadata['subject_headings'] = usage
     metadata['total_token_count'] = metadata['total_token_count'].to_i + usage.values.sum { |u| u[:total_token_count].to_i }
-    # Input tokens served from a context cache (billed at the reduced rate), across the main and subject heading calls
-    cached_token_count = metadata['cached_content_token_count'].to_i + usage.values.sum { |u| u[:cached_content_token_count].to_i }
-    metadata['cached_token_count'] = cached_token_count if cached_token_count.positive?
 
     @ai_work_metadata.update!(
       subject_heading_candidates: candidates,
       reasoning: [@ai_work_metadata.reasoning, *reasoning.values].compact_blank.join("\n\n").presence,
       metadata: metadata
     )
+  end
+
+  # Input tokens served from a context cache (billed at the reduced rate), across the main and subject heading
+  # calls, for the draft pages to show
+  def record_cached_token_count
+    metadata = @ai_work_metadata.metadata
+    return unless metadata.is_a?(Hash)
+
+    subject_heading_usage = metadata['subject_headings'].is_a?(Hash) ? metadata['subject_headings'].values : []
+    count = metadata['cached_content_token_count'].to_i +
+            subject_heading_usage.sum { |usage| usage.to_h.stringify_keys['cached_content_token_count'].to_i }
+    return unless count.positive?
+
+    @ai_work_metadata.update!(metadata: metadata.merge('cached_token_count' => count))
   end
 
   def examples

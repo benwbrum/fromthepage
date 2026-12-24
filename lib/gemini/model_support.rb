@@ -31,8 +31,16 @@ module Gemini
 
     REASONING_MAP = VERSION_MAP.keys.to_h { |model| [model, true] }.freeze
 
-    # Gemini 3 models support explicit context caching (Beta, v1beta). Never add a Gemini 4 model here.
-    EXPLICIT_CACHE_MODELS = VERSION_MAP.keys.freeze
+    # Models whose explicit context caching (cachedContents, v1beta) we rely on. Kept separate from VERSION_MAP
+    # so that registering a model's API version doesn't claim caching support for it: add a model here only
+    # after checking that creating a cache works for it. Never add a Gemini 4 model here.
+    EXPLICIT_CACHE_MODELS = %w[
+      gemini-3.1-pro-preview
+      gemini-3-flash-preview
+      gemini-3.5-flash
+      gemini-3.6-flash
+      gemini-3.7-flash
+    ].freeze
 
     def self.explicit_cache?(model)
       EXPLICIT_CACHE_MODELS.include?(model.to_s)
