@@ -1,6 +1,39 @@
 require 'spec_helper'
 
 RSpec.describe 'Gemini model support' do
+  # Guards against upgrading a model without re-evaluating it. See the warning in lib/gemini/model_support.rb.
+  describe 'configured models' do
+    upgrade_warning = 'Read the warning in lib/gemini/model_support.rb and ' \
+                      'https://github.com/benwbrum/fromthepage/issues/6139 before changing models.'
+
+    {
+      'AiTranscription::DEFAULT_MODEL' => AiTranscription::DEFAULT_MODEL,
+      'AiWorkMetadata::DEFAULT_MODEL' => AiWorkMetadata::DEFAULT_MODEL,
+      'AiWorkMetadata::SUBJECT_HEADING_MODEL' => AiWorkMetadata::SUBJECT_HEADING_MODEL
+    }.each do |constant, model|
+      it "lists #{constant} in VERSION_MAP" do
+        expect(Gemini::ModelSupport::VERSION_MAP).to have_key(model),
+          "#{constant} (#{model}) is not in Gemini::ModelSupport::VERSION_MAP, so it would be called on the v1 API " \
+          "without its thinking configuration. #{upgrade_warning}"
+      end
+    end
+
+    it 'uses a subject heading model that supports explicit context caching' do
+      expect(Gemini::ModelSupport.explicit_cache?(AiWorkMetadata::SUBJECT_HEADING_MODEL)).to be(true),
+        "AiWorkMetadata::SUBJECT_HEADING_MODEL (#{AiWorkMetadata::SUBJECT_HEADING_MODEL}) does not support explicit " \
+        'context caching, so every subject heading request would resend the whole vocabulary at full price ' \
+        "(about 12M input tokens per 100 works). #{upgrade_warning}"
+    end
+  end
+
+  describe '.explicit_cache?' do
+    it 'is true for the Gemini 3 models we use and false for others' do
+      expect(Gemini::ModelSupport.explicit_cache?('gemini-3.6-flash')).to be(true)
+      expect(Gemini::ModelSupport.explicit_cache?('gemini-4-neon')).to be(false)
+      expect(Gemini::ModelSupport.explicit_cache?(nil)).to be(false)
+    end
+  end
+
   describe AiTranscription::Lib::Gemini::TranscribeHandler do
     it 'uses v1beta for gemini-3-flash-preview' do
       handler = described_class.new(

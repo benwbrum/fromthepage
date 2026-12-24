@@ -88,7 +88,7 @@ describe AiWorkMetadata::Lib::Gemini::GenerateHandler do
     allow(ENV).to receive(:[]).and_call_original
     allow(ENV).to receive(:[]).with('GEMINI_API_KEY').and_return(nil)
 
-    expect { handler.send(:api_key) }.to raise_error(ArgumentError, /GEMINI_API_KEY/)
+    expect { described_class.client_for('gemini-3.7-flash') }.to raise_error(ArgumentError, /GEMINI_API_KEY/)
   end
 
   it 'constructs a Gemini client using the supplied model and API version' do
@@ -101,5 +101,32 @@ describe AiWorkMetadata::Lib::Gemini::GenerateHandler do
     ).and_return(client)
 
     expect(handler.perform.first).to eq('{"1":"A Title"}')
+  end
+
+  describe 'explicit context caches' do
+    it 'sends the system instruction inline without a cache' do
+      handler = described_class.new(prompt: 'Work text', model: 'gemini-3.6-flash', system_instruction: 'Vocabulary')
+
+      expect(handler.send(:payload)).to include(system_instruction: { parts: [{ text: 'Vocabulary' }] })
+      expect(handler.send(:payload)).not_to have_key(:cachedContent)
+    end
+
+    it 'names the cache and leaves out the system instruction when a cache is given' do
+      handler = described_class.new(prompt: 'Work text', model: 'gemini-3.6-flash', system_instruction: 'Vocabulary',
+                                    cached_content: 'cachedContents/abc123')
+
+      expect(handler.send(:payload)).to include(cachedContent: 'cachedContents/abc123',
+                                                contents: { role: 'user', parts: [{ text: 'Work text' }] })
+      expect(handler.send(:payload)).not_to have_key(:system_instruction)
+    end
+
+    it 'recognizes the error Gemini returns for a missing cache' do
+      missing = Faraday::ForbiddenError.new('403', { status: 403, body: '{"error":{"message":"CachedContent not found (or permission denied)"}}' })
+      forbidden = Faraday::ForbiddenError.new('403', { status: 403, body: '{"error":{"message":"API key not valid"}}' })
+
+      expect(described_class.cache_missing_error?(missing)).to be(true)
+      expect(described_class.cache_missing_error?(forbidden)).to be(false)
+      expect(described_class.cache_missing_error?(StandardError.new('CachedContent not found'))).to be(false)
+    end
   end
 end

@@ -32,6 +32,8 @@
           tr
             td(colspan="2")
               p =t('.tokens_used', count: @ai_work_metadata.metadata['total_token_count'])
+              -if @ai_work_metadata.metadata['cached_token_count'].to_i.positive?
+                p =t('.cached_tokens', count: @ai_work_metadata.metadata['cached_token_count'])
         tr
           td(colspan="2")
             =link_to t('.back'), edit_collection_work_ai_transcriptions_path(@collection.owner, @collection, @work)

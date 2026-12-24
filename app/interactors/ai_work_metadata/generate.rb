@@ -65,7 +65,8 @@ class AiWorkMetadata::Generate < ApplicationInteractor
 
     fields.each do |field|
       field_candidates, field_reasoning, field_usage =
-        AiWorkMetadata::Lib::SubjectHeadingGenerator.new(work: @work, field: field, examples: examples).perform
+        AiWorkMetadata::Lib::SubjectHeadingGenerator.new(work: @work, field: field, examples: examples,
+                                                         run: @ai_work_metadata.ai_work_metadata_run).perform
       candidates[field.id.to_s] = field_candidates
       reasoning[field.id.to_s] = field_reasoning if field_reasoning.present?
       usage[field.id.to_s] = field_usage
@@ -74,6 +75,9 @@ class AiWorkMetadata::Generate < ApplicationInteractor
     metadata = @ai_work_metadata.metadata.is_a?(Hash) ? @ai_work_metadata.metadata.dup : {}
     metadata['subject_headings'] = usage
     metadata['total_token_count'] = metadata['total_token_count'].to_i + usage.values.sum { |u| u[:total_token_count].to_i }
+    # Input tokens served from a context cache (billed at the reduced rate), across the main and subject heading calls
+    cached_token_count = metadata['cached_content_token_count'].to_i + usage.values.sum { |u| u[:cached_content_token_count].to_i }
+    metadata['cached_token_count'] = cached_token_count if cached_token_count.positive?
 
     @ai_work_metadata.update!(
       subject_heading_candidates: candidates,

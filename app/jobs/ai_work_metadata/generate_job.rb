@@ -46,18 +46,33 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
       ai_work_metadata.update!(status: :processing, prompt: prompt)
     end
 
-    result = AiWorkMetadata::Generate.new(ai_work_metadata: ai_work_metadata).call
+    begin
+      result = AiWorkMetadata::Generate.new(ai_work_metadata: ai_work_metadata).call
 
-    if result.success?
-      result.ai_work_metadata.update!(status: :finished)
-    else
-      store_error!(result.ai_work_metadata, result.full_errors.message)
+      if result.success?
+        result.ai_work_metadata.update!(status: :finished)
+      else
+        store_error!(result.ai_work_metadata, result.full_errors.message)
 
-      raise result.full_errors
+        raise result.full_errors
+      end
+    ensure
+      delete_finished_run_caches(run) if run
     end
   end
 
   private
+
+  # The run's last draft deletes its subject heading caches rather than leaving them stored until they
+  # expire. A retry of a failed draft (AiWorkMetadata::RetryFailed) creates a new cache if it needs one.
+  def delete_finished_run_caches(run)
+    run.reload
+    return if run.subject_heading_caches.blank? || run.running?
+
+    AiWorkMetadata::Lib::SubjectHeadingCache.delete_all(run)
+  rescue StandardError => e
+    Rails.logger.warn("Could not clean up subject heading caches for run #{run.id}: #{e.class}")
+  end
 
   def store_error!(ai_work_metadata, error_message)
     metadata = ai_work_metadata.metadata.is_a?(Hash) ? ai_work_metadata.metadata.dup : {}

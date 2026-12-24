@@ -31,6 +31,7 @@
 class AiWorkMetadata < ApplicationRecord
   self.table_name = 'ai_work_metadata'
 
+  # Before changing either model, read the warning in lib/gemini/model_support.rb (caching and thinking cost, #6139).
   DEFAULT_MODEL = 'gemini-3.7-flash'
   SUBJECT_HEADING_MODEL = 'gemini-3.6-flash'
   MAX_FAILED_ERRORS = 100

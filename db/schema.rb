@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_18_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_24_000000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -123,6 +123,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_18_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "started_at"
+    t.text "subject_heading_caches"
     t.index ["collection_id"], name: "index_ai_work_metadata_runs_on_collection_id"
     t.index ["user_id"], name: "index_ai_work_metadata_runs_on_user_id"
   end

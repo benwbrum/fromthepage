@@ -46,4 +46,65 @@ describe AiWorkMetadata::Lib::SubjectHeadingGenerator do
       expect(described_class.new(work: work, field: field).perform.first).to eq([])
     end
   end
+
+  context 'when the draft belongs to a run' do
+    let!(:run) { AiWorkMetadataRun.create!(collection: collection, kind: 'all') }
+    let(:cache) { instance_double(AiWorkMetadata::Lib::SubjectHeadingCache, forget: nil) }
+    let(:missing_cache) do
+      Faraday::ForbiddenError.new('403', { status: 403, body: '{"error":{"message":"CachedContent not found (or permission denied)"}}' })
+    end
+
+    before { allow(AiWorkMetadata::Lib::SubjectHeadingCache).to receive(:new).and_return(cache) }
+
+    it "names the run's cache in the request and records that it was used" do
+      allow(cache).to receive(:name).and_return('cachedContents/run')
+
+      _candidates, _reasoning, usage = described_class.new(work: work, field: field, run: run).perform
+
+      expect(AiWorkMetadata::Lib::Gemini::GenerateHandler).to have_received(:new).with(hash_including(cached_content: 'cachedContents/run'))
+      expect(usage).to include(explicit_cache: true)
+    end
+
+    it 'sends the vocabulary inline when no cache is available' do
+      allow(cache).to receive(:name).and_return(nil)
+
+      _candidates, _reasoning, usage = described_class.new(work: work, field: field, run: run).perform
+
+      expect(AiWorkMetadata::Lib::Gemini::GenerateHandler).to have_received(:new).with(hash_including(cached_content: nil))
+      expect(usage).not_to have_key(:explicit_cache)
+    end
+
+    it 'forgets an expired cache and retries once with a new one' do
+      allow(cache).to receive(:name).and_return('cachedContents/expired', 'cachedContents/new')
+      calls = 0
+      allow(handler).to receive(:perform) do
+        calls += 1
+        raise missing_cache if calls == 1
+
+        [response_text, 'thinking', { total_token_count: 900 }, nil]
+      end
+
+      candidates, = described_class.new(work: work, field: field, run: run).perform
+
+      expect(candidates).to eq([murder.snapshot])
+      expect(cache).to have_received(:forget).with('cachedContents/expired')
+      expect(AiWorkMetadata::Lib::Gemini::GenerateHandler).to have_received(:new).with(hash_including(cached_content: 'cachedContents/new'))
+    end
+
+    it 'does not retry other errors' do
+      allow(cache).to receive(:name).and_return('cachedContents/run')
+      allow(handler).to receive(:perform).and_raise(StandardError, '500 internal')
+
+      expect { described_class.new(work: work, field: field, run: run).perform }.to raise_error(StandardError, '500 internal')
+      expect(cache).not_to have_received(:forget)
+    end
+  end
+
+  it 'does not use a context cache outside a run' do
+    expect(AiWorkMetadata::Lib::SubjectHeadingCache).not_to receive(:new)
+
+    described_class.new(work: work, field: field).perform
+
+    expect(AiWorkMetadata::Lib::Gemini::GenerateHandler).to have_received(:new).with(hash_including(cached_content: nil))
+  end
 end

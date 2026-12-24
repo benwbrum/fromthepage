@@ -123,6 +123,7 @@ fr:
         success: Brouillons de métadonnées par IA lancés pour l'échantillon.
       show:
         back: Retour aux paramètres IA
+        cached_tokens: 'Jetons d’entrée en cache : %{count}'
         fields_heading: Champs du brouillon
         heading: 'Brouillon de métadonnées par IA (%{model}) : %{work}'
         reasoning_heading: Raisonnement

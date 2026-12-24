@@ -13,6 +13,9 @@ class AiWorkMetadataRun < ApplicationRecord
   belongs_to :user, optional: true
   has_many :ai_work_metadata, class_name: 'AiWorkMetadata', dependent: :nullify
   serialize :example_work_ids, coder: JSON
+  # Explicit Gemini context caches for the run's subject heading prompts, keyed by field id
+  # ({ 'name', 'model', 'digest', 'expires_at' }); see AiWorkMetadata::Lib::SubjectHeadingCache
+  serialize :subject_heading_caches, coder: JSON
 
   validates :kind, inclusion: { in: KINDS }
 
@@ -22,6 +25,10 @@ class AiWorkMetadataRun < ApplicationRecord
 
   def example_work_ids
     super || []
+  end
+
+  def subject_heading_caches
+    super || {}
   end
 
   def examples

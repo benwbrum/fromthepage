@@ -113,6 +113,28 @@ describe AiWorkMetadata::Generate do
       expect(ai_work_metadata.metadata['subject_headings']).to eq({ subject_field.id.to_s => { 'total_token_count' => 900, 'model' => 'gemini-3.6-flash' } })
     end
 
+    it 'passes the run to the subject heading generator so the run can share a context cache' do
+      run = AiWorkMetadataRun.create!(collection: collection, kind: 'all')
+      ai_work_metadata.update!(ai_work_metadata_run: run)
+      allow(AiWorkMetadata::Lib::SubjectHeadingGenerator).to receive(:new).and_call_original
+
+      expect(result.success?).to be_truthy
+      expect(AiWorkMetadata::Lib::SubjectHeadingGenerator).to have_received(:new).with(hash_including(run: run))
+    end
+
+    it 'totals the input tokens served from a context cache' do
+      allow_any_instance_of(AiWorkMetadata::Lib::SubjectHeadingGenerator).to receive(:perform)
+        .and_return([candidates, '', { total_token_count: 900, cached_content_token_count: 800 }])
+
+      expect(result.success?).to be_truthy
+      expect(ai_work_metadata.reload.metadata['cached_token_count']).to eq(800)
+    end
+
+    it 'leaves out the cached token count when nothing was cached' do
+      expect(result.success?).to be_truthy
+      expect(ai_work_metadata.reload.metadata).not_to have_key('cached_token_count')
+    end
+
     context 'and no other metadata fields' do
       before { text_field.destroy }
 
