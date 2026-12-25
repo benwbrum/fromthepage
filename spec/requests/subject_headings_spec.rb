@@ -41,7 +41,7 @@ describe SubjectHeadingsController, :subject_headings do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('Save Subject Headings', 'Subject Assignment Guidelines (optional)', 'Subject Headings File')
     expect(response.body).to include('Download CSV Template', 'Describe how subject headings should be assigned to documents in this collection. These guidelines will be used by AI Draft Metadata.')
-    expect(response.body).to include('CSV with a heading column and an optional URI or ID column. Maximum 10,000 rows.')
+    expect(response.body).to include('CSV with a heading column and an optional URI or ID column. Maximum 20,000 rows and 1 MB of heading text.')
     html = Nokogiri::HTML(response.body)
     expect(html.text).not_to include('inventory', 'UTF-8', 'attachments are not currently supported', 'Authority check')
     expect(html.at_css('#validate_authorities')).to be_nil
@@ -216,7 +216,7 @@ describe SubjectHeadingsController, :subject_headings do
       get new_validation_path, headers: xhr
       html = Nokogiri::HTML(response.body)
       expect(html.at_css('h3').text).to eq('Validate Subject Headings')
-      expect(html.text).to include('It does not save any headings to this field.', "Don't need to validate?", 'Maximum 10,000 rows.')
+      expect(html.text).to include('It does not save any headings to this field.', "Don't need to validate?", 'Maximum 20,000 rows and 1 MB of heading text.')
       expect(html.at_css('button[type=submit]').text).to eq('Start Validation')
       expect(html.at_css('button[type=submit]').key?('disabled')).to be(true)
       expect(html.at_css("a[href='#{path}']").text).to eq('Configure Subject Headings')
