@@ -5,7 +5,10 @@ class SubjectHeadings::Import
   class ImportError < StandardError; end
   MAX_REPORT_BYTES = 16.megabytes - 1
   MAX_BYTES = 5.megabytes
-  MAX_ROWS = 10_000
+  MAX_ROWS = 20_000
+  # Every heading's text goes into each AI drafting prompt, so this bounds token use (about 360k tokens at
+  # typical heading length). URIs are not sent to the model and don't count.
+  MAX_HEADING_BYTES = 1.megabyte
 
   def self.key(heading, uri)
     # Only one final period is ignored. No pluralization, case folding or
@@ -45,13 +48,15 @@ class SubjectHeadings::Import
         raise ImportError, "Row #{csv.lineno}: uri must be an HTTP or HTTPS URI."
       end
       rows << { 'heading' => heading, 'uri' => uri }
-      raise ImportError, 'CSV may contain at most 10,000 headings.' if rows.size > MAX_ROWS
+      raise ImportError, 'CSV may contain at most 20,000 headings.' if rows.size > MAX_ROWS
     end
     raise ImportError, 'CSV requires a heading column.' unless csv.headers.is_a?(Array) && csv.headers.include?('heading')
     report_upload = (SubjectHeadings::Report::IMPORT_HEADERS - csv.headers).empty?
     raise ImportError, 'CSV must be 5 MB or smaller (reports may be up to 16 MB).' if !report_upload && source_size > MAX_BYTES
     active_bytes = rows.sum { |row| row['heading'].bytesize + row['uri'].to_s.bytesize }
     raise ImportError, 'Active vocabulary must be 5 MB or smaller.' if active_bytes > MAX_BYTES
+    heading_bytes = rows.sum { |row| row['heading'].bytesize }
+    raise ImportError, 'Heading text must total 1 MB or less, not counting URIs.' if heading_bytes > MAX_HEADING_BYTES
     raise ImportError, 'CSV contains no usable headings.' if rows.empty?
 
     rows
