@@ -33,7 +33,8 @@ class AiWorkMetadata < ApplicationRecord
 
   # Before changing either model, read the warning in lib/gemini/model_support.rb (caching and thinking cost, #6139).
   DEFAULT_MODEL = 'gemini-3.7-flash'
-  SUBJECT_HEADING_MODEL = 'gemini-3.6-flash'
+  # 3.7 found more of the cataloged headings than 3.6 on a complete 15,626-heading vocabulary (#6139)
+  SUBJECT_HEADING_MODEL = 'gemini-3.7-flash'
   MAX_FAILED_ERRORS = 100
   FE_COLOR_STATUSES = {
     finished: '#6C2',

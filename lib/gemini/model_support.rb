@@ -13,8 +13,9 @@ module Gemini
   #      HTTP 400. Moving SUBJECT_HEADING_MODEL to one silently falls back to implicit caching, which got
   #      0 hits in 16 requests for this prompt on Gemini 3 models (#6139) and is reported as unreliable on
   #      Gemini 4. Without caching, a 100-work run sends ~12M full-price input tokens per subject heading field.
-  #    - Thinking cost changes between models too: gemini-3.7-flash thought 2-4x as much as gemini-3.6-flash
-  #      on subject headings (#6139).
+  #    - Thinking cost and accuracy change between models too. On a complete 15,626-heading vocabulary,
+  #      gemini-3.7-flash found more cataloged headings than gemini-3.6-flash with ~25% more thinking; high
+  #      thinking added nothing on either (#6139).
   #    Re-measure caching and thinking tokens with the new model before upgrading.
   #    spec/lib/gemini/model_support_spec.rb fails if a model constant is missing from these lists.
   #
