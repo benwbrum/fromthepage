@@ -105,14 +105,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
     t.string "status", default: "new"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_ai_work_metadata_on_status"
+    t.index ["work_id"], name: "index_ai_work_metadata_on_work_id"
+    t.check_constraint "json_valid(`metadata`)", name: "metadata"
     t.text "subject_heading_candidates", size: :medium
     t.bigint "ai_work_metadata_run_id"
     t.datetime "reviewed_at"
     t.text "generation_configuration", size: :medium
     t.index ["ai_work_metadata_run_id"], name: "index_ai_work_metadata_on_ai_work_metadata_run_id"
-    t.index ["status"], name: "index_ai_work_metadata_on_status"
-    t.index ["work_id"], name: "index_ai_work_metadata_on_work_id"
-    t.check_constraint "json_valid(`metadata`)", name: "metadata"
   end
 
   create_table "ai_work_metadata_runs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -123,7 +123,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "started_at"
-    t.text "subject_heading_caches"
     t.index ["collection_id"], name: "index_ai_work_metadata_runs_on_collection_id"
     t.index ["user_id"], name: "index_ai_work_metadata_runs_on_user_id"
   end
@@ -390,16 +389,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
     t.string "prerender_mailer", limit: 8191
     t.boolean "is_public", default: true
     t.index ["article_id"], name: "index_deeds_on_article_id"
-    t.index ["collection_id", "created_at"], name: "index_deeds_on_collection_id_and_created_at"
-    t.index ["collection_id", "deed_type", "created_at"], name: "index_deeds_on_collection_id_and_deed_type_and_created_at"
-    t.index ["created_at", "collection_id"], name: "index_deeds_on_created_at_and_collection_id"
+    t.index ["collection_id", "created_at"], name: "index_deeds_on_collection_id_and_created_at", order: { created_at: :desc }
+    t.index ["collection_id", "deed_type", "created_at"], name: "index_deeds_on_collection_id_and_deed_type_and_created_at", order: { created_at: :desc }
+    t.index ["created_at", "collection_id"], name: "index_deeds_on_created_at_and_collection_id", order: { created_at: :desc }
     t.index ["note_id"], name: "index_deeds_on_note_id"
     t.index ["page_id"], name: "index_deeds_on_page_id"
     t.index ["updated_at", "work_id"], name: "index_deeds_on_updated_at_and_work_id"
-    t.index ["user_id", "created_at"], name: "index_deeds_on_user_id_and_created_at"
+    t.index ["user_id", "created_at"], name: "index_deeds_on_user_id_and_created_at", order: { created_at: :desc }
     t.index ["visit_id"], name: "index_deeds_on_visit_id"
-    t.index ["work_id", "created_at"], name: "index_deeds_on_work_id_and_created_at"
-    t.index ["work_id", "deed_type", "user_id", "created_at"], name: "index_deeds_on_work_id_and_deed_type_and_user_id_and_created_at"
+    t.index ["work_id", "created_at"], name: "index_deeds_on_work_id_and_created_at", order: { created_at: :desc }
+    t.index ["work_id", "deed_type", "user_id", "created_at"], name: "index_deeds_on_work_id_and_deed_type_and_user_id_and_created_at", order: { created_at: :desc }
   end
 
   create_table "document_set_collaborators", id: false, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
@@ -1030,6 +1029,24 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
     t.index ["transcription_field_id"], name: "index_spreadsheet_columns_on_transcription_field_id"
   end
 
+  create_table "suspicious_behaviors", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "page_id"
+    t.integer "collection_id"
+    t.text "metadata", size: :long, collation: "utf8mb4_bin"
+    t.string "behavior_type", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "resolved_at"
+    t.integer "resolved_by_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["collection_id"], name: "index_suspicious_behaviors_on_collection_id"
+    t.index ["page_id"], name: "index_suspicious_behaviors_on_page_id"
+    t.index ["resolved_by_user_id"], name: "index_suspicious_behaviors_on_resolved_by_user_id"
+    t.index ["user_id"], name: "index_suspicious_behaviors_on_user_id"
+    t.check_constraint "json_valid(`metadata`)", name: "metadata"
+  end
+
   create_table "subject_heading_inventories", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "transcription_field_id", null: false
     t.string "filename", null: false
@@ -1067,24 +1084,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
     t.string "normalized_key", limit: 64, null: false
     t.index ["subject_heading_inventory_id", "normalized_key"], name: "index_headings_on_inventory_and_key", unique: true
     t.index ["subject_heading_inventory_id"], name: "index_headings_on_inventory"
-  end
-
-  create_table "suspicious_behaviors", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
-    t.integer "user_id", null: false
-    t.integer "page_id"
-    t.integer "collection_id"
-    t.text "metadata", size: :long, collation: "utf8mb4_bin"
-    t.string "behavior_type", null: false
-    t.string "status", default: "pending", null: false
-    t.datetime "resolved_at"
-    t.integer "resolved_by_user_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["collection_id"], name: "index_suspicious_behaviors_on_collection_id"
-    t.index ["page_id"], name: "index_suspicious_behaviors_on_page_id"
-    t.index ["resolved_by_user_id"], name: "index_suspicious_behaviors_on_resolved_by_user_id"
-    t.index ["user_id"], name: "index_suspicious_behaviors_on_user_id"
-    t.check_constraint "json_valid(`metadata`)", name: "metadata"
   end
 
   create_table "table_cells", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
@@ -1586,9 +1585,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
   add_foreign_key "quality_samplings", "users"
   add_foreign_key "segmentation_logs", "pages", on_delete: :cascade
   add_foreign_key "spreadsheet_columns", "transcription_fields"
-  add_foreign_key "subject_heading_inventories", "transcription_fields", on_delete: :cascade
-  add_foreign_key "subject_heading_validations", "transcription_fields", on_delete: :cascade
-  add_foreign_key "subject_headings", "subject_heading_inventories", on_delete: :cascade
   add_foreign_key "suspicious_behaviors", "collections", on_delete: :nullify
   add_foreign_key "suspicious_behaviors", "pages", on_delete: :nullify
   add_foreign_key "suspicious_behaviors", "users", column: "resolved_by_user_id", on_delete: :nullify
@@ -1599,4 +1595,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_24_010000) do
   add_foreign_key "thredded_user_post_notifications", "users", on_delete: :cascade
   add_foreign_key "work_facets", "works"
   add_foreign_key "works", "metadata_description_versions"
+  add_foreign_key "subject_heading_inventories", "transcription_fields", on_delete: :cascade
+  add_foreign_key "subject_heading_validations", "transcription_fields", on_delete: :cascade
+  add_foreign_key "subject_headings", "subject_heading_inventories", on_delete: :cascade
 end

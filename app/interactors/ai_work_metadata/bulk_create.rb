@@ -47,15 +47,18 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
           status: @initial_status,
           ai_work_metadata_run_id: @run&.id
         )
-        ai_work_metadata_records << with_error(draft, error_message)
       elsif existing.regenerable? && existing.generation_configuration.nil?
         existing.status = @initial_status
         existing.model = @sanitized_model
         existing.prompt = sanitized_prompt
         existing.ai_work_metadata_run_id = @run.id if @run
         existing.reviewed_at = nil if @run && existing.ai_work_metadata_run_id_changed?
-        ai_work_metadata_records << with_error(existing, error_message)
+        draft = existing
+      else
+        next
       end
+      draft.assign_error(error_message) if error_message
+      ai_work_metadata_records << draft
     end
 
     AiWorkMetadata.import! ai_work_metadata_records,
@@ -63,22 +66,11 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
                            batch_size: BATCH_SIZE
   end
 
-  # A work whose prompt can't be built (its text is too long, say) gets a failed draft
-  # instead of failing the whole import
+  # A work whose text is too long gets a failed draft instead of failing the whole import
   def prompt_or_error
     [build_prompt, nil]
-  rescue StandardError => e
+  rescue AiWorkMetadata::PromptTooLong => e
     [nil, e.message]
-  end
-
-  def with_error(draft, error_message)
-    return draft unless error_message
-
-    metadata = draft.metadata.is_a?(Hash) ? draft.metadata.dup : {}
-    metadata['error_message'] = AiTranscription::Lib::ErrorMessageSanitizer.sanitize(error_message)
-    draft.status = :error
-    draft.metadata = metadata
-    draft
   end
 
   def works

@@ -35,7 +35,7 @@ class AiWorkMetadata < ApplicationRecord
   SUBJECT_HEADING_MODEL = 'gemini-3.6-flash'
   MAX_FAILED_ERRORS = 100
   # The prompt column is MEDIUMTEXT (#6145)
-  MAX_PROMPT_BYTES = 16_777_215
+  MAX_PROMPT_BYTES = 16.megabytes - 1
 
   # The work's text makes the draft prompt too long to store
   class PromptTooLong < StandardError; end
@@ -187,6 +187,12 @@ class AiWorkMetadata < ApplicationRecord
 
   def regenerable?
     status_new? || status_error? || blank_result?
+  end
+
+  # Marks the draft failed with a sanitized message, without saving it
+  def assign_error(message)
+    self.status = :error
+    self.metadata = (metadata.is_a?(Hash) ? metadata : {}).merge('error_message' => AiTranscription::Lib::ErrorMessageSanitizer.sanitize(message))
   end
 
   def error_message

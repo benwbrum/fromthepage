@@ -41,8 +41,16 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
       raise ArgumentError, error_message
     end
 
-    run = ai_work_metadata.ai_work_metadata_run
-    rebuild_prompt!(ai_work_metadata, run) if run
+    if (run = ai_work_metadata.ai_work_metadata_run)
+      begin
+        prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
+      rescue AiWorkMetadata::PromptTooLong => e
+        # Fail the draft rather than leave it new and its run running forever
+        store_error!(ai_work_metadata, e.message)
+        raise
+      end
+      ai_work_metadata.update!(status: :processing, prompt: prompt)
+    end
 
     result = AiWorkMetadata::Generate.new(ai_work_metadata: ai_work_metadata).call
 
@@ -57,21 +65,8 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
 
   private
 
-  # A prompt that can't be rebuilt (the work's text is too long, say) fails the draft, rather than
-  # leaving it new and its run running forever
-  def rebuild_prompt!(ai_work_metadata, run)
-    prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
-    ai_work_metadata.update!(status: :processing, prompt: prompt)
-  rescue StandardError => e
-    ai_work_metadata.restore_attributes
-    store_error!(ai_work_metadata, e.message)
-
-    raise
-  end
-
   def store_error!(ai_work_metadata, error_message)
-    metadata = ai_work_metadata.metadata.is_a?(Hash) ? ai_work_metadata.metadata.dup : {}
-    metadata['error_message'] = AiTranscription::Lib::ErrorMessageSanitizer.sanitize(error_message)
-    ai_work_metadata.update!(status: :error, metadata: metadata)
+    ai_work_metadata.assign_error(error_message)
+    ai_work_metadata.save!
   end
 end
