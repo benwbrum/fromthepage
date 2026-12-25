@@ -1,0 +1,17 @@
+zh-TW:
+  cookies:
+    banner:
+      accept_all: 全部接受
+      description: 我們使用必要 Cookie 使 FromThePage 運作，並使用選填 Cookie（經你同意）幫助我們改進服務與推廣。
+      manage_preferences: 管理偏好
+      title: Cookie 偏好
+    new:
+      analytics: 分析
+      analytics_description: 幫助我們瞭解人們如何使用 FromThePage，以便改進網站。包括 Google Analytics 與 Microsoft Clarity 等工具。
+      back: 返回
+      confirm: 確認
+      essential: 必要
+      essential_description: 核心功能所需，例如登入工作階段與驗證。這些 Cookie 始終啟用。
+      marketing: 行銷
+      marketing_description: 幫助我們衡量與改進推廣，並顯示相關內容。包括 Bento 等工具。
+      title: Cookie 偏好

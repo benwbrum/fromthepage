@@ -23,6 +23,7 @@ en:
   message_boards_are_disabled: The forum for %{project} has been disabled.
   permission_denied: You do not have permission to do that.
   pt: Português
+  zh-TW: 繁體中文（台灣）
   time:
     formats:
       default: "%b %d, %Y %I:%M %p"

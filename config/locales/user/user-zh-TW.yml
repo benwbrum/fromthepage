@@ -1,0 +1,63 @@
+zh-TW:
+  user:
+    api_key:
+      api_key: API 金鑰
+      api_key_description: <a href="https://content.fromthepage.com/api-keys/">API 金鑰</a>允許透過 <a href="https://github.com/benwbrum/fromthepage/wiki/FromThePage-Support-for-the-IIIF-Presentation-API-and-Web-Annotations">IIIF API</a> 或 <a href="http://content.fromthepage.com/bulk-export-api/">批次匯出 API</a> 存取私人館藏。
+      delete_key: 刪除金鑰
+      generate_key: 產生金鑰
+      no_api_key_description: 你的帳號沒有 API 金鑰。產生一個以啟用 API 存取。
+      your_api_key_description: 你的帳號有以下 API 金鑰，可用來存取你的私人館藏：
+    owner_profile:
+      api_keys: API 金鑰
+      edit_profile: 編輯個人檔案
+      login_and_password: 登入與密碼
+      next_image: 下一張圖片
+      previous_image: 上一張圖片
+      website: 網站
+    profile:
+      contribution:
+        one: 貢獻
+        other: 貢獻
+      edit_profile: 編輯個人檔案
+      last_seen: 最後見於 %{date}
+      login_and_password: 登入與密碼
+      newer_activity: 較新活動
+      older_activity: 較舊活動
+      recent_activity_by: '%{user_display_name} 的近期活動'
+      user_deleted: 使用者個人檔案已刪除
+      user_since: 使用者自 %{date} 起
+      users_profile_at_fromthepage: '%{user} 在 FromThePage 的個人檔案。%{about}'
+    update:
+      user_updated: 使用者個人檔案已更新
+    update_profile:
+      about_you: 關於你
+      add_as_collaborator: 作為協作者新增至私人館藏
+      add_as_owner: 作為共同擁有者新增至館藏
+      add_as_reviewer: 作為授權審查者新增至館藏
+      cookies_analytics: 幫助瞭解網站使用以改進。
+      cookies_essential: 應用程式運作所需。
+      cookies_marketing: 幫助改進推廣並顯示相關內容。
+      default_dictation_language: 預設聽寫語言：
+      footer: 頁尾
+      help: 基本說明文字
+      interface_language: 介面語言
+      learn_more_footer: 瞭解更多關於設定頁尾。
+      location: 位置
+      name: 名稱
+      ocrid_id: ORCID ID
+      owner_stats: 包含擁有館藏活動的每晚電子郵件
+      page_edited: 回應你留言新增的備註
+      picture: 個人檔案圖片
+      select_cookies: 選取你要允許的以下 Cookie：
+      select_notification: 選取你要接收的以下通知：
+      sign_up_url: 註冊 URL：
+      suggestions_help_tab: 你的說明分頁建議。
+      update_profile: 更新個人檔案
+      update_user_profile: 更新使用者個人檔案
+      url: URL
+      user_activity: 包含你已工作館藏活動的每晚電子郵件
+      user_url: URL：
+      website: 網站
+      where_are_you_from: 你來自哪裡？
+      your_blog_or_homepage: 你的部落格或首頁
+      your_ocrid_id: 你的 ORCID ID

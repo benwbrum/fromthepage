@@ -1,0 +1,30 @@
+zh-TW:
+  layouts:
+    application:
+      about: 關於
+      admin_dashboard: 管理員儀表板
+      all_rights_reserved: 版權所有。
+      blog: 部落格
+      case_studies: 案例研究
+      collaborator_dashboard: 協作者儀表板
+      contact_us: 聯絡我們
+      create_an_account: 建立帳號
+      documentation: 說明文件
+      find_a_project: 尋找專案
+      home: 首頁
+      owner_dashboard: 擁有者儀表板
+      pricing: 定價
+      privacy_policy: 隱私權政策
+      projects: 專案
+      recaptcha_validation_failed: ReCAPTCHA 驗證失敗
+      sign_in: 登入
+      sign_out: 登出
+      sign_up_to_transcribe: 註冊轉錄
+      signed_in_as: 登入身分
+      terms_and_conditions: 條款與條件
+      transcription_for_archives_special_collections: 檔案館與特藏轉錄
+      transcription_for_digital_scholarship: 數位學術轉錄
+      transcription_for_public_libraries: 公共圖書館轉錄
+      transcription_for_state_provincial_archives: 州與省檔案館轉錄
+      undo_login_as: 撤銷以此身分登入
+      your_profile: 你的個人檔案

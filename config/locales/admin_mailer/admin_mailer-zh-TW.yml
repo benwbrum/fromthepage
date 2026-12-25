@@ -1,0 +1,13 @@
+zh-TW:
+  admin_mailer:
+    collection_stats_by_owner:
+      comments_from_your_collaborators: 來自協作者的留言：
+      how_is_your_project_going: 你的專案進展如何？
+      opt_out_email: 若你不想收到這些電子郵件，請點按 %{link} 變更通知設定
+      other_recent_activity: 你的館藏中的其他近期活動：
+      recent_activity: 你的 Fromthepage 專案近期活動
+      suspicious_behaviors: 可疑行為：
+      view_collection_suspicious_behaviors: 檢視館藏可疑行為
+      what_is_easy: 什麼容易？什麼困難？我們能如何改進 FromThePage？我們很想聽到你的意見——只要回覆此電子郵件。
+      you_have_new_collaborators: 你有新協作者！
+      you_may_consider: 你可以考慮寄給他們 %{link} 一則簡短訊息，歡迎他們加入你的專案。

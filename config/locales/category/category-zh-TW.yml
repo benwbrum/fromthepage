@@ -1,0 +1,31 @@
+zh-TW:
+  category:
+    add_new:
+      create_category: 建立類別
+    create:
+      category_created: 類別已建立
+    delete:
+      category_deleted: 類別已刪除
+    disable_bio_fields:
+      fields_disabled_for: '%{title} 的傳記欄位已停用'
+    disable_gis:
+      fields_disabled_for: '%{title} 的 GIS 已停用'
+    disable_org_fields:
+      fields_disabled_for: '%{title} 的組織欄位已停用'
+    edit:
+      edit_category: 編輯類別
+      save_changes: 儲存變更
+    enable_bio_fields:
+      fields_enabled_for: '%{title} 的傳記欄位已啟用'
+    enable_gis:
+      fields_enabled_for: '%{title} 的 GIS 已啟用'
+    enable_org_fields:
+      fields_enabled_for: '%{title} 的組織欄位已啟用'
+    form:
+      enable_bio_fields: 啟用傳記欄位
+      enable_gis: 啟用 GIS
+      enable_org_fields: 啟用組織欄位
+      title: 標題
+    options: 選項
+    update:
+      category_updated: 類別已更新

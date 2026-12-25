@@ -1,0 +1,32 @@
+zh-TW:
+  authentication_failed: 驗證失敗
+  collection:
+    edit:
+      subject_tags: 主題標籤
+  dashboard:
+    collaborator: 協作者儀表板
+    landing_page:
+      all_collections: 所有館藏
+      next_image: 下一張圖片
+      previous_image: 上一張圖片
+      recent_activity: 近期活動
+      search_for_collections_or_owners: 搜尋館藏或機構
+    plain: 儀表板
+  date:
+    formats:
+      default: '%Y 年 %m 月 %d 日'
+  de: Deutsch
+  en: English
+  es: Español
+  fr: Français
+  message_boards_are_disabled: '%{project} 的論壇已停用。'
+  permission_denied: 你沒有權限執行該操作。
+  pt: Português
+  time:
+    formats:
+      default: '%Y 年 %m 月 %d 日 %I:%M %p'
+      short: '%Y/%m/%d %I:%M %p'
+  time_ago_in_words: '%{time} 前'
+  unauthorized_collection: 你無權存取 %{project}。請登入或聯絡專案擁有者以加入。
+  unsaved_changes_confirmation: 你有未儲存的變更。確定要離開此畫面嗎？
+  zh-TW: 繁體中文（台灣）

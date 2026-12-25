@@ -1,0 +1,312 @@
+zh-TW:
+  work:
+    ai_metadata:
+      generated_with: 由 %{model} 於 %{date} 產生
+      heading: AI 中繼資料草稿
+      imported_metadata: 匯入中繼資料
+      reasoning: 推理
+      replacement_failed: 最新嘗試失敗。顯示上次成功草稿。
+      replacement_pending: 新草稿進行中。顯示上次成功草稿。
+      select_model: 選取 AI 模型
+      source_material: 來源材料
+    ai_transcriptions:
+      create:
+        success: AI 轉錄工作已啟動。
+      form:
+        ai_transcription: AI 轉錄
+        contact_us: 聯絡 %{email} 升級至包含 AI 草稿的方案。
+        description: 為此作品中的頁面啟動 AI 轉錄工作。
+        description_complete: 此作品中的所有頁面都有 AI 轉錄。
+        edit_metadata_after_split: 分割後編輯中繼資料
+        edit_metadata_after_split_description: 內嵌分割確認後，直接前往新作品的中繼資料表單。
+        edit_metadata_after_split_disabled: 請在 %{link} 下啟用並設定中繼資料建立。
+        edit_metadata_after_split_disabled_link: 工作設定
+        failed: 失敗
+        failed_transcription_errors: 失敗轉錄錯誤
+        failed_transcription_errors_hidden: 未顯示 %{count} 個其他失敗轉錄錯誤。
+        finished: 已完成
+        generate: 為沒有 AI 草稿的頁面建立 AI 草稿。
+        in_progress: 進行中
+        not_started: 未開始
+        pages: 頁面
+        queued: 已排入佇列
+        retry: 重試失敗工作
+        segment_collection: 分割館藏
+        segmentation: 分割館藏
+        segmentation_description: 透過上傳一組圖片（即資料夾）然後分割它，我們將建議文件應分割為個別作品的位置。
+        segmentation_tokens_used: 使用的分割權杖
+        total_tokens_used: 使用的權杖總數
+      segment:
+        success: 分割工作已啟動。完成時你將收到電子郵件。
+      segmentation_setting:
+        success: 分割設定已儲存。
+      update:
+        success: 重試 AI 轉錄工作中。
+    ai_work_metadata:
+      create:
+        already_running: AI 中繼資料產生已在進行中。
+        success: AI 中繼資料草稿已排入佇列。
+        unable_to_queue: 無法排入 AI 中繼資料草稿佇列。再試一次。
+      form:
+        attempt: '%{model} · %{status} · %{date}'
+        current: 目前草稿
+        description: 使用 Gemini 產生此作品中繼資料的 AI 草稿。
+        drafts_heading: 草稿歷史
+        generate: 產生 AI 中繼資料草稿
+        heading: AI 中繼資料草稿
+        no_metadata_fields: 在產生 AI 中繼資料草稿前，請先在工作設定下設定中繼資料欄位。
+        previous_settings: 使用先前專案設定產生
+        regenerate: 重新產生 AI 中繼資料草稿
+        retry: 重試 AI 中繼資料草稿
+        view_current: 檢視目前 AI 草稿
+      show:
+        back: 返回 AI 設定
+        fields_heading: 草稿欄位
+        heading: AI 中繼資料草稿（%{model}）
+        reasoning_heading: 推理
+        status: 狀態：%{status}
+        tokens_used: 使用的權杖：%{count}
+    configurable_printout:
+      description: 以可列印格式匯出此作品
+      export: 匯出
+      file_format: 檔案格式
+      file_format_description: 可列印匯出的檔案類型
+      heading: 列印設定
+      include_contributors: 包含貢獻者
+      include_metadata: 包含中繼資料
+      include_notes: 包含備註
+      preserve_linebreaks: 保留換行
+      text_contents: 內容
+      text_contents_description: 可列印匯出將包含轉錄文字，也可以包含關於專案貢獻者或作品中繼資料的資訊。
+      text_format: 文字格式
+      text_format_description: 格式化文字選項。
+      text_format_docx: MS Word (.docx)
+      text_format_pdf: PDF
+      word_wrap: 自動換行
+    create:
+      work_created: 作品建立成功
+    delete:
+      success: 作品刪除成功
+    describe:
+      ai_draft_fields: AI 草稿
+      ai_draft_fields_tooltip: 將 AI 產生的中繼資料複製到欄位
+      ai_model: '%{model}'
+      ai_reasoning: 推理
+      ai_tokens_used: 使用了 %{count} 個權杖
+      always_show_fullscreen: 始終顯示全螢幕
+      approve: 核准
+      approve_to_transcribed_tooltip: 儲存並核准此中繼資料
+      done: 完成
+      finish_to_needs_review_tooltip: 儲存已完成中繼資料
+      finish_to_transcribed_tooltip: 儲存已完成中繼資料
+      fullscreen: 全螢幕
+      image_at_the_bottom: 圖片在底部
+      image_at_the_left: 圖片在左側
+      image_at_the_right: 圖片在右側
+      image_at_the_top: 圖片在頂部
+      layout: 版面配置
+      metadata: 中繼資料
+      needs_review: 需要審查
+      notes_and_questions: 備註與問題
+      original_metadata: 原始中繼資料
+      page_images: 頁面圖片
+      save_changes: 儲存
+      save_to_incomplete_tooltip: 儲存未完成中繼資料
+      save_to_needs_review_tooltip: 儲存你的變更
+      save_to_transcribed_tooltip: 儲存你的變更
+      text: 文字
+      this_page_is_blank: 此頁面空白
+      view_original: 檢視原始
+    described: 中繼資料已完成。
+    description_versions:
+      author_contributed_at: '%{author} 於 %{date}'
+      compared_with: 與以下比較
+      help_description: 檢視並比較作品中繼資料每個修訂所做的變更。左欄顯示所選修訂的中繼資料，右欄顯示已變更內容。未變更文字以<span>白色反白</span>，刪除文字以<del>紅色反白</del>，插入文字以<ins>綠色反白</ins>。
+      restore: 還原
+      restore_confirm: 確定要還原此版本的作品中繼資料嗎？你將被帶至中繼資料畫面以檢查。
+      restore_tooltip: 將目前作品中繼資料替換為此版本
+      revision: 修訂
+    download:
+      accessible_pdf: 無障礙 PDF
+      accessible_pdf_download_description: 下載此作品針對螢幕閱讀器與輔助技術最佳化的 PDF 版本。
+      accessible_pdf_export_description: 匯出此作品針對螢幕閱讀器與輔助技術最佳化的 PDF 版本。
+      analyze: 分析
+      configurable_printout: 可設定列印
+      configurable_printout_button: 設定
+      configurable_printout_description: 具有可設定內容與格式的 PDF 或 MS Word 匯出
+      configure: 設定
+      docx_download_description: 下載此作品的 DOCX 版本。
+      download: 下載
+      expanded_plaintext: 展開純文字
+      expanded_plaintext_export_description: 匯出純文字轉錄，將逐字文字替換為規範主題標題，作為每頁一個檔案的 zip 檔案。
+      experiment: 實驗
+      export: 匯出
+      facing_pdf: 對頁 PDF
+      facing_pdf_export_description: 下載此作品包含對頁圖片與文字的 PDF 版本。
+      html: HTML
+      html_export_description: 將轉錄匯出為每頁一個 HTML 檔案的 zip 檔案。
+      iiif: IIIF
+      iiif_manifest: IIIF 清單
+      iiif_manifest_description: 供任何 IIIF 用戶端使用的 IIIF 清單 URI。
+      ms_word: MS Word
+      pdf: PDF
+      pdf_download_description: 下載此作品的 PDF 版本。
+      reuse: 重複使用
+      searchable_plaintext: 可搜尋純文字
+      searchable_plaintext_export_description: 匯出針對全文搜尋最佳化的純文字轉錄，作為每頁一個檔案的 zip 檔案。
+      subject_index_csv: 主題索引 CSV
+      subject_index_csv_description: 列出作品內頁面中提及主題每個位置的試算表。
+      table_field_csv: 表格/欄位 CSV
+      table_field_csv_export_description: 將所有表格、試算表或欄位式資料匯出為單一 CSV 檔案。
+      verbatim_plaintext: 逐字純文字
+      verbatim_plaintext_export_description: 匯出逐字純文字轉錄，作為每頁一個檔案的 zip 檔案。
+      verbatim_plaintext_zero_index: Transkribus 訓練 Zip
+      verbatim_plaintext_zero_index_description: 包含零索引純文字檔案的 Zip 檔案，適合匯入作為 Transkribus 訓練資料
+      voyant: Voyant
+      voyant_analysis_description: 將此作品轉錄傳送至 Voyant Tools 分析。
+      warning_work_not_complete: 警告：此作品可能未完成。
+      word_trees: 詞樹
+      word_trees_analysis_description: 將此作品轉錄傳送至 Jason Davies 的 Word Trees 視覺化工具分析。
+      zip_export_only_project_owners: Zip 檔案匯出格式僅專案擁有者可存取。
+    edit:
+      additional_metadata: 其他中繼資料
+      additional_metadata_description: 這些中繼資料欄位顯示在此作品的關於畫面與 TEI 匯出中，但不影響 FromThePage 功能。
+      allowed_collaborators: 允許協作者
+      author: 作者
+      collaborators_can_edit_titles: 允許協作者編輯頁面標題
+      collection: 館藏
+      confirm_delete_work: 確定要刪除此作品嗎？刪除後將無法復原！
+      current_url: 此作品的目前 URL 是 %{current_url}。若你想編輯 URL 的作品區段，請使用小寫字母與詞彙之間的連字號。
+      delete_work: 刪除作品
+      delete_work_description: 按下此按鈕將刪除作品及其所有頁面。此動作無法復原。
+      description: 說明
+      description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      destroy_everything: 摧毀一切
+      document_date: 文件日期
+      document_date_hint: 文件日期採用 EDTF 格式（例如 1843、2001-02、1643-06-30）
+      document_history: 文件歷史
+      document_sets: 文件集
+      done: 完成
+      edit_collaborators: 編輯協作者
+      editorial_notes: 編輯備註
+      enable_ocr_correction: 啟用 OCR 更正
+      enable_ocr_correction_description: 作品可能以需要更正的 OCR 文字開始。勾選後，轉錄分頁將替換為更正分頁。
+      genre: 類型
+      identifier: 識別碼
+      identifier_description: 來自 FromThePage 外部系統的識別碼，用來將匯出與外部紀錄關聯。（此欄位不對公眾可見。）
+      in_scope: 在範圍內
+      more_work_settings_info: 如需作品設定更多資訊，請參閱 wiki 文章 <a href="https://github.com/benwbrum/fromthepage/wiki/Preparing-a-Work-for-Transcription" target="_blank">準備作品轉錄</a>。
+      no_image: 無圖片
+      pages_are_meaningful: 頁面有意義
+      pages_are_meaningful_description: 頁面可以是作品有意義的語意劃分（例如每頁有日期的日誌），或可能不是（例如信件或書籍，文字不應依頁面分割為區段）。勾選後，作品將顯著顯示頁面標題。
+      permission_description: 權限說明
+      physical_description: 實體說明
+      place_of_creation: 創作地點
+      recipient: 收件人
+      restrict_collaborators: 限制協作者
+      restricted_work_no_collaborators_warning: 只有專案擁有者可以編輯此作品。新增協作者使作品可由其他人編輯。
+      revert: 還原
+      revert_transcription_conventions_description: '將轉錄慣例還原為館藏預設 '
+      save_changes: 儲存變更
+      settings_only_work_owners: 此作品設定僅作品擁有者可存取。
+      source_box_folder: 來源箱/資料夾
+      source_collection_name: 來源館藏名稱
+      source_location: 來源位置
+      subject_change_warning: 確定要將此作品移至新館藏嗎？你將失去所有主題連結。
+      support_translation: 啟用翻譯
+      support_translation_description: 作品可以翻譯也可以轉錄。勾選後，作品每頁將有翻譯分頁。
+      transcription_conventions: 轉錄慣例
+      transcription_conventions_message: 這些指示將顯示在每個正在轉錄或索引頁面的轉錄表單下方。
+      translation_instructions: 翻譯指示
+      upload_image: 上傳圖片
+      uploaded_by: 上傳者
+      url: URL
+      work_image: 作品圖片
+      work_image_description: 用來說明作品的圖片。若未上傳圖片，將使用頁面圖片。
+      work_thumbnail: 作品縮圖
+      work_title: 作品標題
+    edit_scribes:
+      remove_collaborator: 移除協作者
+      work_collaborators: 作品協作者
+      work_collaborators_description: 協作者可轉錄與編輯私人作品。
+    edit_tabs:
+      ai: AI
+      danger_zone: 危險區
+      general: 一般
+      metadata: 中繼資料
+      privacy_access: 隱私與存取
+      task_configuration: 工作設定
+    incomplete: 中繼資料未完成。
+    metadata_overview:
+      notes_and_questions: 備註與問題
+      show_image: 顯示圖片
+      this_page_is_blank: 此頁面空白
+    needsreview: 中繼資料需要審查。
+    new:
+      collection: 館藏
+      create_empty_work: 建立空作品
+      create_empty_work_description: 這建立空作品。建立作品後，你可以新增個別頁面圖片。若你有包含多張圖片的 zip 檔案或 pdf，你應改為建立作品並在 %{start_project} 下上傳檔案。
+      create_work: 建立作品
+      description: 說明
+      description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      start_a_project: 開始專案
+      title: 標題
+      work_description: 作品是單一文件，例如信件、日記、田野筆記本、明信片或筆記本。
+    pages_tab:
+      actions: 動作
+      add_new_page: 新增新頁面
+      confirm_delete_page: 確定要刪除此頁面嗎？刪除後將無法復原！
+      delete: 刪除
+      featured_page: 精選頁面
+      image_status: 圖片狀態
+      make_featured_page: 設為精選頁面
+      move_down: 下移
+      move_up: 上移
+      no_pages_found: 找不到頁面
+      no_pages_found_description: 此作品尚不包含任何頁面
+      no_works_found_description: 找不到作品。
+      page_title: 頁面標題
+      pages_tab_description: 你可以在這裡檢視作品中所有頁面清單。若你想變更頁面位置，請使用右側上下箭頭。要為此作品建立新頁面，請點按新增新頁面按鈕。建立新空白頁面後，在下方清單中找到它並前往設定，你可以在那裡上傳頁面圖片。
+      position: 位置
+      ready_to_transcribe: 準備好 %{transcribe}
+      settings: 設定
+      transcribe: 轉錄
+      upload: 上傳
+      upload_page_image: '%{upload} 頁面圖片'
+    restore_description_version:
+      restored: 作品中繼資料已還原至所選版本。請檢查。
+      version_not_found: 找不到中繼資料版本。
+    save_description:
+      work_described: 你的說明已儲存
+    search:
+      search_in_work: 在作品中搜尋
+    show:
+      author_name: 作者名稱
+      description: 說明
+      document_date: 文件日期
+      document_history: 文件歷史
+      editorial_notes: 編輯備註
+      genre: 類型
+      iiif_manifest: IIIF 清單
+      location_of_composition: 創作位置
+      metadata: 中繼資料
+      number_of_pages: 頁數：&nbsp;
+      original_filename: 原始檔案名稱
+      out_of_scope: 超出範圍
+      permission_description: 權限說明
+      physical_description: 實體說明
+      recipient_name: 收件人名稱
+      scope: 範圍
+      source_box_folder: 來源箱/資料夾
+      source_collection_name: 來源館藏名稱
+      source_location: 來源位置
+      uploaded_by: 上傳者
+    split_page:
+      create_failed: 無法建立新作品：%{errors}
+      no_previous_pages: 此頁面之前沒有頁面可分割為新作品。
+      unauthorized: 你沒有權限分割此作品。
+    undescribed: 無中繼資料。
+    update:
+      work_updated: 作品更新成功
+    users_list:
+      no_users_collaborators: 無協作者

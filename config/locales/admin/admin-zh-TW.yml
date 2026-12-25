@@ -1,0 +1,193 @@
+zh-TW:
+  admin:
+    ai:
+      errors:
+        collection_label: 館藏：
+        none: 找不到 AI 轉錄錯誤。
+        owner_label: 擁有者：
+        table:
+          collection: 館藏
+          error: 錯誤
+          flagged_at: 標記於
+          model: 模型
+          owner: 擁有者
+          page: 頁面
+          work: 作品
+        title: AI 轉錄錯誤
+      nav:
+        errors: 錯誤
+        suspicious_behaviors: 可疑行為
+    autoflag:
+      flag_message: 尋找其他要標記的內容。幾分鐘後重新造訪此頁面。
+    collection_activity:
+      collection: 館藏：
+      new_iiif_works: 新 IIIF 作品
+      new_internet_archive_works: 新 Internet Archive 作品
+      new_uploaded_works: 新上傳作品
+      owner: '&nbsp; 擁有者：'
+      upload_problems: 上傳問題
+    collection_list:
+      all_collections: 所有館藏
+      create_a_collection: 建立館藏
+      you_can: 你可以 %{new_collection}
+      you_dont_have_any_collections_yet: 你尚無任何館藏
+    delete_upload:
+      uploaded_document_deleted: 上傳文件已刪除
+    delete_user:
+      user_profile_deleted: 使用者個人檔案已刪除
+    downgrade:
+      user_downgraded_successfully: 使用者降級成功
+    edit_user:
+      acct_expiration: 帳號到期
+      downgrade: 降級
+      edit_user: 編輯使用者
+      individual_researcher: 個人研究者
+      large_institution: 大型機構
+      legacy: 舊版
+      save_changes: 儲存變更
+      small_organization: 小型組織
+      staff: 工作人員
+      start_date: 開始日期
+      this_user_is_an_owner: 此使用者是擁有者
+      trial: 試用
+    expunge_confirmation:
+      expunge_user: 清除使用者
+      expunge_user_description: 這將刪除使用者及其所有貢獻。
+      expunge_user_display_name: 清除 %{user}
+      user_contributions_to_be_deleted: 要刪除的使用者貢獻
+    expunge_user:
+      user_expunged: 使用者 %{user} 已清除
+    flag_list:
+      actions: 動作
+      content: 內容
+      delete_the_abusive_content: 刪除濫用內容，保留使用者其他貢獻不受影響。
+      delete_the_user_and_remove_all_contributions: 刪除使用者並移除其所有貢獻。
+      expunge_user: 清除使用者
+      find_potential_abusive_content: 尋找潛在濫用內容
+      flagged_abusive_content: 這些活動已標記為可能的濫用內容。OK 將項目標記為有效內容，移除將刪除濫用內容項目，清除使用者將移除建立內容的使用者及其所有貢獻。標記將使用設定中的詞彙清單自動標記內容。
+      item_date: 項目/日期
+      mark_this_content_as_not_abusive: 將此內容標記為非濫用。
+      mark_this_users_content_as_not_abusive: 將此使用者的內容標記為非濫用。
+      ok: OK
+      ok_user: OK 使用者
+      remove: 移除
+      user: 使用者
+    header:
+      abuse: 濫用
+      administration: 管理
+      ai: AI
+      exports: 匯出
+      jobs: 工作
+      logfile: 紀錄檔
+      owners: 擁有者
+      settings: 設定
+      summary: 摘要
+      uploads: 上傳
+      users: 使用者
+    index:
+      database_version: 資料庫版本 %{version}
+      last_deed_logged: 最後行為由 %{author} 於 %{date} 前記錄
+      software_version: 軟體版本 %{version}
+    owner_list:
+      acct_expiration: 帳號到期
+      acct_type: 帳號類型
+      action: 動作
+      are_you_sure: 確定要刪除使用者嗎？刪除後將無法復原！
+      collections: 館藏
+      delete: 刪除
+      edit: 編輯
+      login_as: 以此身分登入
+      name_and_location: 名稱與位置
+      owner_login: 擁有者登入
+      search: 搜尋
+      search_owners: 搜尋擁有者...
+      search_users: 搜尋使用者
+      start_date: 開始日期
+      total_pages: 總頁數
+    process_upload:
+      uploaded_document_queued: 上傳文件已排入處理佇列
+    searches:
+      clicks: 點按次數
+      contributions: 貢獻
+      date: 日期
+      end_date: 結束日期
+      export: 匯出
+      export_searches: 匯出搜尋
+      hits: 命中次數
+      owner: 擁有者
+      owner_filter: 僅篩選轉錄者
+      query: 查詢
+      search_type:
+        collection: 館藏
+        collection-title: 標題/中繼資料
+        findaproject: 尋找專案
+        work: 作品
+      start_date: 開始日期
+      type: 類型
+      user: 使用者
+    settings:
+      flag_blacklist: 標記為潛在濫用內容的詞彙：
+      save_changes: 儲存變更
+      welcome_text: 專案擁有者歡迎電子郵件文字：
+    suspicious_behaviors:
+      table:
+        collection: 館藏
+        flagged_at: 標記於
+        owner: 擁有者
+        page: 頁面
+        type: 類型
+        user: 使用者
+    tail_logfile:
+      last_lines_of_development_logfile: 開發紀錄檔最後 %{lines} 行
+      last_lines_of_production_logfile: 正式環境紀錄檔最後 %{lines} 行
+    update:
+      admin_settings_updated: 管理員設定已更新
+    update_user:
+      user_profile_updated: 使用者個人檔案已更新
+    uploads:
+      are_you_sure: 確定要刪除此文件嗎？刪除後將無法復原！
+      date: 日期
+      delete_upload: 刪除上傳
+      process_upload: 處理上傳
+      show_processing_log: 顯示處理紀錄
+      status: 狀態
+      upload_details: 上傳詳細資料
+      user: 使用者
+    user_list:
+      actions: 動作
+      edit: 編輯
+      expunge: 清除
+      name_and_location: 名稱與位置
+      owner: 擁有者
+      registered: 已註冊
+      search: 搜尋
+      search_users: 搜尋使用者
+      search_users_ellipsis: 搜尋使用者...
+      user_login: 使用者登入
+      visits: 造訪
+    user_visits:
+      actions: 動作
+      clicks: 點按次數
+      contributions: 貢獻
+      details: 詳細資料
+      duration: 持續時間
+      other_users: 其他使用者
+      site_visits_for_user: '%{user} 的網站造訪'
+    visit_actions:
+      actions_for_user: '%{user} 於 %{date} 網站造訪的動作'
+      collection: 館藏
+      other_visits: 其他造訪
+      page: 頁面
+      screen: 畫面
+      subject: 主題
+      time: 時間
+      work: 作品
+    visit_deeds:
+      contributions_for_user: '%{user} 於 %{date} 網站造訪的貢獻'
+      other_visits: 其他造訪
+    work_list:
+      create_a_collection: 建立館藏
+      start_a_project: 開始專案
+      works_by_collection: 依館藏列出的作品
+      you_can: 你可以 %{new_collection}
+      you_dont_have_any_works_yet: 你尚無任何作品

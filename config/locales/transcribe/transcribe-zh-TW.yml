@@ -1,0 +1,125 @@
+zh-TW:
+  shared:
+    insert_table_modal:
+      cancel: 取消
+      columns: 欄
+      ok: OK
+      rows: 列
+  transcribe:
+    assign_categories:
+      assign_categories: 指派類別
+      cancel: 取消
+      continue: 繼續
+      manage_categories: 管理類別
+      subject: 主題：
+      uncategorized_subjects: 未分類主題
+      uncategorized_subjects_mentioned: 你在頁面轉錄中提及未分類主題。請檢查下方主題並為它們指派適當類別。
+    display_page:
+      alert: 此頁面正由另一位使用者編輯！
+      always_show_fullscreen: 始終以全螢幕顯示
+      edit_transcription: 編輯轉錄
+      fullscreen: 全螢幕
+      image_at_the_bottom: 圖片在底部
+      image_at_the_left: 圖片在左側
+      image_at_the_right: 圖片在右側
+      image_at_the_top: 圖片在頂部
+      layout: 版面配置
+      mark_as_blank: 標記為空白
+      mark_blank_warning: 此頁面有轉錄資料，但你將它標記為空白。你要繼續嗎？
+      microphone: 麥克風
+      more_help: 更多說明....
+      needs_review: 需要審查
+      notes_and_questions: 備註與問題
+      previous_work_title: 頁面 1–%{n} 的標題
+      segmentation_cancel: 取消
+      segmentation_candidate: 這看起來像新文件。將它分開為新作品嗎？
+      segmentation_confirm: 分割
+      segmentation_dismiss: 關閉
+      segmentation_edit_work_metadata: 編輯新作品中繼資料
+      segmentation_no: 否
+      segmentation_split_confirm_message: 從這裡開始將它分割為新作品嗎？
+      segmentation_success: 已建立「%{title}」，包含 %{count} 頁。
+      segmentation_view_work: 檢視新作品
+      segmentation_yes: 是，在這裡分割
+      split_into_new_work: 分割為新作品
+      this_page_marked_blank: 此頁面標記為空白
+      this_page_marked_needs_review: 此頁面已標記為「需要審查」。你可以透過對照原始內容校對並新增或更正文字來改進此頁面。完成後，取消勾選「需要審查」並儲存頁面。
+      this_page_marked_needs_review_workflow_version: 此頁面需要審查。你可以透過對照原始內容校對並新增或更正文字來改進此頁面，然後核准文字。
+      title: 標題：
+    goto_next_untranscribed_page:
+      another_page_notice: 這是此作品的另一頁。
+      no_more_pages_notice: 此作品中沒有更多頁面要轉錄。這是此館藏的另一頁。
+      notice: 此館藏中沒有更多頁面要轉錄。
+    guest:
+      collaboration_restricted_collection: 此館藏協作受限制。若你想幫助轉錄，請聯絡專案擁有者。
+      save_up_to_three_transcriptions: 你作為訪客最多可儲存三個轉錄，或立即註冊。
+      sign_up_now: 立即註冊
+      sign_up_now_to_transcribe: 立即註冊轉錄。
+      transcribe_as_guest: 作為訪客轉錄
+    mark_page_blank:
+      saved_and_next_notice: 已儲存。移至下一頁。
+      saved_notice: 已儲存
+    save_buttons:
+      ai_draft_fields: AI 草稿
+      ai_draft_fields_tooltip: 將 AI 產生的文字複製到欄位
+      approve: 核准
+      approve_to_transcribed_tooltip: 儲存並核准此頁面
+      autolink: 自動連結
+      autolink_tooltip: 自動建議主題標籤
+      copy_ai_plaintext: AI 草稿
+      copy_ai_plaintext_tooltip: 將 AI 產生的文字複製到編輯器
+      done: 完成
+      edit: 編輯
+      edit_tooltip: 編輯此頁面
+      finish_to_needs_review_tooltip: 儲存已完成頁面
+      finish_to_transcribed_tooltip: 儲存已完成頁面
+      please_wait: 請稍候...
+      preview: 預覽
+      preview_tooltip: 預覽此頁面
+      save_changes: 儲存
+      save_to_incomplete_tooltip: 儲存未完成頁面
+      save_to_needs_review_tooltip: 儲存你的變更
+      save_to_transcribed_tooltip: 儲存你的變更
+    save_session_recovery:
+      explanation: 我們無法驗證你的工作階段。在再次登入並重新開啟編輯器前，複製下方送出的內容。保持此頁面開啟，直到你的工作安全。
+      manual_recovery: 我們無法自動還原這些變更。在重新開啟編輯器前複製下方內容。你的變更尚未儲存。
+      open_editor: 繼續編輯
+      restored: 你在編輯時工作階段已變更。你的草稿已還原，但尚未儲存。檢查它並再次按儲存。
+      resume_explanation: 你的工作階段在這些變更儲存前結束。使用相同帳號登入以重新開啟編輯器與你的暫時草稿。
+      return_here: 登入後，返回此分頁繼續。
+      sign_in: 在新分頁登入
+      submitted_fields: 送出的欄位（JSON）
+      submitted_text: 送出的文字
+      title: 你的變更尚未儲存
+      unavailable: 暫時草稿不再可用。顯示你的已儲存版本。返回上一頁或分頁，在繼續前復原未儲存內容。
+      view_draft: 檢視保留草稿
+    save_transcription:
+      error_message: 解析轉錄中的標記時發生錯誤。此類錯誤通常在缺少角括號或 HTML 標籤保持開啟時發生。檢查文字中 < 或 > 符號的任何實例。（解析器錯誤是：%{error_message}）
+      saved_and_next_notice: 已儲存。移至下一頁。
+      saved_notice: 已儲存
+      you_may_save_notice: 你作為訪客最多可儲存 %{guest_deed_count} 個轉錄。
+    save_translation:
+      error_message: 解析翻譯中的標記時發生錯誤。此類錯誤通常在缺少角括號或 HTML 標籤保持開啟時發生。檢查文字中 < 或 > 符號的任何實例。（解析器錯誤是：%{error_message}）
+      notice: 你作為訪客最多可儲存 %{guest_deed_count} 個轉錄。
+    translate:
+      autolink: 自動連結
+      corrected: 已更正
+      edit: 編輯
+      edit_translation: 編輯翻譯
+      help_correct: 幫助更正
+      help_transcribe: 幫助轉錄
+      mark_as_blank: 標記為空白
+      mark_the_page_blank: 將頁面標記為空白
+      microphone: 麥克風
+      or_mark_blank: <br>或 %{mark_blank}
+      page_needs_review: 頁面需要審查
+      page_notes: 備註與問題
+      please_help_this_page: 請 %{help_link} 此頁面
+      preview: 預覽
+      save_changes: 儲存變更
+      show_image: 顯示圖片
+      show_transcription: 顯示轉錄
+      this_page_is_blank: 此頁面空白
+      this_page_is_not: 此頁面不是 %{text_type}
+      this_page_marked_needs_review: 此頁面已標記為「需要審查」。你可以透過對照原始內容校對並新增或更正文字來改進此頁面。完成後，取消勾選「需要審查」並儲存頁面。
+      transcribed: 已轉錄

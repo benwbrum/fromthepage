@@ -1,0 +1,109 @@
+zh-TW:
+  transcription_field:
+    add_columns:
+      must_have_options_list: 選取欄位必須有選項清單。請為任何選取欄位新增選項並重新儲存。
+      starting_rows_must_not_be_blank: 起始列不得空白。
+    add_fields:
+      must_have_options_list: 選取欄位必須有選項清單。請為任何選取欄位新增選項並重新儲存。
+    choose_offset:
+      page_layout: 頁面版面配置
+      page_layout_description: 調整圖片上矩形大小以包圍包含試算表的頁面部分，然後儲存你的選取。
+      replace_image: 替換圖片
+      replace_image_description: 若範例圖片不包含試算表，你可以將它替換為從館藏隨機選擇的不同頁面。
+      save_selection: 儲存選取
+    column_form:
+      column_options: 欄選項（以分號分隔）
+      column_options_title: 下拉儲存格選項。
+      input_type: 輸入類型
+      label: 標籤
+    edit_columns:
+      add_additional_column: 新增其他欄
+      cancel: 取消
+      disable_ruler: 停用尺規
+      done: 完成
+      edit_spreadsheet_columns: 欄設定
+      edit_spreadsheet_header: 試算表設定
+      enable_ruler: 啟用尺規
+      identify_rows: 識別列
+      identify_rows_description: 頁面可能有上邊距與下邊距、頁首或頁尾欄位，或其他不應用來識別頁面上列位置的文字。
+      page_layout: 頁面版面配置
+      preview: 試算表預覽
+      save: 儲存
+      screen_ruler: 螢幕尺規
+      screen_ruler_description: 為了提高可用性並減少轉錄者錯誤，FromThePage 可以在頁面圖片上顯示尺規，反白使用者正在轉錄的頁面部分。這對一致掃描的預印表單文件有用，但若文件不規則且螢幕尺規不匹配，可能令人分心或沮喪。
+      start_rows_description: 試算表最初應顯示的列數。（轉錄者將能在需要時新增其他列。）
+      start_rows_label: 起始列數：
+      transcription_warning: 此專案已部分轉錄。新增欄沒問題，但刪除或變更欄可能導致資料遺失。如有問題或需要重新命名欄，請聯絡 support@fromthepage.com。
+    edit_field_form:
+      add_additional_field: 新增其他欄位
+      add_additional_line: 新增其他行
+      cancel: 取消
+      data_entry_type_label: 中繼資料流程
+      data_entry_type_metadata_only: 使用者僅建立中繼資料
+      data_entry_type_text_and_metadata: 使用者轉錄文字並建立中繼資料
+      description_instructions_label: 中繼資料說明指示
+      done: 完成
+      line: 行
+      preview: 預覽
+      save: 儲存
+    edit_fields:
+      edit_transcription_fields: 編輯轉錄欄位
+      transcription_warning: 此專案已部分轉錄。新增欄位沒問題，但刪除或變更欄位可能導致資料遺失。如有問題或需要重新命名欄位，請聯絡 support@fromthepage.com。
+    edit_metadata_fields:
+      edit_metadata_fields: 編輯中繼資料欄位
+    field_layout:
+      ai_both_agree: 兩個 AI 模型都同意
+      ai_disagree_header: AI 模型不同意——審查並選擇一個
+      ai_option_placeholder: 點按下方建議，或輸入你的轉錄…
+      ai_spreadsheet_option: 使用此草稿
+      instructions: 指示
+    input_types:
+      alt_text: 替代文字
+      checkbox: 核取方塊
+      date: 日期
+      description: 說明
+      instruction: 指示
+      multiselect: 多選
+      numeric: 數字
+      select: 選取
+      spreadsheet: 試算表
+      subject_headings: 主題標題
+      text: 文字
+      textarea: 文字區
+    line_form:
+      field_options: 欄位選項（以分號分隔）
+      field_options_title: 選取欄位選項。
+      input_type: 輸入類型
+      label: 標籤
+      page: 頁面
+      page_title: 對於多頁表單，此欄位應出現在哪一頁？（留空以在每頁顯示。）
+      percentage_title: 此欄位使用的行寬百分比。
+      percentage_width: 寬度 %
+    metadata_field_layout:
+      ai_both_agree: 兩個 AI 模型都同意
+      ai_disagree_header: AI 模型不同意——審查並選擇一個
+      ai_option_placeholder: 點按下方建議，或輸入你自己的值…
+      instructions: 指示
+    multiselect_form:
+      options_form_description: 輸入多選中繼資料欄位的選項，每個選項在單獨一行
+      options_form_title: 多選選項
+      save: 儲存
+    new_column_form:
+      delete_column: 刪除欄
+      field_label: 欄位標籤
+      field_options: 欄位選項
+      input_type: 輸入類型
+      reorder_column: 重新排序欄
+    new_field_form:
+      configure_options: 設定選項
+      configure_spreadsheet: 設定試算表
+      delete_field: 刪除欄位
+      field_label: 欄位標籤
+      field_options: 欄位選項
+      input_type: 輸入類型
+      page_number: 頁碼
+      reorder_field: 重新排序欄位
+      subject_heading_count:
+        one: 已設定 %{count} 個標題
+        other: 已設定 %{count} 個標題
+      width_percentage: 寬度百分比

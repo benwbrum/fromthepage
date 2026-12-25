@@ -1,0 +1,130 @@
+zh-TW:
+  article:
+    article_links:
+      in_the_work: 在 %{work} 中
+      n_pages_refer_to:
+        one: 1 頁參照 %{article}
+        other: '%{count} 頁參照 %{article}'
+      n_subjects_refer_to:
+        one: 1 個主題參照 %{article}
+        other: '%{count} 個主題參照 %{article}'
+      show_pages_that_mention: 顯示所有作品中提及 %{article} 的頁面
+    combine_duplicate:
+      selected_subjects_combined: 所選主題已與 %{title} 合併
+    delete:
+      only_subject_owner_can_delete: 只有主題建立者或專案擁有者可以刪除此項目。
+    edit:
+      autolink: 自動連結
+      begun: 開始
+      bibliography: 書目
+      birth_date: 出生日期
+      categories: 類別
+      combine_selected: 合併所選
+      confirm_delete_subject: 確定要刪除此主題嗎？刪除後將無法復原！
+      confirm_merge_with_duplicate: 確定要將此主題合併至「%{duplicate}」嗎？所有連結將更新，此主題將被刪除。
+      death_date: 逝世日期
+      delete_subject: 刪除主題
+      description: 說明
+      ended: 結束
+      latitude: 緯度
+      longitude: 經度
+      merge_with_duplicate: 合併至「%{duplicate}」
+      merge_with_duplicate_description: 已存在名為「%{duplicate}」的主題。將此主題合併至其中，以保留現有主題並重新對應此主題的連結。
+      microphone: 麥克風
+      n_pages:
+        one: 1 頁
+        other: '%{count} 頁'
+      no_duplicates_found: 找不到重複項目
+      no_duplicates_found_description: 此主題在館藏中唯一，找不到「%{article}」主題的可能重複項目。
+      possible_duplicates:
+        one: 可能重複項目
+        other: 可能重複項目
+      possible_duplicates_description: 請檢查下方清單並選取要合併的主題。重複項目將重新對應，使所有現有連結指向「%{article}」主題。
+      race_description: 種族說明
+      save_changes: 儲存變更
+      select_categories: 選取類別
+      sex: 性別
+      short_summary: 簡短摘要
+      title: 標題
+      uri: URI
+    graph:
+      title: 經常與 %{subject} 一起提及的主題
+    list:
+      actions: 動作
+      add_child_category: 新增子類別
+      add_root_category: 新增根類別
+      categories: 類別
+      category_back_message: 完成編輯類別後，%{page_link} 返回「%{page}」頁面。
+      click_here: 點按這裡
+      confirm_delete_category: 確定要刪除此類別及其所有子類別嗎？刪除後將無法復原！
+      create_category_message: '%{link} 你將用來分組主題。'
+      create_the_first_category: 建立第一個類別
+      delete_category: 刪除類別
+      disable_bio_fields_for_category: 停用類別的傳記欄位
+      disable_gis_for_category: 停用類別的 GIS
+      disable_org_fields_for_category: 停用類別的組織欄位
+      edit_category: 編輯類別
+      enable_bio_fields_for_category: 啟用類別的傳記欄位
+      enable_gis_for_category: 啟用類別的 GIS
+      enable_org_fields_for_category: 啟用類別的組織欄位
+      loading_more_subjects: 載入更多主題中...
+      no_categories: 無類別
+      no_categories_message: 館藏中無主題類別。<br>
+      there_are_no_subjects: 所選類別無主題
+      uncategorized: 未分類
+      uncategorized_subjects: 未分類主題
+      upload_subjects: 上傳主題
+    show:
+      all_uncategorized_subjects: 館藏中所有未分類主題
+      begun: 開始
+      bibliography: 書目
+      birth_date: 出生日期
+      categories: 類別
+      death_date: 逝世日期
+      description: 說明
+      disambiguator: 消歧義
+      download: 下載
+      download_description: 下載共同出現主題及其出現作品的試算表。
+      edit_description_description: 在設定分頁中編輯說明。
+      ended: 結束
+      export: 匯出
+      latitude: 緯度
+      longitude: 經度
+      n_possible_duplicates:
+        one: 1 個可能重複項目
+        other: '%{count} 個可能重複項目'
+      no_category_message: 此主題不屬於任何類別
+      race_description: 種族說明
+      references: 參照
+      related_subjects: 相關主題
+      related_subjects_1: 相關主題
+      related_subjects_description: 圖表顯示與主題「%{article}」在相同頁面上提及的其他主題。若相同主題在頁面上與「%{article}」出現多次，它在圖表上會更接近「%{article}」，且顏色更深。主題越接近中心，主題越「相關」。
+      search_all_pages: 搜尋所有頁面
+      search_all_pages_description: 搜尋 %{collection} 文字，尋找包含用來連結至 <em>%{article}</em> 詞彙的頁面
+      search_unlinked_pages: 搜尋未連結頁面
+      search_unlinked_pages_description: 僅搜尋不連結至 <em>%{article}</em> 的頁面文字
+      see_also: 另見：
+      sex: 性別
+      text_search: 文字搜尋
+    subject_upload:
+      csv_file_must_contain_headers: CSV 檔案必須包含 HEADING、ARTICLE、URI 與 CATEGORY 標題
+    tooltip:
+      category:
+        one: 類別：
+        other: 類別：
+      explore_this_subject: 探索此主題
+    update:
+      categories_updated: 文章類別已更新。
+      gis_coordinates_truncated:
+        one: （GIS 座標截斷至 %{precision} 位小數）
+        other: （GIS 座標截斷至 %{precision} 位小數）
+      subject_successfully_updated: 主題已成功更新
+      subjects_auto_linking: 主題自動連結程序已完成
+    upload_form:
+      browse: 瀏覽
+      click_to_browse: 點按以瀏覽檔案...
+      csv_file_with: 每列一個主題的 CSV 檔案
+      example_csv: 範例 CSV
+      upload: 上傳
+      upload_subjects: 上傳主題
+      upload_subjects_description: 要從外部權威檔案建立主題，請上傳 %{link}。

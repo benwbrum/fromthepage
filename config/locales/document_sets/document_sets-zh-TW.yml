@@ -1,0 +1,110 @@
+zh-TW:
+  document_sets:
+    create:
+      document_created: 文件集已建立
+    edit:
+      current_url: 文件集的目前 URL：
+      description: 說明
+      description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      document_set_based_on: 這是基於 <b>%{title}</b> 館藏的文件集。你可以透過點按 %{link} 管理該館藏內的所有作品與文件集。
+      document_set_image: 文件集圖片
+      document_set_image_description: 用來說明文件集說明的圖片。
+      here: 這裡
+      no_image: 無圖片
+      save_changes: 儲存變更
+      title: 標題
+      upload_image: 上傳圖片
+      url: URL
+      url_description: 請使用小寫字母與詞彙之間的連字號。
+    edit_privacy:
+      document_set_collaborators: 文件集協作者
+      document_set_privacy_private: 文件集隱私：<i>私人</i>
+      document_set_privacy_public: 文件集隱私：<i>公開</i>
+      document_set_privacy_read_only: 文件集隱私：<i>唯讀</i>
+      document_set_restricted_description: 文件集僅可由下方列出的協作者檢視。你可以使館藏公開可讀。
+      document_set_unrestricted_description: 文件集可由網際網路上的任何人檢視。放入公開文件集的任何作品都將可讀，即使上層館藏是私人。你可以使文件集私人以限制其可見性給協作者。
+      edit_collaborators: 編輯協作者
+      parent_collection_visibility_private: 上層館藏是私人。
+      parent_collection_visibility_public: 上層館藏是公開。任何人都能透過館藏檢視與編輯此文件集中的作品。
+      parent_collection_visibility_read_only: 上層館藏是唯讀。任何人都能透過館藏檢視此文件集中的作品。
+      private: 私人
+      public: 公開
+      read_only: 唯讀
+    edit_set_collaborators:
+      remove_collaborator: 移除協作者
+      set_collaborators: 文件集協作者
+      set_collaborators_description: 協作者可轉錄與編輯私人文件集。
+    edit_tabs:
+      general: 一般
+      manage_works: 管理作品
+      privacy_access: 隱私與存取
+    edit_works:
+      add_work_title_to_document_set: 將 %{work_title} 新增至文件集
+      all_works: 所有作品
+      document_is_marked_public: 若文件集標記為公開，放入其中的作品即使館藏標記為私人也將可讀。
+      included: 已包含
+      n_pages:
+        one: 1 頁：
+        other: '%{count} 頁：'
+      not_included: 未包含
+      status: 狀態
+      work: 作品
+    index:
+      actions: 動作
+      aggregating_works_thematic_exhibits: 將作品彙總為主題展覽
+      assign_works_to_document_sets: 將作品指派給文件集
+      create_a_document_set: 建立文件集
+      delete: 刪除
+      delete_document_set_confirm_message: 確定要刪除此文件集嗎？這將刪除你的文件集，但不刪除文件集中的任何作品。
+      document_sets_are_sub_sets: 文件集是館藏中文件的子集。它們有幾種用途，包括：
+      document_sets_for: '%{title} 的文件集'
+      edit: 編輯
+      focusing_transcriber_effort: 將轉錄者努力聚焦於特定作品群組。
+      n_pages:
+        one: 1 頁：
+        other: '%{count} 頁：'
+      no_document_sets: 此館藏無文件集
+      privacy: 隱私
+      private: 私人
+      public: 公開
+      publishing_works_private_collection: 發布私人館藏的作品。（私人館藏中新增至公開文件集的任何作品將對公眾可見。）
+      save: 儲存
+      search: 搜尋
+      search_for_works: 搜尋作品...
+      status: 狀態
+      title: 標題
+      toggle_work_in_document_set: 切換文件集 %{document_set} 中的 %{work}
+      transfer_works: 轉移作品
+      work: 作品
+    new:
+      create_document_set: 建立文件集
+      create_new_document_set: 建立新文件集
+      description: 說明
+      description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      document_set_is_marked_public: 若文件集標記為公開，放入其中的作品即使館藏標記為私人也將可讀。
+      private: 私人
+      public: 公開
+      read_only: 唯讀
+      title: 標題
+      visibility: 可見性
+    settings:
+      add: 新增
+      done: 完成
+    transfer:
+      source_and_target_can_not_be_the_same: 來源與目標不能相同。
+    transfer_form:
+      all: 所有作品
+      cancel: 取消
+      completed: 僅已完成作品
+      copy: 複製（不建立重複作品）
+      move: 移動
+      source_set: 來源文件集
+      status_filter: 哪些作品
+      target_set: 目標文件集
+      transfer: 轉移
+      transfer_type_label: 轉移類型
+      transfer_works: 轉移作品
+      transfer_works_description: 在文件集之間轉移作品。（複製將同時將相同作品放入兩個文件集。）
+    update:
+      document_failed_update: 更新文件集失敗
+      document_updated: 文件集已儲存

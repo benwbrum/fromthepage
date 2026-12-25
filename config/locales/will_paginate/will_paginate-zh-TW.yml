@@ -1,0 +1,19 @@
+zh-TW:
+  will_paginate:
+    all: 全部
+    container_aria_label: 分頁
+    next_label: 下一頁 &#8594;
+    page_aria_label: 頁面 %{page}
+    page_entries_info:
+      multi_page: 顯示 %{model} %{from} - %{to}，共 %{count} 個
+      multi_page_html: 顯示 %{model} <b>%{from}&nbsp;-&nbsp;%{to}</b>，共 <b>%{count}</b> 個
+      single_page:
+        one: 顯示 1 個 %{model}
+        other: 顯示所有 %{count} 個 %{model}
+        zero: 找不到 %{model}
+      single_page_html:
+        one: 顯示 <b>1</b> 個 %{model}
+        other: 顯示 <b>所有&nbsp;%{count}</b> 個 %{model}
+        zero: 找不到 %{model}
+    page_gap: '&hellip;'
+    previous_label: '&#8592; 上一頁'

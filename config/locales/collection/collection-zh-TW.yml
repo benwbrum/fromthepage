@@ -1,0 +1,568 @@
+zh-TW:
+  collection:
+    ai_transcriptions:
+      create:
+        success: AI 轉錄工作已啟動。
+      form:
+        ai_transcription: AI 轉錄
+        contact_us: 聯絡 %{email} 升級至包含 AI 草稿的方案。
+      transcription:
+        ai_transcription: AI 轉錄
+        description: 為此館藏中的頁面啟動 AI 轉錄工作。AI 中繼資料草稿在開始前會先轉錄此處任何剩餘頁面。
+        failed: 失敗
+        failed_transcription_errors_hidden: 未顯示 %{count} 個其他失敗轉錄錯誤。
+        failed_transcriptions: 失敗轉錄
+        finished: 已完成
+        generate: 為沒有 AI 草稿的頁面建立 AI 草稿。
+        in_progress: 進行中
+        not_started: 未開始
+        pages_without:
+          one: '%{count} 頁沒有 AI 轉錄。'
+          other: '%{count} 頁沒有 AI 轉錄。'
+        retry: 重試失敗頁面
+        retry_note: 先檢查上方錯誤。由頁面內容引起的失敗通常在重試時再次失敗。
+        status_done:
+          one: 頁面已處理。
+          other: 所有 %{count} 頁已處理。
+        status_failed:
+          one: '%{count} 頁失敗；請參閱下方錯誤。'
+          other: '%{count} 頁失敗；請參閱下方錯誤。'
+        status_not_run:
+          one: 1 頁 · 尚未執行 AI 轉錄。
+          other: '%{count} 頁 · 尚未執行 AI 轉錄。'
+        status_partial: 已轉錄 %{total} 頁中的 %{finished} 頁。
+        status_running: 轉錄頁面中。
+        status_running_metadata: 為 AI 中繼資料草稿工作轉錄頁面中。
+        total_tokens_used: 使用的權杖總數：%{tokens}。
+      update:
+        success: 重試 AI 轉錄工作中。
+    ai_work_metadata:
+      create:
+        success: AI 中繼資料草稿工作已啟動。
+      failures:
+        failed_drafts: 失敗中繼資料草稿
+        hidden: 未顯示 %{count} 個其他失敗中繼資料草稿錯誤。
+        retry: 重試失敗作品
+        retry_note: 先檢查上方錯誤。由文件內容引起的失敗通常在重試時再次失敗。
+      form:
+        added_later:
+          one: 自上次草稿以來新增的 %{count} 個作品尚未起草。
+          other: 自上次草稿以來新增的 %{count} 個作品尚未起草。
+        draft_remaining: 起草剩餘 %{count} 個作品
+        draft_remaining_examples:
+          one: 使用 %{count} 個範例起草剩餘 %{works} 個作品
+          other: 使用 %{count} 個範例起草剩餘 %{works} 個作品
+        draft_remaining_no_examples: 不使用範例起草剩餘 %{count} 個作品
+        draft_sample: 起草 %{count} 個作品範例
+        draft_sample_small: 起草所有 %{count} 個作品以供審查
+        edit: 編輯
+        failed: 失敗
+        finished: 已完成
+        heading: AI 中繼資料草稿
+        in_progress: 進行中
+        intro: AI 從每個作品的轉錄起草中繼資料。沒有 AI 轉錄的頁面會先為整個館藏轉錄，然後才開始起草。
+        needs_transcription: 需要 AI 轉錄
+        no_metadata_fields: 在產生 AI 中繼資料草稿前，請先在工作設定下設定中繼資料欄位。
+        not_started: 未開始
+        page_count:
+          one: '%{count} 頁'
+          other: '%{count} 頁'
+        recommended: 建議
+        remaining_note_idle: 範例起草後可用。
+        remaining_note_none: 尚未審查範例作品；草稿一致性較低。
+        remaining_note_unreviewed: '%{count} 個未審查範例作品將保持原樣。'
+        review: 審查與更正
+        run_done:
+          one: 完成。使用 %{count} 個已審查範例起草。
+          other: 完成。使用 %{count} 個已審查範例起草。
+        run_done_no_examples: 完成。不使用範例起草。
+        run_failed:
+          one: '%{count} 個作品失敗；請參閱下方錯誤。'
+          other: '%{count} 個作品失敗；請參閱下方錯誤。'
+        run_failed_so_far:
+          one: 迄今 %{count} 個作品失敗；請參閱下方錯誤。
+          other: 迄今 %{count} 個作品失敗；請參閱下方錯誤。
+        run_running:
+          one: 使用 %{count} 個已審查範例。需要時轉錄頁面，然後起草中繼資料。
+          other: 使用 %{count} 個已審查範例。需要時轉錄頁面，然後起草中繼資料。
+        run_running_no_examples: 不使用範例起草。需要時轉錄頁面，然後起草中繼資料。
+        sample_intro: 我們將為 %{count} 個選來代表此館藏文件範圍的作品起草中繼資料。審查並更正每個草稿；已審查作品在起草館藏其餘部分時用作範例。你不必完成所有 %{count} 個，但你審查的每個都會改善結果。
+        sample_intro_small: 此館藏有 %{count} 個作品，因此全部都在範例中。審查並更正每個 AI 草稿。你已審查的作品成為之後新增作品起草的範例。
+        sample_summary_html: <strong>已審查 %{total} 個中的 %{reviewed} 個</strong> · %{ready} 個準備好審查
+        skip: 跳過範例並起草所有 %{count} 個作品
+        skip_note: — 更快，但草稿沒有已審查範例可遵循。
+        skip_small: 跳過審查並起草所有 %{count} 個作品
+        status_drafting: 起草中繼資料中
+        status_failed: 失敗
+        status_queued: 已排入佇列
+        status_ready: 準備好審查
+        status_reviewed: 已審查
+        step1_title: 審查範例
+        step2_intro: 使用你已審查的範例作品作為範例。
+        step2_intro_skipped: 不使用範例起草所有 %{count} 個作品。
+        step2_intro_small: 範例外沒有作品。新增新作品時，你可以在這裡使用已審查範例起草。
+        step2_title: 起草剩餘 %{count} 個作品
+        step2_title_small: 之後新增的作品
+        summary: '%{works} 個作品 · %{without} 個沒有 AI 轉錄'
+        transcription_done: AI 轉錄完成
+        transcription_first:
+          one: '%{count} 頁需要先 AI 轉錄。'
+          other: '%{count} 頁需要先 AI 轉錄。'
+        waiting_remainder:
+          one: 等待 AI 轉錄（剩 %{count} 頁）。每頁都有 AI 轉錄後開始起草。
+          other: 等待 AI 轉錄（剩 %{count} 頁）。每頁都有 AI 轉錄後開始起草。
+        waiting_sample:
+          one: 等待 AI 轉錄（剩 %{count} 頁）。每頁都有 AI 轉錄後選擇並起草範例。
+          other: 等待 AI 轉錄（剩 %{count} 頁）。每頁都有 AI 轉錄後選擇並起草範例。
+      remainder:
+        success: 剩餘作品的 AI 中繼資料草稿已啟動。
+      retry:
+        success: 重試失敗 AI 中繼資料草稿中。
+      sample:
+        success: 範例的 AI 中繼資料草稿已啟動。
+      show:
+        back: 返回 AI 設定
+        fields_heading: 草稿欄位
+        heading: AI 中繼資料草稿（%{model}）：%{work}
+        reasoning_heading: 推理
+        status: 狀態：%{status}
+        tokens_used: 使用的權杖：%{count}
+    approve_all:
+      approved_n_pages: 已核准 %{page_count} 頁。
+    blank_collection:
+      notice: 館藏已重設。
+    collection_works:
+      all_works: 所有作品
+      collaboration: 協作
+      most_recent_activity: 最近活動
+      n_pages:
+        one: 1 頁：
+        other: '%{count} 頁；'
+      progress: 進度
+      restricted: 受限制
+      unrestricted: 不受限制
+      work_title: 作品標題
+      works_that_need_transcription: 需要轉錄的作品
+    complete: 完成
+    contributor_activity:
+      recent_notes: 近期備註
+      recent_ocr_correction: 近期 OCR 更正
+      recent_pages_needing_review: 近期需要審查的頁面
+      recent_subject_indexing: 近期主題索引
+      recent_subjects: 近期主題
+      recent_transcriptions: 近期轉錄
+      recent_translation_subject_indexing: 近期翻譯主題索引
+      recent_translations: 近期翻譯
+      recent_translations_needing_review: 近期需要審查的翻譯
+      recent_works_added: 近期新增作品
+    contributors:
+      contributions: '%{start_deed} 與 %{end_deed} 之間的貢獻'
+      end_date: 結束日期
+      select_new_date: 選取新日期範圍
+      start_date: 開始日期
+      update: 更新
+    contributors_body:
+      active_collaborators: 活躍協作者
+      all_collaborator_emails: 所有協作者電子郵件
+      collaborator_stats: 協作者統計 %{start_deed} 至 %{end_deed}
+      collaborators: 協作者
+      detailed_spreadsheet_export: 所有協作者的詳細試算表匯出可在你的擁有者儀表板上取得。
+      export_activity_as_csv: 將所有活動匯出為試算表
+      export_activity_as_csv_description: 下載每列列出每個動作的試算表。
+      export_activity_as_csv_header: 匯出活動
+      export_as_csv: 將使用者活動匯出為試算表
+      export_as_csv_description: 下載每列列出每個使用者及其時間與活動的試算表。
+      find_project_newsletters_recommendations: 尋找專案電子報建議。
+      new_collaborators: 新協作者
+      no_activity_this_time_frame: 此時間範圍內無活動
+      no_collaborators: 無協作者
+      time_on_this: 在此館藏的時間
+      total_time: 總時間：%{hours} 小時，%{minutes} 分鐘。
+      user: 使用者
+      view_activity: 檢視活動
+    corrected: 已更正
+    create:
+      notice: 館藏已建立
+    delete:
+      notice: 館藏刪除成功。
+    disable_ocr:
+      notice: 所有作品的 OCR 更正已停用。
+    edit:
+      add_button: 新增
+      collection_findable_instruction: 為了讓館藏在 FromThePage 中可找到，請確保它們有標籤、圖片與說明。
+      collection_image: 館藏圖片
+      collection_image_description: 用來說明館藏說明的圖片。
+      copy_url: 複製到剪貼簿
+      current_url: 此館藏的目前 URL：
+      description: 說明
+      description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      done: 完成
+      footer: 頁尾
+      footer_description: 此文字將顯示在館藏每個頁面的底部。
+      footer_edit: 在 %{link} 中編輯此頁尾。
+      footer_edit_link: 你的使用者個人檔案
+      footer_edit_nonprimary: 在組織帳號中編輯此頁尾。
+      less: 顯示更少
+      n_contributions:
+        one: 1 個貢獻
+        other: '%{count} 個貢獻'
+      n_more: '再 %{count} 個 '
+      no_image: 無圖片
+      remove_collaborator: 移除協作者
+      remove_owner: 移除擁有者
+      remove_reviewer: 移除審查者
+      save_changes: 儲存變更
+      title: 標題
+      transcriber_url: 此連結將直接將轉錄者送至需要轉錄的頁面：
+      unblock_user: 解除封鎖使用者
+      upload_image: 上傳圖片
+      url: URL
+      url_description: 請使用小寫字母與詞彙之間的連字號。
+    edit_buttons:
+      abbr_description: 標記文字中的縮寫，展開形式在 expan 屬性中。（expan 標籤的替代形式。）
+      abbr_label: 縮寫
+      add_description: 標記作者事後插入的文字。<br><i>建議</i>
+      add_label: 新增
+      b_description: 標記以粗體排版的文字。
+      b_label: 粗體
+      date_description: 標記日期，標準化形式在 when 屬性中。
+      date_label: 日期
+      del_description: 標記已透過擦除或刪除線移除的文字。<br><i>建議</i>
+      del_label: 刪除
+      description: FromThePage 可支援 TEI-XML 或 HTML 形式的轉錄標記。我們建議設定不超過六個按鈕出現在轉錄編輯器上。考慮其他系統是否能使用此類標記；若僅支援純文字，專案應改用活字印刷慣例而非標記。
+      expan_description: 標記展開的縮寫，原始形式在 orig 屬性中。（abbr 標籤的替代形式。）
+      expan_label: 展開
+      fig_description: 表示圖形或水平線。
+      fig_label: 圖形
+      footnote_description: 包圍註腳主體，註腳符號在 marker 屬性中。
+      footnote_label: 註腳
+      gap_description: 標記文字中的缺口，通常由於損壞
+      gap_label: 缺口
+      head_description: 標記文字中的標題。
+      head_label: 標題
+      heading: 轉錄編輯器設定
+      html: （HTML）
+      i_description: 標記斜體文字。
+      i_label: 斜體
+      lb_description: 標記換行
+      lb_label: 換行
+      marginalia_description: 包圍主文邊距中的備註或標記。
+      marginalia_label: 邊註
+      markup_preference_description: 有些標籤在 HTML 與 TEI-XML 中有等效形式。選擇偏好以決定使用者按下按鈕時插入哪種形式的標籤。
+      markup_preference_label: 標記樣式
+      prefer_html: 偏好 HTML
+      prefer_tei: 偏好 TEI
+      reg_description: 標記文字的正規化形式，原始形式在 orig 屬性中。
+      reg_label: 正規化
+      save: 儲存
+      strike_description: 標記因任何原因被刪除線劃掉的文字。<br><i>建議</i>
+      strike_label: 刪除線
+      sub_description: 下標文字。
+      sub_label: 下標
+      sup_description: 上標文字。
+      sup_label: 上標
+      table_description: 插入轉錄者指定列與欄的 markdown 表格
+      table_label: 表格
+      tei: （TEI-XML）
+      u_description: 標記底線文字。
+      u_label: 底線
+      unclear_description: 標記不清楚的文字。<br><i>建議</i>
+      unclear_label: 不清楚
+    edit_danger:
+      active: 啟用中
+      blank_collection: 空白館藏
+      blank_collection_description: 按下此按鈕將重設館藏為空白狀態。它將刪除所有轉錄與館藏的其他工作，如同新匯入一樣。
+      clear_transcripts: 清除轉錄
+      collection_active_description: 這是啟用中的館藏。使館藏未啟用可防止使用者編輯館藏內的內容。館藏狀態不影響館藏的隱私設定。
+      collection_inactive_description: 這是未啟用的館藏。使館藏啟用可允許使用者編輯此館藏內的內容。館藏狀態不影響館藏的隱私設定。
+      collection_status: 館藏狀態：
+      confirm_blank_collection: 確定嗎？
+      confirm_delete_collection: 確定要刪除此館藏嗎？刪除後將無法復原！
+      danger_zone_description: 此區段包含具有不可逆後果的設定。變更這些設定時請小心。
+      delete_collection: 刪除館藏
+      delete_collection_description: 按下此按鈕將刪除館藏及其所有內容。此動作無法復原。
+      destroy_everything: 摧毀一切
+      inactive: 未啟用
+    edit_help:
+      help: 基本說明文字
+      link_help: 主題連結說明文字
+      link_help_description: 若主題停用則不顯示。
+      suggestions_help_tab: 你的說明分頁建議。
+      suggestions_transcription_conventions: 你的轉錄慣例建議。
+      transcription_conventions: 轉錄慣例
+      transcription_conventions_description: 這些指示將顯示在每個正在轉錄或索引頁面的轉錄表單下方。
+      works_with_custom_conventions:
+        one: '%{title} 有自訂轉錄慣例'
+        other: '%{title} 與其他 %{count} 個有自訂轉錄慣例'
+    edit_look:
+      alphabetize_works: 依字母順序列出作品。
+      alphabetize_works_description: 依字母順序顯示作品，而非依剩餘工作量順序。
+      default_orientation: 預設轉錄畫面方向
+      default_orientation_description: 選擇最符合此館藏大多數作品的方向。使用者將能變更為他們偏好的方向。
+      default_overview_orientation: 預設總覽畫面方向
+      default_overview_orientation_description: 選擇頁面總覽分頁顯示的方向。
+      document_sets_description: 文件集是此館藏作品的子集，可用來聚焦編輯專案或建立關於文件特定焦點的公開展覽。
+      edit_document_sets: 編輯文件集
+      edit_facets: 編輯面向
+      enable_document_sets: 啟用文件集
+      enable_forums: 啟用論壇
+      enable_metadata_facets: 啟用中繼資料面向
+      enable_spellcheck: 啟用拼字檢查
+      forums_description: 允許協作者透過留言板彼此及與專案擁有者討論主題。
+      hide_completed: 預設隱藏已完成作品
+      hide_completed_description: 預設隱藏已完全轉錄或翻譯的作品。
+      hide_notes: 對非協作者隱藏備註、編輯與統計
+      hide_notes_description: 對館藏擁有者與協作者以外的所有人隱藏備註與問題區段、近期編輯與統計分頁。
+      legend: 圖例
+      legend_description: 在每個頁面檢視上顯示的 HTML 內容，為讀者提供脈絡。這將出現在頁面總覽中轉錄下方。
+      metadata: 中繼資料
+      metadata_description: 批次上傳此館藏項目的中繼資料。
+      metadata_facets_description: 允許使用者透過中繼資料瀏覽此館藏內的作品。
+      not_available_researcher: 研究者帳號不可用。
+      page_on_the_bottom: 圖片在底部
+      page_on_the_left: 圖片在左側
+      page_on_the_right: 圖片在右側
+      page_on_the_top: 圖片在頂部
+      refresh_metadata: 重新整理中繼資料
+      refresh_metadata_description: 從原始 IIIF 清單重新整理中繼資料。
+      spellcheck_description: 不適合拼寫不規則的文字。
+      upload_metadata: 上傳中繼資料
+      user_download: 允許使用者下載作品
+      user_download_description: 為每個作品新增使用者可見的下載分頁，讓使用者以 Microsoft Word 或 PDF 等研究者友善格式匯出文件轉錄。
+      voice_recognition: 啟用語音轉文字
+      voice_recognition_description: 僅 Chrome 網頁瀏覽器可用。
+    edit_privacy:
+      api_access: API 存取
+      api_access_description: 允許透過 IIIF API 存取轉錄。
+      block: 封鎖使用者
+      block_users_modal_description: 這些使用者已被封鎖存取館藏。館藏對他們不可見，如同標記為私人或已刪除。將使用者新增至此清單不會通知他們已被封鎖。
+      blocked_users: 被封鎖使用者
+      closed_api: 關閉 API
+      collection_collaborators: 館藏協作者
+      collection_collaborators_description: 協作者可轉錄與編輯私人館藏。
+      collection_owners: 館藏擁有者
+      collection_owners_description: 擁有者可新增作品至館藏並上傳頁面圖片，以及轉錄與閱讀館藏中的作品。
+      collection_privacy: 館藏隱私：
+      collection_public_description: 館藏可由網際網路上的任何人檢視。你可以使館藏私人以限制其可見性給擁有者。
+      collection_restricted_description: 館藏僅可由下方列出的擁有者與協作者檢視。你可以使館藏公開可讀。
+      edit_collaborators: 編輯協作者
+      edit_owners: 編輯擁有者
+      open_api: 開啟 API
+      private: 私人
+      public: 公開
+      read_only: 唯讀
+      restrict_completed_works: 限制已完成作品
+      restrict_editing: 限制編輯
+      restricted_completed_works_description: 此按鈕將限制 %{work_count} 個已完成但目前未限制給專案擁有者或指定協作者的作品。你可以在每個作品的設定頁面變更此設定並新增協作者。
+    edit_quality_control:
+      authorized_reviewers: 授權審查者
+      collection_reviewers: 授權審查者
+      collection_reviewers_description: 這些使用者將能審查與核准轉錄，以及編輯它們。
+      edit_authorized_reviewers: 編輯授權審查者
+      review_type: 審查類型
+      review_type_description: 選擇將對此館藏轉錄執行的審查類型。
+      review_type_optional: 選填
+      review_type_optional_description: 協作者可要求審查其轉錄。
+      review_type_required: 必要
+      review_type_required_description: 所有初始轉錄將標記為需要審查。（審查可由任何人執行。）
+      review_type_restricted: 受限制
+      review_type_restricted_description: 所有轉錄需要審查，且只有授權審查者可核准轉錄。
+    edit_tabs:
+      ai: AI
+      danger_zone: 危險區
+      general: 一般
+      help_text: 說明文字
+      look_feel: 外觀與感覺
+      privacy_access: 隱私與存取
+      quality_control: 品質控制
+      task_configuration: 工作設定
+    edit_tasks:
+      ai_draft_disabled: 停用 AI 草稿
+      ai_draft_disabled_description: 對館藏擁有者以外的所有使用者停用 AI 草稿。
+      alert: 請設定欄位或在轉錄類型下選擇文件式轉錄。
+      allow_transcriber_segmentation: 讓轉錄者分割作品
+      allow_transcriber_segmentation_ai_hint: 偏好讓 AI 標記可能的第一頁？從作品的 %{link} 執行分割。
+      allow_transcriber_segmentation_ai_hint_plain: 偏好讓 AI 標記可能的第一頁？開啟作品設定並從其 AI 分頁執行分割。
+      allow_transcriber_segmentation_ai_link: AI 設定
+      allow_transcriber_segmentation_description: 在每個頁面上顯示剪刀控制。轉錄者可在任何頁面分割作品：該頁面之前的頁面移至新作品，其餘留在目前作品中。
+      allow_transcriber_segmentation_unavailable: 此設定適用於組織方案上的啟用中、文字式館藏。
+      disable_ocr: 停用 OCR 更正
+      document_based_transcription: 文件式轉錄
+      document_based_transcription_description: 館藏中的每個頁面將有單一自由形式文字輸入區進行轉錄。也稱為「文件式轉錄」。
+      edit_buttons: 設定按鈕
+      edit_fields: 編輯欄位
+      edit_metadata_fields: 編輯中繼資料表單
+      enable_metadata_description: 啟用中繼資料說明
+      enable_ocr: 啟用 OCR 更正
+      field_based_transcription: 欄位式轉錄
+      field_based_transcription_description: 館藏中的每個頁面將有多個為表單設計的短輸入欄位。你需要設定顯示哪些欄位。
+      metadata_description_description: 中繼資料說明用來建立關於館藏作品的結構化中繼資料。你需要設定顯示哪些中繼資料欄位。
+      ocr_correction: OCR 更正
+      ocr_description: 啟用或停用此館藏所有作品的 OCR 更正。
+      subjects_enabled: 啟用主題索引
+      subjects_enabled_description: 主題用來索引館藏中的頁面。
+      text_language: 轉錄文字語言
+      text_language_description: 此設定將用來決定文字語言，以正確顯示由右至左或由左至右的文字。
+      transcription_type: 轉錄類型
+      transcription_type_description: 每個頁面可有一個自由形式文字輸入區（預設）或多個為表單設計的短輸入欄位。館藏中的所有頁面都有相同類型的轉錄項目。不支援語音聽寫並將停用。
+    enable_ocr:
+      notice: 所有作品的 OCR 更正已啟用。
+    facet_form:
+      current_filters: 目前篩選
+      filter: 篩選
+      reset_all_filters: 重設所有篩選
+      search: 搜尋
+    facets:
+      collection_facets_updated_successfully: 館藏面向更新成功
+      field_label: 欄位標籤
+      label: 標籤
+      metadata_facets: 中繼資料面向
+      metadata_facets_description: 透過檢查館藏中的中繼資料並標記要顯示給轉錄者的欄位來設定中繼資料面向。
+      occurrences: 出現次數
+      order: 順序
+      translate: 翻譯
+      type: 類型
+    indexed: 已索引
+    localize:
+      label: 面向
+      metadata_facets_localize_description: 為每個面向提供語言特定標籤。
+      save: 儲存
+      translate_facets: 翻譯面向標籤
+      translation: 翻譯
+    needs_review: 需要審查
+    needs_review_pages:
+      pages_need_review: 需要審查的頁面
+      project_by: 專案作者
+      return_to_collection: 返回館藏
+      review_metadata: 審查中繼資料
+      works_that_need_metadata: 需要中繼資料的作品
+    needs_transcription_pages:
+      pages_need_transcription: 需要轉錄的頁面
+      project_by: 專案作者
+      return_to_collection: 返回館藏
+    new:
+      collection_description: 館藏說明
+      collection_description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      create_collection: 建立館藏
+      create_new_collection: 建立新館藏
+      enter_collection_title: 要建立新館藏，請從輸入館藏標題開始。在下一步，你將能新增作品至館藏。
+      individual_researcher_limited_account: 個人研究者帳號限制為單一館藏。要升級帳號，請聯絡 support@fromthepage.com。
+      title: 標題
+    new_mobile_user:
+      email_me: 寄連結給我
+      message: 看起來你正在行動裝置上檢視此頁面。在較大畫面上轉錄此館藏更容易。
+    one_off_list:
+      date: 日期
+      filter_contributions: 篩選
+      no_contributions_need_review: 無貢獻需要審查
+      one_off_description: 這些貢獻由僅編輯單一頁面的使用者做出。他們可能需要特別關注。
+      one_off_title: 一次性貢獻
+      review: 審查
+      title: 頁面（作品）
+      user: 使用者
+    quality_sampling: 品質抽樣
+    recent_contributor_list:
+      date: 首次貢獻日期
+      filter_users: 篩選
+      no_contributions_need_review: 無貢獻需要審查
+      number_of_contributions: 貢獻總數
+      recent_contributor_description: 這些協作者最近開始在專案上工作，但其工作從未被審查。
+      recent_contributor_title: 近期協作者
+      review: 審查
+      user: 使用者
+    restrict_scribes:
+      success: 已完成作品已成功限制
+    reviewer_dashboard:
+      one_off_contributions: 一次性貢獻
+      pages_needing_review: 要審查的頁面
+      quality_sampling: 品質抽樣
+      quality_sampling_desc: 品質抽樣讓你隨機抽查貢獻，然後根據特定使用者或作品更正的文字數量評估要審查的頁面。
+      total_page: 總頁數
+      transcribed_page: 已轉錄頁面
+      unreviewed_contributors: 新協作者
+      works_to_review: 要審查的作品
+    search:
+      search: 搜尋
+      search_in_collection: 在館藏中搜尋
+    show:
+      about: 關於
+      add_a_new_work: 新增新作品
+      all_complete: 所有作品已完全轉錄。
+      document_sets: 文件集
+      help_create_metadata: 幫忙！
+      help_transcribe_or_correct: 幫忙！
+      n_pages:
+        one: 1 頁：
+        other: '%{count} 頁：'
+      pages_need_correction: 需要更正的頁面
+      pages_need_correction_or_transcription: 需要更正或轉錄的頁面
+      pages_need_review: 需要審查的頁面
+      pages_need_transcription: 需要轉錄的頁面
+      project_by: 專案作者
+      recent_edits: 近期編輯
+      recent_notes: 近期備註
+      restricted_collaboratoration: 協作受限制。
+      search: 搜尋
+      search_by_title: 依標題或中繼資料搜尋...
+      search_by_title_1: 依標題搜尋
+      search_in_collection: 在館藏中搜尋
+      search_the_text: 搜尋文字...
+      search_the_text_1: 搜尋文字
+      show_more: 顯示更多
+      start_creating_transcribing: 開始建立中繼資料
+      start_transcribing: 開始轉錄
+      subject_categories: 主題類別
+      this_work_has_not_been_described: 此作品需要更好的中繼資料。
+      this_work_has_pages_that_need_work: 有些頁面仍需要工作。
+      user_wrote_note: '%{user} 寫了 %{note}'
+      works: 作品
+    start_transcribing:
+      notice: 抱歉，此館藏中無符合資格的頁面。
+    transcribed: 已轉錄
+    translated: 已翻譯
+    update:
+      error: 更新館藏失敗
+      notice: 館藏已更新
+    update_buttons:
+      editor_buttons_updated: 編輯器按鈕已更新
+    upload:
+      acceptable_image_files: PNG、GIF 與 JPG 檔案都可以接受。
+      image_naming_guidelines: 圖片應命名使字母排序產生正確頁面順序。<br>（這可能需要為任何頁碼「補零」：<code>page_09.jpg, page_10.jpg</code> 將正確排序，但 <code>page_9.jpg, page_10.jpg</code> 不會。）
+      image_orientation_guidelines: 圖片應定向使它們正面朝上。
+      page_image_guidelines: 頁面圖片準則
+    user_contribution_list:
+      approve_all: 全部核准
+      date: 日期
+      email: 電子郵件：%{email}
+      filter_contributions: 篩選
+      no_contributions: 無貢獻
+      notes: 備註
+      quality_score: 品質分數：
+      real_name: 真實姓名：%{user}
+      review: 審查
+      title: 頁面（作品）
+      user_contribution_description: 使用者 %{user_name} 需要審查的頁面
+      user_profile: 使用者個人檔案
+    users_list:
+      no_users_blocked: 無被封鎖使用者
+      no_users_collaborators: 無協作者
+      no_users_owners: 無擁有者
+      no_users_reviewers: 無審查者
+    works_list:
+      works: 作品
+    works_to_review:
+      and_n_more: 以及另外 %{n} 個
+      contributors: 貢獻者
+      description: 有需要審查頁面的作品
+      filter_works: 篩選
+      incomplete: 未完成
+      last_activity: 最後活動
+      no_works_need_review: 無作品需要審查
+      notes: 備註
+      review: 審查
+      title: 標題
+      total: 總計
+  collection_helper:
+    link:
+      incomplete_works: 未完成作品
+      show_all: 顯示全部

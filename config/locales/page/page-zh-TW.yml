@@ -1,0 +1,59 @@
+zh-TW:
+  page:
+    create:
+      page_created: 頁面建立成功
+    create_ai_transcription:
+      ai_draft_failed: 無法為此頁面排入 AI 草稿佇列
+      ai_draft_queued: AI 草稿已為此頁面排入佇列
+    destroy:
+      page_deleted: 頁面已刪除
+    edit:
+      page_status_blank: 空白頁面
+      page_status_incomplete: 未完成
+      page_status_indexed: 已索引
+      page_status_needs_review: 需要審查
+      page_status_new: 未開始
+      page_status_transcribed: 完成
+      page_status_translated: 已翻譯
+      status: 狀態：
+    edit_tabs:
+      general: 一般
+      htr: HTR
+    form:
+      browse: 瀏覽
+      click_to_browse_a_file: 點按以瀏覽檔案...
+      created: 建立於 %{date}
+      delete: 刪除頁面
+      delete_confirm_message: 確定要刪除此頁面嗎？刪除後將無法復原！
+      dimensions: 尺寸：%{width}&times;%{height}
+      here_you_can_edit: 你可以在這裡編輯頁面標題並上傳新圖片。若你想編輯頁面轉錄或翻譯文字，請切換至上方適當分頁。
+      page_image: 頁面圖片
+      page_position: 頁面位置：%{position}
+      page_status: 頁面狀態
+      page_status_blank: 空白頁面
+      page_status_incomplete: 未完成
+      page_status_indexed: 已索引
+      page_status_needs_review: 需要審查
+      page_status_new: 未開始
+      page_status_review: 需要審查
+      page_status_transcribed: 完成
+      page_status_translated: 已翻譯
+      page_title: 頁面標題
+      page_translation_status: 頁面翻譯狀態
+      rotate_clockwise: 順時針旋轉
+      rotate_counterclockwise: 逆時針旋轉
+      run_ai_draft: 執行 AI 草稿
+      save_changes: 儲存變更
+    new:
+      add_new_page: 新增新頁面
+      browse: 瀏覽
+      cancel: 取消
+      choose_a_title: 為頁面選擇標題並選取要上傳的頁面圖片。
+      click_to_browse_a_file: 點按以瀏覽檔案...
+      page_image: 頁面圖片
+      save_and_add_next_page: 儲存並新增下一頁
+      save_and_new_work: 儲存與新作品
+      title: 標題
+    update:
+      error: 更新頁面失敗
+      notice: 頁面已更新

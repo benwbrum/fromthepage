@@ -33,7 +33,7 @@ class ApplicationController < ActionController::Base
   layout :set_layout
 
   def switch_locale(&action)
-    @dropdown_locales = I18n.available_locales.reject { |locale| locale.to_s.include? '-' }
+    @dropdown_locales = I18n.available_locales.reject { |locale| %w[en-GB fr-CA].include?(locale.to_s) }
 
     locale = nil
 

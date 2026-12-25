@@ -1,0 +1,11 @@
+zh-TW:
+  page_block:
+    edit:
+      html_block_for: '%{description} 的 HTML 區塊'
+    html_block:
+      create_help_text: 建立說明文字
+      edit_help_text: 編輯說明文字
+    list:
+      action: 動作
+      edit: 編輯
+      page_block: 頁面區塊

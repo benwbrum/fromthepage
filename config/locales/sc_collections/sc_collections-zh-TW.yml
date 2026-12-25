@@ -1,0 +1,60 @@
+zh-TW:
+  sc_collections:
+    cdm_bulk_import_create:
+      import_started: 你的匯入已開始。完成時，你應在 %{email} 收到電子郵件。
+    cdm_bulk_import_new:
+      bulk_contentdm_import: 批次 CONTENTdm 匯入
+      compound_object_urls: 複合物件 URL
+      generate_ai_draft_text: 使用 Gemini AI 產生 AI 草稿文字
+      import: 匯入
+      import_ocr_text: 匯入 OCR 文字
+      select_a_collection_to_import_into: '- 選取要匯入的館藏 -'
+      separate_urls_with: 以空格或換行分隔 URL。
+    convert_manifest:
+      annotation_text_is_being_imported: 文字正從清單的註解匯入，應很快出現。
+      manifest_preview_expired: 此 IIIF 清單預覽不再可用。再次開啟預覽以匯入清單。
+      metadata_is_being_imported: 中繼資料 %{ocr_text} 正從 CONTENTdm 匯入，應很快出現。
+    explore_collection:
+      already_imported_into: 已匯入至
+      collection: 館藏：%{sc_collection}
+      collections: 館藏：
+      first_page: 第一頁
+      generate_ai_draft_text: 使用 Gemini AI 產生 AI 草稿文字
+      id: Id：%{id}
+      import_checked_manifests: 匯入已勾選清單
+      import_ocr_text: 匯入 OCR 文字
+      manifests: 清單：
+      next_page: 下一頁
+      no_label: 無標籤
+      previous_page: 上一頁
+      select_a_collection: 選取館藏
+      select_a_collection_to_import_into: '- 選取要匯入的館藏 -'
+      select_all_manifests: 選取所有清單
+      this_collection_is_divided: 此館藏分割在多個頁面上。你可以匯入此頁面的項目，或導覽至不同頁面匯入那些頁面的項目。
+    explore_manifest:
+      canvases: 畫布：
+      collection: 館藏：%{sc_collection}
+      description: 說明：%{description}
+      generate_ai_draft_text: 使用 Gemini AI 產生 AI 草稿文字
+      id: Id：
+      import_manifest: 匯入清單
+      import_ocr_text: 匯入 OCR 文字
+      license: 授權：%{license}
+      manifest: 清單：%{sc_manifest}
+      metadata: 中繼資料：%{metadata}
+      select_a_collection_to_import_into: '- 選取要匯入的館藏 -'
+      select_a_collection_to_import_into_label: 選取要匯入的館藏
+    import:
+      no_internet_archive_manifest_exist: 無法為 Internet Archive 項目 %{url} 載入 IIIF 清單
+      no_manifest_exist: CONTENTdm 項目 %{url} 不存在 IIIF 清單
+      please_enter_valid_url: 請輸入有效 IIIF 清單 URL。
+    import_cdm:
+      bad_contentdm_url: 錯誤 CONTENTdm URL：%{url} 錯誤：%{message}
+      please_enter_url: 請輸入 CONTENTdm 物件的 URL。
+      using_manifest_for: 使用 %{url} 的 CONTENTdm IIIF 清單
+    import_collection:
+      import_is_processing: IIIF 館藏匯入處理中。幾分鐘後重新載入此頁面以檢視匯入作品。
+    import_ia:
+      bad_internet_archive_url: 錯誤 Internet Archive URL：%{url} 錯誤：%{message}
+      please_enter_url: 請輸入 Internet Archive 項目的 URL。
+      please_enter_valid_url: 請輸入 Internet Archive 項目 URL，例如 https://archive.org/details/IDENTIFIER。

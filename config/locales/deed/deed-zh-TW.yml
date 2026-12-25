@@ -1,0 +1,58 @@
+zh-TW:
+  deed:
+    article_edit: 文章已編輯
+    collection_active: 館藏啟用中
+    collection_inactive: 館藏未啟用
+    collection_joined: 已加入館藏
+    deed:
+      added_a_note_to_page: 新增備註至 %{page}
+      added_work: 新增 %{work}
+      ai_draft_used: 為 %{page} 使用 AI 草稿
+      corrected_page: 更正 %{page}
+      described_metadata: 描述中繼資料
+      edited_article: 編輯 %{article}
+      edited_metadata: 編輯中繼資料
+      edited_page: 編輯 %{page}
+      edited_translation_of_page: 編輯 %{page} 的翻譯
+      in_collection: ' 在 %{collection} 中'
+      in_the_work: ' 在 %{work} 中'
+      indexed_page: 索引 %{page}
+      indexed_translation_of_page: 索引 %{page} 的翻譯
+      joined: '加入 '
+      marked_page_as_blank: 將 %{page} 標記為空白
+      marked_page_as_needing_review: 將 %{page} 標記為需要審查
+      marked_translation_page_as_needing_review: 將翻譯 %{page} 標記為需要審查
+      reviewed_page: '審查 %{page} '
+      reviewed_translation: 審查 %{page} 的翻譯
+      saying_deed: ，說 &ldquo;%{title}&rdquo;
+      this_collection: 此館藏
+      transcribed_page: 轉錄 %{page}
+      translated_page: 翻譯 %{page}
+    deeds:
+      show_more: 顯示更多
+    described_metadata: 已描述中繼資料
+    edited_metadata: 已編輯中繼資料說明
+    list:
+      activity_stream: 活動串流
+      collection_title: 館藏：%{title}
+      deed: 行為
+      newer_activity: 較新活動
+      older_activity: 較舊活動
+      owner_title: 擁有者：%{title}
+      time: 時間
+      type: 類型
+      user_title: 使用者：%{title}
+    needs_review: 頁面需要審查
+    note_added: 備註已新增
+    ocr_corrected: 頁面 OCR 已更正
+    page_edit: 頁面已編輯
+    page_indexed: 頁面已索引
+    page_marked_blank: 頁面標記為空白
+    page_reviewed: 頁面已審查
+    page_transcription: 頁面已轉錄
+    page_translated: 頁面已翻譯
+    page_translation_edit: 翻譯頁面已編輯
+    translation_indexed: 翻譯頁面已索引
+    translation_review: 翻譯頁面需要審查
+    translation_reviewed: 翻譯已審查
+    work_added: 作品已新增
