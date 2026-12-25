@@ -504,6 +504,7 @@ Fromthepage::Application.routes.draw do
       get 'metadata_fields/:field_id/subject_headings', as: :subject_headings, to: 'subject_headings#show'
       patch 'metadata_fields/:field_id/subject_headings', to: 'subject_headings#update'
       get 'metadata_fields/:field_id/subject_headings/template', as: :subject_headings_template, to: 'subject_headings#template'
+      get 'metadata_fields/:field_id/subject_headings/search', as: :subject_headings_search, to: 'subject_headings#search'
       get 'metadata_fields/:field_id/subject_headings/buttons', as: :subject_headings_buttons, to: 'subject_headings#buttons'
       get 'metadata_fields/:field_id/subject_headings/validation/new', as: :new_subject_headings_validation, to: 'subject_headings#new_validation'
       get 'metadata_fields/:field_id/subject_headings/validation', as: :subject_headings_validation, to: 'subject_headings#validation'

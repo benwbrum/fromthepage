@@ -23,12 +23,16 @@ module TranscriptionFieldHelper
     @fields = collection.metadata_fields.order(:line_number).order(:position).group_by(&:line_number)
   end
 
-  # The field's vocabulary, plus saved values and AI-suggested headings that are no longer in it,
-  # so they stay selectable.
-  def subject_heading_options(field, selected, suggested = [])
-    inventory = field.subject_heading_inventory
-    headings = inventory ? inventory.subject_headings.order(:id).pluck(:heading) : []
-    headings | Array(selected) | Array(suggested)
+  # Options rendered into the page: saved values and AI-suggested headings, so they stay selectable even
+  # when they are no longer in the vocabulary. The rest of the vocabulary is searched as the user types.
+  def subject_heading_options(selected, suggested = [])
+    (Array(selected) | Array(suggested)).compact_blank
+  end
+
+  # Uses the page's collection or document set, so the search is authorized the same way as the form
+  def subject_heading_search_path(field)
+    collection = @collection || field.collection
+    collection_subject_headings_search_path(collection.owner, collection, field, work_id: @work&.id)
   end
 
   # Headings the work's finished AI drafts suggest for a subject heading field
