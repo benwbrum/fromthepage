@@ -11,8 +11,8 @@ zh-TW:
     codemirror:
       abbr_description: 標記文字中的縮寫，展開形式在 expan 屬性中。
       add_description: 標記作者事後插入的文字。
-      ai_plaintext_caveat: <!-- 以下文字由人工智慧產生，可能包含錯誤。有些明顯錯誤已替換為 🤔 符號，但較棘手的可能未標記。（請刪除此警告。） -->
-      ai_plaintext_caveat_no_emoji: <!-- 以下文字由人工智慧產生，可能包含錯誤。（請刪除此警告。） -->
+      ai_plaintext_caveat: "<!-- 以下文字由人工智慧產生，可能包含錯誤。有些明顯錯誤已替換為 🤔 符號，但較棘手的可能未標記。（請刪除此警告。） -->"
+      ai_plaintext_caveat_no_emoji: "<!-- 以下文字由人工智慧產生，可能包含錯誤。（請刪除此警告。） -->"
       copy_ai_plaintext: AI 草稿
       date_description: 標記日期，標準化形式在 when 屬性中。
       del_description: 標記已透過擦除或刪除線移除的文字。
@@ -63,7 +63,7 @@ zh-TW:
     handsontable:
       date_tooltip: 日期應格式化為 YYYY-MM-DD（四位數年份、兩位數月份、兩位數日期，中間有連字號）。
     markup_help:
-      markup_help_description: 「自動連結」將建議某些詞彙可連結的主題，或你可以使用雙大括號連結主題。<code>[[Jane Doe]]</code> 將文字「Jane Doe」連結至主題 Jane Doe，而 <code>[[Jane Doe|Jane]]</code> 將文字「Jane」連結至主題 Jane Doe。我們建議連結留給編輯者在初始轉錄後進行。
+      markup_help_description: "「自動連結」將建議某些詞彙可連結的主題，或你可以使用雙大括號連結主題。<code>[[Jane Doe]]</code> 將文字「Jane Doe」連結至主題 Jane Doe，而 <code>[[Jane Doe|Jane]]</code> 將文字「Jane」連結至主題 Jane Doe。我們建議連結留給編輯者在初始轉錄後進行。"
     osd_div:
       ai_assist: AI 協助
       brightness: 亮度

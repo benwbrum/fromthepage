@@ -24,10 +24,10 @@ zh-TW:
       login_and_password: 登入與密碼
       newer_activity: 較新活動
       older_activity: 較舊活動
-      recent_activity_by: '%{user_display_name} 的近期活動'
+      recent_activity_by: "%{user_display_name} 的近期活動"
       user_deleted: 使用者個人檔案已刪除
       user_since: 使用者自 %{date} 起
-      users_profile_at_fromthepage: '%{user} 在 FromThePage 的個人檔案。%{about}'
+      users_profile_at_fromthepage: "%{user} 在 FromThePage 的個人檔案。%{about}"
     update:
       user_updated: 使用者個人檔案已更新
     update_profile:

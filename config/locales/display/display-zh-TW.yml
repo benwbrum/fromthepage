@@ -34,7 +34,7 @@ zh-TW:
       help_translate: 幫助翻譯
       legend: 圖例
       mark_the_page_blank: 將頁面標記為空白
-      or_mark_blank: <br>或 %{mark_blank}
+      or_mark_blank: "<br>或 %{mark_blank}"
       page_notes: 備註與問題
       please_help_this_page: 請 %{help_link} 此頁面
       show_transcription: 顯示轉錄
@@ -55,7 +55,7 @@ zh-TW:
       metadata: 中繼資料
       n_notes:
         one: 1 個備註
-        other: '%{count} 個備註'
+        other: "%{count} 個備註"
       no_notes: 無備註
       no_pages_found: 找不到頁面
       no_pages_in_work: 此作品尚不包含任何頁面，前往 %{link} 建立新頁面

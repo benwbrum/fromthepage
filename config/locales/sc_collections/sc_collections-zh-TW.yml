@@ -9,7 +9,7 @@ zh-TW:
       generate_ai_draft_text: 使用 Gemini AI 產生 AI 草稿文字
       import: 匯入
       import_ocr_text: 匯入 OCR 文字
-      select_a_collection_to_import_into: '- 選取要匯入的館藏 -'
+      select_a_collection_to_import_into: "- 選取要匯入的館藏 -"
       separate_urls_with: 以空格或換行分隔 URL。
     convert_manifest:
       annotation_text_is_being_imported: 文字正從清單的註解匯入，應很快出現。
@@ -29,7 +29,7 @@ zh-TW:
       no_label: 無標籤
       previous_page: 上一頁
       select_a_collection: 選取館藏
-      select_a_collection_to_import_into: '- 選取要匯入的館藏 -'
+      select_a_collection_to_import_into: "- 選取要匯入的館藏 -"
       select_all_manifests: 選取所有清單
       this_collection_is_divided: 此館藏分割在多個頁面上。你可以匯入此頁面的項目，或導覽至不同頁面匯入那些頁面的項目。
     explore_manifest:
@@ -43,7 +43,7 @@ zh-TW:
       license: 授權：%{license}
       manifest: 清單：%{sc_manifest}
       metadata: 中繼資料：%{metadata}
-      select_a_collection_to_import_into: '- 選取要匯入的館藏 -'
+      select_a_collection_to_import_into: "- 選取要匯入的館藏 -"
       select_a_collection_to_import_into_label: 選取要匯入的館藏
     import:
       no_internet_archive_manifest_exist: 無法為 Internet Archive 項目 %{url} 載入 IIIF 清單

@@ -155,7 +155,7 @@ zh-TW:
         other: 參照
       select_new_date: 選取新日期範圍
       start_date: 開始日期
-      statistics_from: '%{start_date} 至 %{end_date} 的統計'
+      statistics_from: "%{start_date} 至 %{end_date} 的統計"
       subject:
         one: 主題
         other: 主題

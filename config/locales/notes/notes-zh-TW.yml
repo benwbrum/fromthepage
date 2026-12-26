@@ -11,8 +11,8 @@ zh-TW:
       description: 頁面上的問題與備註
       most_recent_of: '最近的 '
       page_notes: 頁面備註
-      pages_and_notes_counts: '%{topics_count} 頁上的 %{posts_count} 個備註'
-      total_notes: '%{count} 個備註'
+      pages_and_notes_counts: "%{topics_count} 頁上的 %{posts_count} 個備註"
+      total_notes: "%{count} 個備註"
     form:
       microphone: 麥克風
       note_body: 備註主體

@@ -41,7 +41,7 @@ zh-TW:
       more_export_formats: 其他匯出格式
       n_pages:
         one: 1 頁
-        other: '%{count} 頁'
+        other: "%{count} 頁"
       pages: 頁面
       plain_text: 純文字
       progress: 進度

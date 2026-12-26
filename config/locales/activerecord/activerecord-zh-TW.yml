@@ -46,13 +46,13 @@ zh-TW:
               blank: 為必填
               invalid: 必須至少包含一個字母
         xml_source_processor:
-          blank_subject_in: '%{tag} 中主題空白'
-          blank_tag_in: '%{tag} 中標籤空白'
-          blank_text_in: '%{tag} 中文字空白'
+          blank_subject_in: "%{tag} 中主題空白"
+          blank_tag_in: "%{tag} 中標籤空白"
+          blank_text_in: "%{tag} 中文字空白"
           subject_linking_error: 主題連結錯誤：
           tags_should_not_use_3_brackets: 標籤應使用 2 個括號建立，而非 3 個
-          unclosed_bracket_within: '%{tag} 內括號未關閉'
-          wrong_number_of_closing_braces: '%{tag} 後關閉大括號數量錯誤'
+          unclosed_bracket_within: "%{tag} 內括號未關閉"
+          wrong_number_of_closing_braces: "%{tag} 後關閉大括號數量錯誤"
     models:
       bulk_export:
         one: 批次匯出
@@ -70,4 +70,4 @@ zh-TW:
     messages:
       not_saved:
         one: 1 個錯誤阻止 %{resource} 儲存：
-        other: '%{count} 個錯誤阻止 %{resource} 儲存：'
+        other: "%{count} 個錯誤阻止 %{resource} 儲存："

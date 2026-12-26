@@ -49,7 +49,7 @@ zh-TW:
         success: AI 中繼資料草稿已排入佇列。
         unable_to_queue: 無法排入 AI 中繼資料草稿佇列。再試一次。
       form:
-        attempt: '%{model} · %{status} · %{date}'
+        attempt: "%{model} · %{status} · %{date}"
         current: 目前草稿
         description: 使用 Gemini 產生此作品中繼資料的 AI 草稿。
         drafts_heading: 草稿歷史
@@ -91,7 +91,7 @@ zh-TW:
     describe:
       ai_draft_fields: AI 草稿
       ai_draft_fields_tooltip: 將 AI 產生的中繼資料複製到欄位
-      ai_model: '%{model}'
+      ai_model: "%{model}"
       ai_reasoning: 推理
       ai_tokens_used: 使用了 %{count} 個權杖
       always_show_fullscreen: 始終顯示全螢幕
@@ -120,7 +120,7 @@ zh-TW:
       view_original: 檢視原始
     described: 中繼資料已完成。
     description_versions:
-      author_contributed_at: '%{author} 於 %{date}'
+      author_contributed_at: "%{author} 於 %{date}"
       compared_with: 與以下比較
       help_description: 檢視並比較作品中繼資料每個修訂所做的變更。左欄顯示所選修訂的中繼資料，右欄顯示已變更內容。未變更文字以<span>白色反白</span>，刪除文字以<del>紅色反白</del>，插入文字以<ins>綠色反白</ins>。
       restore: 還原
@@ -273,7 +273,7 @@ zh-TW:
       settings: 設定
       transcribe: 轉錄
       upload: 上傳
-      upload_page_image: '%{upload} 頁面圖片'
+      upload_page_image: "%{upload} 頁面圖片"
     restore_description_version:
       restored: 作品中繼資料已還原至所選版本。請檢查。
       version_not_found: 找不到中繼資料版本。

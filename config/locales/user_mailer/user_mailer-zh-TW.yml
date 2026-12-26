@@ -3,7 +3,7 @@ zh-TW:
   user_mailer:
     added_note:
       html:
-        view_note: ' 回應 %{collection}：%{work} 中的備註。'
+        view_note: " 回應 %{collection}：%{work} 中的備註。"
       message: 我們想讓你知道，以下備註已新增至你在作品 %{work}、館藏 %{collection} 中工作的頁面。
       text:
         view_note: 你可以在 %{collection}：%{work} 回應備註，URL：%{url}。
@@ -18,36 +18,34 @@ zh-TW:
     click_here: 點按這裡
     collection_collaborator:
       html:
-        to_view: ' 檢視 %{collection}'
+        to_view: " 檢視 %{collection}"
       message: 我們想讓你知道，%{owner} 將你新增為 %{collection} 的協作者。
       text:
         to_view: 要檢視 %{collection}，請造訪以下 URL：%{url}
     collection_reviewer:
       html:
-        to_view: ' 檢視 %{collection}'
-      message: '%{owner} 將你新增為 %{collection} 的授權審查者。你應能編輯與核准任何需要審查的頁面。'
+        to_view: " 檢視 %{collection}"
+      message: "%{owner} 將你新增為 %{collection} 的授權審查者。你應能編輯與核准任何需要審查的頁面。"
       text:
         to_view: 要檢視 %{collection}，請造訪以下 URL：%{url}
     fromthepage: FromThePage
     greeting: 你好 %{user} --
     html:
-      closing: '謝謝，<br><br>
-
+      closing: |
+        謝謝，<br><br>
         %{from}
-
-        '
-      turn_off_notification: ' 關閉此通知'
+      turn_off_notification: " 關閉此通知"
     metadata_csv_import_finished:
       fail: 你的上傳已完成處理。%{count} 個作品已成功更新；%{error_count} 列遇到錯誤。
       subject: 你的中繼資料 CSV 匯入已完成。
       success: 你的上傳已完成處理。%{count} 個作品已成功更新。
     metadata_refresh_finished:
       fail: 中繼資料重新整理完成但有錯誤。
-      subject: '%{type}:%{id} 的中繼資料重新整理已完成。'
+      subject: "%{type}:%{id} 的中繼資料重新整理已完成。"
       success: 中繼資料重新整理成功完成。
     new_mobile_user:
       html:
-        continue_transcribing: ' 繼續轉錄。'
+        continue_transcribing: " 繼續轉錄。"
       message: 歡迎來到 %{collection}！
       text:
         continue_transcribing: 點按此 URL 繼續轉錄：%{url}。
@@ -55,8 +53,8 @@ zh-TW:
       welcome: 歡迎
     nightly_user_activity:
       html:
-        to_view_note: ' 檢視 %{collection}：%{work} 中頁面 %{page} 上的備註，該備註在你工作後新增。'
-        to_view_work: ' 檢視 %{collection}：%{work}'
+        to_view_note: " 檢視 %{collection}：%{work} 中頁面 %{page} 上的備註，該備註在你工作後新增。"
+        to_view_work: " 檢視 %{collection}：%{work}"
       message: 我們想讓你知道，你已工作的館藏中有活動。
       new_notes: 新備註
       new_works: 新作品
@@ -64,18 +62,18 @@ zh-TW:
       text:
         to_view_note: 要檢視頁面 %{work}：%{page} 上的備註，請造訪以下 URL：%{url}
         to_view_work: 要檢視 %{collection}：%{work}，請造訪以下 URL：%{url}
-      work_added: '%{owner} 將 %{work} 新增至館藏 %{collection}。'
+      work_added: "%{owner} 將 %{work} 新增至館藏 %{collection}。"
     segmentation_finished:
       body: 館藏「%{collection}」中「%{work}」的分割已完成。識別為可能文件開頭的頁面在轉錄檢視中反白。
       candidate_count_label: 識別為可能文件開頭的頁面：
       greeting: 你好 %{user}，
-      heading: 「%{work}」分割已完成
-      subject: 「%{work}」分割已完成
+      heading: "「%{work}」分割已完成"
+      subject: "「%{work}」分割已完成"
       view_work: 檢視作品
     text:
-      closing: '謝謝，
-
-        %{from}'
+      closing: |-
+        謝謝，
+        %{from}
       turn_off_notification: 在此 URL 關閉此通知：%{url}
     upload_finished:
       html:
@@ -95,7 +93,7 @@ zh-TW:
       upload_processed_no_images: 上傳已處理 - 找不到圖片
     work_collaborator:
       html:
-        to_view: ' 檢視 %{collection} - %{work}。'
+        to_view: " 檢視 %{collection} - %{work}。"
       message: 我們想讓你知道，%{owner} 將你新增為 %{collection} - %{work} 的協作者。
       text:
         to_view: 你可以在 %{collection}：%{work} 檢視，URL：%{url}

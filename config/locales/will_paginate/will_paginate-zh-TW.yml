@@ -16,5 +16,5 @@ zh-TW:
         one: 顯示 <b>1</b> 個 %{model}
         other: 顯示 <b>所有&nbsp;%{count}</b> 個 %{model}
         zero: 找不到 %{model}
-    page_gap: '&hellip;'
-    previous_label: '&#8592; 上一頁'
+    page_gap: "&hellip;"
+    previous_label: "&#8592; 上一頁"

@@ -15,19 +15,19 @@ zh-TW:
     plain: 儀表板
   date:
     formats:
-      default: '%Y 年 %m 月 %d 日'
+      default: "%Y 年 %m 月 %d 日"
   de: Deutsch
   en: English
   es: Español
   fr: Français
-  message_boards_are_disabled: '%{project} 的論壇已停用。'
+  message_boards_are_disabled: "%{project} 的論壇已停用。"
   permission_denied: 你沒有權限執行該操作。
   pt: Português
   time:
     formats:
-      default: '%Y 年 %m 月 %d 日 %I:%M %p'
-      short: '%Y/%m/%d %I:%M %p'
-  time_ago_in_words: '%{time} 前'
+      default: "%Y 年 %m 月 %d 日 %I:%M %p"
+      short: "%Y/%m/%d %I:%M %p"
+  time_ago_in_words: "%{time} 前"
   unauthorized_collection: 你無權存取 %{project}。請登入或聯絡專案擁有者以加入。
   unsaved_changes_confirmation: 你有未儲存的變更。確定要離開此畫面嗎？
   zh-TW: 繁體中文（台灣）

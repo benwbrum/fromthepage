@@ -112,7 +112,7 @@ zh-TW:
       mark_as_blank: 標記為空白
       mark_the_page_blank: 將頁面標記為空白
       microphone: 麥克風
-      or_mark_blank: <br>或 %{mark_blank}
+      or_mark_blank: "<br>或 %{mark_blank}"
       page_needs_review: 頁面需要審查
       page_notes: 備註與問題
       please_help_this_page: 請 %{help_link} 此頁面

@@ -21,9 +21,9 @@ zh-TW:
     failure:
       already_authenticated: 你已登入。
       inactive: 你的帳號尚未啟用。
-      invalid: '%{authentication_keys} 或密碼無效。'
+      invalid: "%{authentication_keys} 或密碼無效。"
       locked: 你的帳號已鎖定。檢查電子郵件以取得解除鎖定連結，或在一小時後再試。
-      not_found_in_database: '%{authentication_keys} 或密碼無效。'
+      not_found_in_database: "%{authentication_keys} 或密碼無效。"
       timeout: 你的工作階段已過期。請再次登入以繼續。
       unauthenticated: 你需要登入或註冊後才能繼續。
     login: 登入
@@ -106,7 +106,7 @@ zh-TW:
       new:
         forgot_your_password: 忘記密碼？
         or: 或
-        remember_me: ' 記住我'
+        remember_me: " 記住我"
         sign_in_with_institution: 使用你的機構登入（SSO）
         sign_up_as_transcriber_message: 想作為轉錄者加入現有專案嗎？註冊為轉錄者。
         sign_up_now: 立即註冊

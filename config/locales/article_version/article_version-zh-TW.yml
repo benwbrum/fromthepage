@@ -5,11 +5,11 @@ zh-TW:
       description: 你可以在這裡檢視所有主題修訂並比較每個修訂所做的變更。左欄顯示所選修訂的主題標題與說明，右欄顯示已變更內容。未變更文字以<span>白色反白</span>，刪除文字以<del>紅色反白</del>，插入文字以<ins>綠色反白</ins>。
       n_revisions:
         one: 1 個修訂
-        other: '%{count} 個修訂'
+        other: "%{count} 個修訂"
       no_description_provided: 未提供說明
       no_versions_to_compare: 無版本可比較
       no_versions_to_compare_description: 此主題尚未描述，因此我們沒有文章版本可比較。
       revision_changes: 修訂變更
       untitled: 無標題
-      user_at_time: '%{user} 於 %{time}'
-      user_deleted: '[已刪除]'
+      user_at_time: "%{user} 於 %{time}"
+      user_deleted: "[已刪除]"

@@ -46,7 +46,7 @@ zh-TW:
       included: 已包含
       n_pages:
         one: 1 頁：
-        other: '%{count} 頁：'
+        other: "%{count} 頁："
       not_included: 未包含
       status: 狀態
       work: 作品
@@ -58,12 +58,12 @@ zh-TW:
       delete: 刪除
       delete_document_set_confirm_message: 確定要刪除此文件集嗎？這將刪除你的文件集，但不刪除文件集中的任何作品。
       document_sets_are_sub_sets: 文件集是館藏中文件的子集。它們有幾種用途，包括：
-      document_sets_for: '%{title} 的文件集'
+      document_sets_for: "%{title} 的文件集"
       edit: 編輯
       focusing_transcriber_effort: 將轉錄者努力聚焦於特定作品群組。
       n_pages:
         one: 1 頁：
-        other: '%{count} 頁：'
+        other: "%{count} 頁："
       no_document_sets: 此館藏無文件集
       privacy: 隱私
       private: 私人

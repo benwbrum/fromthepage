@@ -18,19 +18,19 @@ zh-TW:
         in_progress: 進行中
         not_started: 未開始
         pages_without:
-          one: '%{count} 頁沒有 AI 轉錄。'
-          other: '%{count} 頁沒有 AI 轉錄。'
+          one: "%{count} 頁沒有 AI 轉錄。"
+          other: "%{count} 頁沒有 AI 轉錄。"
         retry: 重試失敗頁面
         retry_note: 先檢查上方錯誤。由頁面內容引起的失敗通常在重試時再次失敗。
         status_done:
           one: 頁面已處理。
           other: 所有 %{count} 頁已處理。
         status_failed:
-          one: '%{count} 頁失敗；請參閱下方錯誤。'
-          other: '%{count} 頁失敗；請參閱下方錯誤。'
+          one: "%{count} 頁失敗；請參閱下方錯誤。"
+          other: "%{count} 頁失敗；請參閱下方錯誤。"
         status_not_run:
           one: 1 頁 · 尚未執行 AI 轉錄。
-          other: '%{count} 頁 · 尚未執行 AI 轉錄。'
+          other: "%{count} 頁 · 尚未執行 AI 轉錄。"
         status_partial: 已轉錄 %{total} 頁中的 %{finished} 頁。
         status_running: 轉錄頁面中。
         status_running_metadata: 為 AI 中繼資料草稿工作轉錄頁面中。
@@ -66,20 +66,20 @@ zh-TW:
         no_metadata_fields: 在產生 AI 中繼資料草稿前，請先在工作設定下設定中繼資料欄位。
         not_started: 未開始
         page_count:
-          one: '%{count} 頁'
-          other: '%{count} 頁'
+          one: "%{count} 頁"
+          other: "%{count} 頁"
         recommended: 建議
         remaining_note_idle: 範例起草後可用。
         remaining_note_none: 尚未審查範例作品；草稿一致性較低。
-        remaining_note_unreviewed: '%{count} 個未審查範例作品將保持原樣。'
+        remaining_note_unreviewed: "%{count} 個未審查範例作品將保持原樣。"
         review: 審查與更正
         run_done:
           one: 完成。使用 %{count} 個已審查範例起草。
           other: 完成。使用 %{count} 個已審查範例起草。
         run_done_no_examples: 完成。不使用範例起草。
         run_failed:
-          one: '%{count} 個作品失敗；請參閱下方錯誤。'
-          other: '%{count} 個作品失敗；請參閱下方錯誤。'
+          one: "%{count} 個作品失敗；請參閱下方錯誤。"
+          other: "%{count} 個作品失敗；請參閱下方錯誤。"
         run_failed_so_far:
           one: 迄今 %{count} 個作品失敗；請參閱下方錯誤。
           other: 迄今 %{count} 個作品失敗；請參閱下方錯誤。
@@ -89,9 +89,9 @@ zh-TW:
         run_running_no_examples: 不使用範例起草。需要時轉錄頁面，然後起草中繼資料。
         sample_intro: 我們將為 %{count} 個選來代表此館藏文件範圍的作品起草中繼資料。審查並更正每個草稿；已審查作品在起草館藏其餘部分時用作範例。你不必完成所有 %{count} 個，但你審查的每個都會改善結果。
         sample_intro_small: 此館藏有 %{count} 個作品，因此全部都在範例中。審查並更正每個 AI 草稿。你已審查的作品成為之後新增作品起草的範例。
-        sample_summary_html: <strong>已審查 %{total} 個中的 %{reviewed} 個</strong> · %{ready} 個準備好審查
+        sample_summary_html: "<strong>已審查 %{total} 個中的 %{reviewed} 個</strong> · %{ready} 個準備好審查"
         skip: 跳過範例並起草所有 %{count} 個作品
-        skip_note: — 更快，但草稿沒有已審查範例可遵循。
+        skip_note: "— 更快，但草稿沒有已審查範例可遵循。"
         skip_small: 跳過審查並起草所有 %{count} 個作品
         status_drafting: 起草中繼資料中
         status_failed: 失敗
@@ -104,11 +104,11 @@ zh-TW:
         step2_intro_small: 範例外沒有作品。新增新作品時，你可以在這裡使用已審查範例起草。
         step2_title: 起草剩餘 %{count} 個作品
         step2_title_small: 之後新增的作品
-        summary: '%{works} 個作品 · %{without} 個沒有 AI 轉錄'
+        summary: "%{works} 個作品 · %{without} 個沒有 AI 轉錄"
         transcription_done: AI 轉錄完成
         transcription_first:
-          one: '%{count} 頁需要先 AI 轉錄。'
-          other: '%{count} 頁需要先 AI 轉錄。'
+          one: "%{count} 頁需要先 AI 轉錄。"
+          other: "%{count} 頁需要先 AI 轉錄。"
         waiting_remainder:
           one: 等待 AI 轉錄（剩 %{count} 頁）。每頁都有 AI 轉錄後開始起草。
           other: 等待 AI 轉錄（剩 %{count} 頁）。每頁都有 AI 轉錄後開始起草。
@@ -138,7 +138,7 @@ zh-TW:
       most_recent_activity: 最近活動
       n_pages:
         one: 1 頁：
-        other: '%{count} 頁；'
+        other: "%{count} 頁；"
       progress: 進度
       restricted: 受限制
       unrestricted: 不受限制
@@ -157,7 +157,7 @@ zh-TW:
       recent_translations_needing_review: 近期需要審查的翻譯
       recent_works_added: 近期新增作品
     contributors:
-      contributions: '%{start_deed} 與 %{end_deed} 之間的貢獻'
+      contributions: "%{start_deed} 與 %{end_deed} 之間的貢獻"
       end_date: 結束日期
       select_new_date: 選取新日期範圍
       start_date: 開始日期
@@ -206,7 +206,7 @@ zh-TW:
       less: 顯示更少
       n_contributions:
         one: 1 個貢獻
-        other: '%{count} 個貢獻'
+        other: "%{count} 個貢獻"
       n_more: '再 %{count} 個 '
       no_image: 無圖片
       remove_collaborator: 移除協作者
@@ -242,7 +242,7 @@ zh-TW:
       head_description: 標記文字中的標題。
       head_label: 標題
       heading: 轉錄編輯器設定
-      html: （HTML）
+      html: "（HTML）"
       i_description: 標記斜體文字。
       i_label: 斜體
       lb_description: 標記換行
@@ -264,7 +264,7 @@ zh-TW:
       sup_label: 上標
       table_description: 插入轉錄者指定列與欄的 markdown 表格
       table_label: 表格
-      tei: （TEI-XML）
+      tei: "（TEI-XML）"
       u_description: 標記底線文字。
       u_label: 底線
       unclear_description: 標記不清楚的文字。<br><i>建議</i>
@@ -293,8 +293,8 @@ zh-TW:
       transcription_conventions: 轉錄慣例
       transcription_conventions_description: 這些指示將顯示在每個正在轉錄或索引頁面的轉錄表單下方。
       works_with_custom_conventions:
-        one: '%{title} 有自訂轉錄慣例'
-        other: '%{title} 與其他 %{count} 個有自訂轉錄慣例'
+        one: "%{title} 有自訂轉錄慣例"
+        other: "%{title} 與其他 %{count} 個有自訂轉錄慣例"
     edit_look:
       alphabetize_works: 依字母順序列出作品。
       alphabetize_works_description: 依字母順序顯示作品，而非依剩餘工作量順序。
@@ -494,7 +494,7 @@ zh-TW:
       help_transcribe_or_correct: 幫忙！
       n_pages:
         one: 1 頁：
-        other: '%{count} 頁：'
+        other: "%{count} 頁："
       pages_need_correction: 需要更正的頁面
       pages_need_correction_or_transcription: 需要更正或轉錄的頁面
       pages_need_review: 需要審查的頁面
@@ -515,7 +515,7 @@ zh-TW:
       subject_categories: 主題類別
       this_work_has_not_been_described: 此作品需要更好的中繼資料。
       this_work_has_pages_that_need_work: 有些頁面仍需要工作。
-      user_wrote_note: '%{user} 寫了 %{note}'
+      user_wrote_note: "%{user} 寫了 %{note}"
       works: 作品
     start_transcribing:
       notice: 抱歉，此館藏中無符合資格的頁面。

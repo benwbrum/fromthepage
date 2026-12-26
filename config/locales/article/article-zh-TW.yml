@@ -5,10 +5,10 @@ zh-TW:
       in_the_work: 在 %{work} 中
       n_pages_refer_to:
         one: 1 頁參照 %{article}
-        other: '%{count} 頁參照 %{article}'
+        other: "%{count} 頁參照 %{article}"
       n_subjects_refer_to:
         one: 1 個主題參照 %{article}
-        other: '%{count} 個主題參照 %{article}'
+        other: "%{count} 個主題參照 %{article}"
       show_pages_that_mention: 顯示所有作品中提及 %{article} 的頁面
     combine_duplicate:
       selected_subjects_combined: 所選主題已與 %{title} 合併
@@ -34,7 +34,7 @@ zh-TW:
       microphone: 麥克風
       n_pages:
         one: 1 頁
-        other: '%{count} 頁'
+        other: "%{count} 頁"
       no_duplicates_found: 找不到重複項目
       no_duplicates_found_description: 此主題在館藏中唯一，找不到「%{article}」主題的可能重複項目。
       possible_duplicates:
@@ -58,7 +58,7 @@ zh-TW:
       category_back_message: 完成編輯類別後，%{page_link} 返回「%{page}」頁面。
       click_here: 點按這裡
       confirm_delete_category: 確定要刪除此類別及其所有子類別嗎？刪除後將無法復原！
-      create_category_message: '%{link} 你將用來分組主題。'
+      create_category_message: "%{link} 你將用來分組主題。"
       create_the_first_category: 建立第一個類別
       delete_category: 刪除類別
       disable_bio_fields_for_category: 停用類別的傳記欄位
@@ -93,7 +93,7 @@ zh-TW:
       longitude: 經度
       n_possible_duplicates:
         one: 1 個可能重複項目
-        other: '%{count} 個可能重複項目'
+        other: "%{count} 個可能重複項目"
       no_category_message: 此主題不屬於任何類別
       race_description: 種族說明
       references: 參照
@@ -117,8 +117,8 @@ zh-TW:
     update:
       categories_updated: 文章類別已更新。
       gis_coordinates_truncated:
-        one: （GIS 座標截斷至 %{precision} 位小數）
-        other: （GIS 座標截斷至 %{precision} 位小數）
+        one: "（GIS 座標截斷至 %{precision} 位小數）"
+        other: "（GIS 座標截斷至 %{precision} 位小數）"
       subject_successfully_updated: 主題已成功更新
       subjects_auto_linking: 主題自動連結程序已完成
     upload_form:

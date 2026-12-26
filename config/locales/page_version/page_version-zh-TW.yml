@@ -7,12 +7,12 @@ zh-TW:
       version_not_found: 找不到版本。
     show:
       ai_draft_used: 已使用 AI 草稿
-      author_contributed_at: '%{author} 於 %{date}'
+      author_contributed_at: "%{author} 於 %{date}"
       compared_with: 與以下比較
       help_description: 你可以在這裡檢視所有頁面修訂並比較每個修訂所做的變更。左欄顯示所選修訂的頁面標題與轉錄，右欄顯示已變更內容。未變更文字以<span>白色反白</span>，刪除文字以<del>紅色反白</del>，插入文字以<ins>綠色反白</ins>。
       n_revisions:
         one: 1 個修訂
-        other: '%{count} 個修訂'
+        other: "%{count} 個修訂"
       no_transcription_provided: 未提供轉錄
       no_translation_provided: 未提供翻譯
       page_version_status_blank: 空白

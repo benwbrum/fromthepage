@@ -15,8 +15,8 @@ zh-TW:
       edited_metadata: 編輯中繼資料
       edited_page: 編輯 %{page}
       edited_translation_of_page: 編輯 %{page} 的翻譯
-      in_collection: ' 在 %{collection} 中'
-      in_the_work: ' 在 %{work} 中'
+      in_collection: " 在 %{collection} 中"
+      in_the_work: " 在 %{work} 中"
       indexed_page: 索引 %{page}
       indexed_translation_of_page: 索引 %{page} 的翻譯
       joined: '加入 '
@@ -25,7 +25,7 @@ zh-TW:
       marked_translation_page_as_needing_review: 將翻譯 %{page} 標記為需要審查
       reviewed_page: '審查 %{page} '
       reviewed_translation: 審查 %{page} 的翻譯
-      saying_deed: ，說 &ldquo;%{title}&rdquo;
+      saying_deed: "，說 &ldquo;%{title}&rdquo;"
       this_collection: 此館藏
       transcribed_page: 轉錄 %{page}
       translated_page: 翻譯 %{page}

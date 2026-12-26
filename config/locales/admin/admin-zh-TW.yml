@@ -25,7 +25,7 @@ zh-TW:
       new_iiif_works: 新 IIIF 作品
       new_internet_archive_works: 新 Internet Archive 作品
       new_uploaded_works: 新上傳作品
-      owner: '&nbsp; 擁有者：'
+      owner: "&nbsp; 擁有者："
       upload_problems: 上傳問題
     collection_list:
       all_collections: 所有館藏
@@ -173,9 +173,9 @@ zh-TW:
       details: 詳細資料
       duration: 持續時間
       other_users: 其他使用者
-      site_visits_for_user: '%{user} 的網站造訪'
+      site_visits_for_user: "%{user} 的網站造訪"
     visit_actions:
-      actions_for_user: '%{user} 於 %{date} 網站造訪的動作'
+      actions_for_user: "%{user} 於 %{date} 網站造訪的動作"
       collection: 館藏
       other_visits: 其他造訪
       page: 頁面
@@ -184,7 +184,7 @@ zh-TW:
       time: 時間
       work: 作品
     visit_deeds:
-      contributions_for_user: '%{user} 於 %{date} 網站造訪的貢獻'
+      contributions_for_user: "%{user} 於 %{date} 網站造訪的貢獻"
       other_visits: 其他造訪
     work_list:
       create_a_collection: 建立館藏
