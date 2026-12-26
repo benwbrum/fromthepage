@@ -693,6 +693,12 @@ describe CollectionController do
     let(:params) { {} }
     let(:subject) { get action_path, params: params }
 
+    it 'returns 404 when the slug matches neither a collection nor a document set' do
+      get collection_works_list_path(owner, 'missing-collection')
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'renders status and template' do
       login_as owner
       subject
