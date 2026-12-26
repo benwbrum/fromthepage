@@ -30,6 +30,12 @@ RSpec.describe AbstractXmlHelper, type: :helper do
     expect(xml_to_html(@xml_text, true, true)).to include(@a_tag_with_attr)
   end
 
+  it 'keeps text and inline markup inside a numbered column break' do
+    html = xml_to_html('<page><cb n="2">See <em>next</em> column</cb></page>')
+
+    expect(html).to include("<span class=\"cb\"><br/>\n{column 2}See <em>next</em> column<br/>\n</span>")
+  end
+
   context "div element handling" do
     it "adds newlines before and after div elements" do
       xml_with_div = "<?xml version='1.0' encoding='UTF-8'?><page>Here is some texta div<div>another div</div>more text</page>"
