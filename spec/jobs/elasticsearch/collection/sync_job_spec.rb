@@ -81,3 +81,13 @@ describe Elasticsearch::Collection::SyncJob do
     end
   end
 end
+
+describe Elasticsearch::Collection::SyncJob, 'when Elasticsearch is off' do
+  it 'does nothing' do
+    stub_const('ELASTIC_ENABLED', false)
+    expect(Collection).not_to receive(:find)
+    expect(WorksIndex).not_to receive(:import)
+
+    described_class.new.perform(user_id: nil, collection_id: 1)
+  end
+end

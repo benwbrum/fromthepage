@@ -151,5 +151,3 @@ html lang="en-US" class=('layout-tiered' unless @is_monitor_view)
     =yield :javascript
 
     =render partial: 'shared/third_party/dynamic_scripts'
-    -if show_consent_banner?
-      =render partial: 'cookies/banner'

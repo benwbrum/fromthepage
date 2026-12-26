@@ -344,6 +344,18 @@ class Page < ApplicationRecord
     self[:base_image] || ''
   end
 
+  def shrink_factor
+    self[:shrink_factor] || 0
+  end
+
+  # Path on disk of the base image (factor 0) or of a legacy scaled copy (`<name>_<factor>.jpg`)
+  def scaled_image(factor = 2)
+    path = modernize_absolute(self.base_image)
+    return path if 0 == factor
+
+    path.sub(/\.jpg\z/, "_#{factor}.jpg")
+  end
+
   # Returns the thumbnail filename
   def thumbnail_image
     return if self.ia_leaf
