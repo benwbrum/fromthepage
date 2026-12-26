@@ -14,6 +14,20 @@ RSpec.describe SitemapController, type: :request do
   let!(:work) { create(:work, collection: collection) }
   let!(:page) { create(:page, work: work, status: 'transcribed') }
 
+  # Each sitemap file lists 1000 records in id order, and other specs leave their records in the test DB,
+  # so ask for the batch that starts at this spec's own records instead of the first one
+  let(:listed_visibility) { { collections: { visibility: [:public, :read_only] } } }
+  let(:collection_offset) do
+    Collection.where(visibility: [:public, :read_only]).where(id: ...collection.id).count
+  end
+  let(:work_offset) do
+    Work.joins(:collection).where(listed_visibility).where(works: { id: ...work.id }).count
+  end
+  let(:page_offset) do
+    Page.joins(work: :collection).where(listed_visibility).where.not(status: ['blank', 'new'])
+        .where(pages: { id: ...page.id }).count
+  end
+
   describe "GET /sitemap.xml" do
     it "returns valid XML sitemap index" do
       get "/sitemap.xml"
@@ -37,7 +51,7 @@ RSpec.describe SitemapController, type: :request do
 
   describe "GET /sitemap_collections.xml" do
     it "returns collections sitemap with correct URLs" do
-      get "/sitemap_collections.xml"
+      get "/sitemap_collections.xml", params: { offset: collection_offset }
 
       expect(response).to have_http_status(:success)
       expect(response.content_type).to include("application/xml")
@@ -57,7 +71,7 @@ RSpec.describe SitemapController, type: :request do
 
   describe "GET /sitemap_works.xml" do
     it "returns works sitemap with correct URLs" do
-      get "/sitemap_works.xml"
+      get "/sitemap_works.xml", params: { offset: work_offset }
 
       expect(response).to have_http_status(:success)
       expect(response.content_type).to include("application/xml")
@@ -77,7 +91,7 @@ RSpec.describe SitemapController, type: :request do
 
   describe "GET /sitemap_pages.xml" do
     it "returns pages sitemap with correct URLs" do
-      get "/sitemap_pages.xml"
+      get "/sitemap_pages.xml", params: { offset: page_offset }
 
       expect(response).to have_http_status(:success)
       expect(response.content_type).to include("application/xml")
@@ -99,7 +113,7 @@ RSpec.describe SitemapController, type: :request do
     it "excludes restricted collections from sitemap" do
       restricted_collection = create(:collection, owner: owner, is_active: true, visibility: :private)
 
-      get "/sitemap_collections.xml"
+      get "/sitemap_collections.xml", params: { offset: collection_offset }
 
       doc = Nokogiri::XML(response.body)
 
@@ -118,7 +132,7 @@ RSpec.describe SitemapController, type: :request do
     it "excludes blank pages from sitemap" do
       blank_page = create(:page, work: work, status: 'blank')
 
-      get "/sitemap_pages.xml"
+      get "/sitemap_pages.xml", params: { offset: page_offset }
 
       doc = Nokogiri::XML(response.body)
 
@@ -135,7 +149,7 @@ RSpec.describe SitemapController, type: :request do
     it "excludes new status pages from sitemap" do
       new_page = create(:page, work: work, status: 'new')
 
-      get "/sitemap_pages.xml"
+      get "/sitemap_pages.xml", params: { offset: page_offset }
 
       doc = Nokogiri::XML(response.body)
 
