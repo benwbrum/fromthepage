@@ -92,7 +92,15 @@ describe SubjectHeadings::Import, :subject_headings do
     expect { import_headings(field, "heading\nAgriculture\n") }.to raise_error(described_class::ImportError, /5 MB/)
     stub_const('SubjectHeadings::Import::MAX_BYTES', 5.megabytes)
     stub_const('SubjectHeadings::Import::MAX_ROWS', 1)
-    expect { import_headings(field, "heading\nFirst\nSecond\n") }.to raise_error(described_class::ImportError, /10,000/)
+    expect { import_headings(field, "heading\nFirst\nSecond\n") }.to raise_error(described_class::ImportError, /20,000/)
+  end
+
+  it 'limits total heading text without counting URIs' do
+    stub_const('SubjectHeadings::Import::MAX_HEADING_BYTES', 20)
+    long_uri = "https://id.loc.gov/#{'x' * 100}"
+    expect(import_headings(field, "heading,uri\nAgriculture,#{long_uri}\nForestry,#{long_uri}\n").subject_headings.count).to eq(2)
+    expect { import_headings(field, "heading\nAgriculture\nForestry\nFisheries\n") }
+      .to raise_error(described_class::ImportError, /Heading text must total 1 MB/)
   end
 
   it 'rejects null bytes and non-file upload parameters clearly' do
@@ -122,7 +130,8 @@ describe SubjectHeadings::Import, :subject_headings do
     expect(field.reload.options).to be_nil
   end
   it 'round-trips a near-limit inventory through a report larger than the ordinary upload limit' do
-    rows = 5200.times.map { |i| { 'heading' => format('%04d', i) + ('x' * 990), 'uri' => nil } }
+    # Most of the bulk is in URIs, which don't count toward MAX_HEADING_BYTES
+    rows = 5200.times.map { |i| { 'heading' => "Topic #{format('%04d', i)}", 'uri' => "https://example.org/#{format('%04d', i)}#{'x' * 960}" } }
     csv = CSV.generate { |out| out << %w[heading uri]; rows.each { |row| out << row.values } }
     expect(csv.bytesize).to be_between(described_class::MAX_BYTES * 0.98, described_class::MAX_BYTES)
     inventory = import_headings(field, csv)

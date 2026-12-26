@@ -113,7 +113,9 @@ describe WorkController, '#describe with AI subject heading suggestions' do
     get describe_collection_work_path(owner, collection, work)
 
     expect(response.body).to include(%("#{field.id}":["Cotton","Retired heading"]))
-    options = Nokogiri::HTML(response.body).css("select[name^='fields[#{field.id}]'] option").map(&:text)
-    expect(options).to include('Agriculture', 'Cotton', 'Retired heading')
+    select = Nokogiri::HTML(response.body).at_css("select[name^='fields[#{field.id}]']")
+    # Only the suggestions are preloaded; the rest of the vocabulary is searched as the user types
+    expect(select.css('option').map(&:text)).to contain_exactly('Cotton', 'Retired heading')
+    expect(select['data-select2-ajax-url-value']).to eq(collection_subject_headings_search_path(owner, collection, field, work_id: work.id))
   end
 end

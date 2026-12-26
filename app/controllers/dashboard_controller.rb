@@ -146,6 +146,8 @@ class DashboardController < ApplicationController
 
   # Collaborator Dashboard - watchlist
   def watchlist
+    return redirect_to new_user_session_path unless current_user
+
     works = Work.joins(:deeds).where(deeds: { user_id: current_user.id }).distinct
     recent_collections = Collection.joins(:deeds).where(deeds: { user_id: current_user.id }).where('deeds.created_at > ?', Time.now-2.days).distinct.order_by_recent_activity.limit(5)
     collections = Collection.where(id: current_user.ahoy_activity_summaries.pluck(:collection_id)).distinct.order_by_recent_activity.limit(5)
