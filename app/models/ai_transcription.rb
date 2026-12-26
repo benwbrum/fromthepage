@@ -42,6 +42,7 @@
 #  fk_rails_...  (page_id => pages.id) ON DELETE => cascade
 #
 class AiTranscription < ApplicationRecord
+  # Before changing this model, read the warning in lib/gemini/model_support.rb (#6139).
   DEFAULT_MODEL = 'gemini-3.7-flash'
   ALTO_MODEL = 'Transkribus+OpenAI'
   MAX_FAILED_ERRORS = 100

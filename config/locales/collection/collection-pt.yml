@@ -123,6 +123,7 @@ pt:
         success: Rascunhos de metadados com IA iniciados para a amostra.
       show:
         back: Voltar às configurações de IA
+        cached_tokens: 'Fichas de entrada em cache: %{count}'
         fields_heading: Campos do rascunho
         heading: 'Rascunho de metadados com IA (%{model}): %{work}'
         reasoning_heading: Raciocínio

@@ -35,6 +35,15 @@ describe AiWorkMetadata::Generate do
     end
   end
 
+  context 'when the main call is served partly from a context cache' do
+    let(:handler_response) { [response_json, '', { 'total_token_count' => 42, 'cached_content_token_count' => 30 }, nil] }
+
+    it 'records the cached token count without any subject heading field' do
+      expect(result.success?).to be_truthy
+      expect(ai_work_metadata.reload.metadata['cached_token_count']).to eq(30)
+    end
+  end
+
   it 'validates work-level responses against the field options saved with the prompt' do
     text_field.update!(input_type: 'select', options: 'A great title')
     ai_work_metadata.update!(generation_configuration: AiWorkMetadata::Lib::Configuration.capture(collection))
@@ -81,6 +90,15 @@ describe AiWorkMetadata::Generate do
     end
   end
 
+  context 'when a response served partly from a context cache fails validation' do
+    let(:handler_response) { ['not json at all', '', { 'total_token_count' => 42, 'cached_content_token_count' => 30 }, nil] }
+
+    it 'still records the cached token count' do
+      expect(result.success?).to be_falsey
+      expect(ai_work_metadata.reload.metadata).to include('total_token_count' => 42, 'cached_token_count' => 30)
+    end
+  end
+
   context 'when the response is missing an expected field' do
     let(:response_json) { {}.to_json }
 
@@ -111,6 +129,38 @@ describe AiWorkMetadata::Generate do
       expect(ai_work_metadata.reasoning).to eq("because reasons\n\nheading reasons")
       expect(ai_work_metadata.metadata['total_token_count']).to eq(942)
       expect(ai_work_metadata.metadata['subject_headings']).to eq({ subject_field.id.to_s => { 'total_token_count' => 900, 'model' => 'gemini-3.6-flash' } })
+    end
+
+    it 'passes the run to the subject heading generator so the run can share a context cache' do
+      run = AiWorkMetadataRun.create!(collection: collection, kind: 'all')
+      ai_work_metadata.update!(ai_work_metadata_run: run)
+      allow(AiWorkMetadata::Lib::SubjectHeadingGenerator).to receive(:new).and_call_original
+
+      expect(result.success?).to be_truthy
+      expect(AiWorkMetadata::Lib::SubjectHeadingGenerator).to have_received(:new).with(hash_including(run: run))
+    end
+
+    it 'totals the input tokens served from a context cache' do
+      allow_any_instance_of(AiWorkMetadata::Lib::SubjectHeadingGenerator).to receive(:perform)
+        .and_return([candidates, '', { total_token_count: 900, cached_content_token_count: 800 }])
+
+      expect(result.success?).to be_truthy
+      expect(ai_work_metadata.reload.metadata['cached_token_count']).to eq(800)
+    end
+
+    it 'adds the main call to the cached token count' do
+      allow_any_instance_of(AiWorkMetadata::Lib::Gemini::GenerateHandler).to receive(:perform)
+        .and_return([response_json, '', { 'total_token_count' => 42, 'cached_content_token_count' => 30 }, nil])
+      allow_any_instance_of(AiWorkMetadata::Lib::SubjectHeadingGenerator).to receive(:perform)
+        .and_return([candidates, '', { total_token_count: 900, cached_content_token_count: 800 }])
+
+      expect(result.success?).to be_truthy
+      expect(ai_work_metadata.reload.metadata['cached_token_count']).to eq(830)
+    end
+
+    it 'leaves out the cached token count when nothing was cached' do
+      expect(result.success?).to be_truthy
+      expect(ai_work_metadata.reload.metadata).not_to have_key('cached_token_count')
     end
 
     context 'and no other metadata fields' do

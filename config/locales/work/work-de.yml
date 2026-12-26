@@ -62,6 +62,7 @@ de:
         view_current: Aktuellen KI-Entwurf anzeigen
       show:
         back: Zurück zu KI-Einstellungen
+        cached_tokens: 'Zwischengespeicherte Eingabe-Token: %{count}'
         fields_heading: Entwurfsfelder
         heading: KI-Metadatenentwurf (%{model})
         reasoning_heading: Begründung

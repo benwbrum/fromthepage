@@ -123,6 +123,7 @@ de:
         success: KI-Metadatenentwürfe für die Stichprobe gestartet.
       show:
         back: Zurück zu KI-Einstellungen
+        cached_tokens: 'Zwischengespeicherte Eingabe-Token: %{count}'
         fields_heading: Entwurfsfelder
         heading: 'KI-Metadatenentwurf (%{model}): %{work}'
         reasoning_heading: Begründung

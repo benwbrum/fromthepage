@@ -14,11 +14,37 @@ class AiWorkMetadata::Lib::Gemini::GenerateHandler
   #     so Gemini can cache it across requests
   # @params json_response: optional
   #   - Ask Gemini to respond with JSON only
-  def initialize(prompt:, model:, system_instruction: nil, json_response: false)
+  # @params cached_content: optional
+  #   - Name of an explicit context cache ("cachedContents/...") that already holds the system instruction
+  #     (see AiWorkMetadata::Lib::SubjectHeadingCache). When given, system_instruction is not sent.
+  def initialize(prompt:, model:, system_instruction: nil, json_response: false, cached_content: nil)
     @prompt = prompt
     @model = model
     @system_instruction = system_instruction
     @json_response = json_response
+    @cached_content = cached_content
+  end
+
+  def self.client_for(model)
+    api_key = ENV['GEMINI_API_KEY']
+    raise ArgumentError, 'GEMINI_API_KEY environment variable is not set' if api_key.blank?
+
+    ::Gemini.new(
+      credentials: {
+        service: 'generative-language-api',
+        api_key: api_key,
+        version: VERSION_MAP[model] || 'v1'
+      },
+      options: { model: model }
+    )
+  end
+
+  # Gemini answers 403 "CachedContent not found (or permission denied)" when a request names a cache that
+  # has expired or been deleted
+  def self.cache_missing_error?(error)
+    return false unless error.is_a?(Faraday::ClientError) && error.response.is_a?(Hash)
+
+    error.response[:body].to_s.match?(/CachedContent not found/i)
   end
 
   def perform
@@ -59,25 +85,8 @@ class AiWorkMetadata::Lib::Gemini::GenerateHandler
     AiTranscription::Lib::ErrorMessageSanitizer.sanitize(error.message)
   end
 
-  def api_key
-    return @api_key if defined?(@api_key)
-
-    @api_key = ENV['GEMINI_API_KEY']
-
-    raise ArgumentError, 'GEMINI_API_KEY environment variable is not set' if @api_key.blank?
-
-    @api_key
-  end
-
   def client
-    @client ||= ::Gemini.new(
-      credentials: {
-        service: 'generative-language-api',
-        api_key: api_key,
-        version: VERSION_MAP[@model] || 'v1'
-      },
-      options: { model: @model }
-    )
+    @client ||= self.class.client_for(@model)
   end
 
   def payload
@@ -92,7 +101,11 @@ class AiWorkMetadata::Lib::Gemini::GenerateHandler
       }
     }
 
-    @payload[:system_instruction] = { parts: [{ text: @system_instruction }] } if @system_instruction.present?
+    if @cached_content.present?
+      @payload[:cachedContent] = @cached_content
+    elsif @system_instruction.present?
+      @payload[:system_instruction] = { parts: [{ text: @system_instruction }] }
+    end
 
     generation_config = {}
     generation_config[:thinking_config] = { include_thoughts: true } if REASONING_MAP[@model]

@@ -123,6 +123,7 @@ es:
         success: Se iniciaron los borradores de metadatos con IA para la muestra.
       show:
         back: Volver a la configuración de IA
+        cached_tokens: 'Tokens de entrada en caché: %{count}'
         fields_heading: Campos del borrador
         heading: 'Borrador de metadatos con IA (%{model}): %{work}'
         reasoning_heading: Razonamiento

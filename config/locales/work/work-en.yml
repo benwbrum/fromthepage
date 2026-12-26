@@ -62,6 +62,7 @@ en:
         view_current: View current AI draft
       show:
         back: Back to AI Settings
+        cached_tokens: 'Cached input tokens: %{count}'
         fields_heading: Draft fields
         heading: AI Metadata Draft (%{model})
         reasoning_heading: Reasoning

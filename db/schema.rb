@@ -123,6 +123,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_25_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "started_at"
+    t.text "subject_heading_caches"
     t.index ["collection_id"], name: "index_ai_work_metadata_runs_on_collection_id"
     t.index ["user_id"], name: "index_ai_work_metadata_runs_on_user_id"
   end

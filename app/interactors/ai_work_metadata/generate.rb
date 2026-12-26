@@ -27,6 +27,9 @@ class AiWorkMetadata::Generate < ApplicationInteractor
     end
 
     generate_subject_headings(subject_fields) if subject_fields.any?
+  ensure
+    # Also for failed drafts, whose usage was saved before validation failed
+    record_cached_token_count
   end
 
   private
@@ -65,7 +68,8 @@ class AiWorkMetadata::Generate < ApplicationInteractor
 
     fields.each do |field|
       field_candidates, field_reasoning, field_usage =
-        AiWorkMetadata::Lib::SubjectHeadingGenerator.new(work: @work, field: field, examples: examples).perform
+        AiWorkMetadata::Lib::SubjectHeadingGenerator.new(work: @work, field: field, examples: examples,
+                                                         run: @ai_work_metadata.ai_work_metadata_run).perform
       candidates[field.id.to_s] = field_candidates
       reasoning[field.id.to_s] = field_reasoning if field_reasoning.present?
       usage[field.id.to_s] = field_usage
@@ -80,6 +84,20 @@ class AiWorkMetadata::Generate < ApplicationInteractor
       reasoning: [@ai_work_metadata.reasoning, *reasoning.values].compact_blank.join("\n\n").presence,
       metadata: metadata
     )
+  end
+
+  # Input tokens served from a context cache (billed at the reduced rate), across the main and subject heading
+  # calls, for the draft pages to show
+  def record_cached_token_count
+    metadata = @ai_work_metadata.metadata
+    return unless metadata.is_a?(Hash)
+
+    subject_heading_usage = metadata['subject_headings'].is_a?(Hash) ? metadata['subject_headings'].values : []
+    count = metadata['cached_content_token_count'].to_i +
+            subject_heading_usage.sum { |usage| usage.to_h.stringify_keys['cached_content_token_count'].to_i }
+    return unless count.positive?
+
+    @ai_work_metadata.update!(metadata: metadata.merge('cached_token_count' => count))
   end
 
   def examples

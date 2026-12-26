@@ -123,6 +123,7 @@ en:
         success: AI metadata drafts for the sample launched.
       show:
         back: Back to AI Settings
+        cached_tokens: 'Cached input tokens: %{count}'
         fields_heading: Draft fields
         heading: 'AI Metadata Draft (%{model}): %{work}'
         reasoning_heading: Reasoning
