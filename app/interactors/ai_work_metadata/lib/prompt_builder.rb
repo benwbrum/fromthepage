@@ -15,7 +15,21 @@ class AiWorkMetadata::Lib::PromptBuilder
     @fields = @prompt_fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
   end
 
+  # Raises AiWorkMetadata::PromptTooLong when the prompt won't fit in the prompt column
   def build
+    prompt = text
+    if prompt.bytesize > AiWorkMetadata::MAX_PROMPT_BYTES
+      raise AiWorkMetadata::PromptTooLong,
+            "The work's text is too long for an AI metadata draft (#{prompt.bytesize.fdiv(1.megabyte).round(1)} MB; " \
+            "the limit is #{AiWorkMetadata::MAX_PROMPT_BYTES.fdiv(1.megabyte).round} MB)"
+    end
+
+    prompt
+  end
+
+  private
+
+  def text
     <<~PROMPT
       You are cataloging a historical document based on its transcribed text.
       Extract descriptive metadata about the document and return your results as a valid JSON object.
@@ -39,8 +53,6 @@ class AiWorkMetadata::Lib::PromptBuilder
       #{@work.plaintext_for_ai}
     PROMPT
   end
-
-  private
 
   # Owner-reviewed documents from this collection, so drafts follow the collection's cataloging conventions
   def reviewed_examples

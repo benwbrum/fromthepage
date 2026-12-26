@@ -7,8 +7,8 @@
 #  metadata                   :text(4294967295)
 #  metadata_json              :text(65535)
 #  model                      :string(255)      not null
-#  prompt                     :text(65535)
-#  reasoning                  :text(65535)
+#  prompt                     :text(16777215)
+#  reasoning                  :text(16777215)
 #  reviewed_at                :datetime
 #  status                     :string(255)      default("new")
 #  subject_heading_candidates :text(16777215)
@@ -36,6 +36,11 @@ class AiWorkMetadata < ApplicationRecord
   # 3.7 found more of the cataloged headings than 3.6 on a complete 15,626-heading vocabulary (#6139)
   SUBJECT_HEADING_MODEL = 'gemini-3.7-flash'
   MAX_FAILED_ERRORS = 100
+  # The prompt column is MEDIUMTEXT (#6145)
+  MAX_PROMPT_BYTES = 16.megabytes - 1
+
+  # The work's text makes the draft prompt too long to store
+  class PromptTooLong < StandardError; end
   FE_COLOR_STATUSES = {
     finished: '#6C2',
     in_progress: '#F0E68C',
@@ -184,6 +189,12 @@ class AiWorkMetadata < ApplicationRecord
 
   def regenerable?
     status_new? || status_error? || blank_result?
+  end
+
+  # Marks the draft failed with a sanitized message, without saving it
+  def assign_error(message)
+    self.status = :error
+    self.metadata = (metadata.is_a?(Hash) ? metadata : {}).merge('error_message' => AiTranscription::Lib::ErrorMessageSanitizer.sanitize(message))
   end
 
   def error_message

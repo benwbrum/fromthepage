@@ -21,7 +21,7 @@ describe 'subject category actions' do
 
   def open_category_menu
     visit collection_subjects_path(owner, collection, selected_category_id: category.id)
-    within("#category-#{category.id}") { find('dt.h5').click }
+    open_dropdown_menu(find("#category-#{category.id} dl.dropdown"))
   end
 
   it 'enables and disables GIS for a category', js: true do

@@ -4,7 +4,12 @@ class NotesController < ApplicationController
   PAGES_PER_SCREEN = 20
 
   def index
-    filtered_notes
+    if @collection
+      filtered_notes(@collection.notes)
+    else
+      require_permission(:admin)
+      filtered_notes(Note.all)
+    end
 
     respond_to do |format|
       format.html
@@ -14,6 +19,8 @@ class NotesController < ApplicationController
 
   def edit
     @note = Note.find(params[:id])
+    collection = @note.collection || @note.page&.collection || @note.work&.collection
+    require_permission(:collection_viewer, collection)
 
     respond_to(&:turbo_stream)
   end
@@ -79,16 +86,12 @@ class NotesController < ApplicationController
 
   private
 
-  def filtered_notes
+  def filtered_notes(notes_scope)
     @sorting = (params[:sort] || 'time').to_sym
     @ordering = (params[:order] || 'DESC').downcase.to_sym
     @ordering = [:asc, :desc].include?(@ordering) ? @ordering : :desc
 
-    if @collection.present?
-      notes_scope = @collection.notes.includes(:user, :work, :page, { collection: :owner })
-    else
-      notes_scope = Note.all.includes(:user, :work, :page, { collection: :owner })
-    end
+    notes_scope = notes_scope.includes(:user, :work, :page, { collection: :owner })
 
     if params[:search]
       query = "%#{params[:search].to_s.downcase}%"

@@ -97,15 +97,39 @@ describe NotesController do
       end
     end
 
+    it 'lists public collection notes for visitors' do
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(note.title)
+    end
+
     context 'without collection_id' do
       let(:action_path) { notes_path }
 
-      it 'renders status and template' do
+      before { collection.update!(visibility: :private) }
+
+      it 'denies signed-out visitors' do
+        subject
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(response.body).not_to include(note.title)
+      end
+
+      it 'denies site-wide Turbo searches even for collection owners' do
         login_as owner
+        get action_path, params: { search: note.title }, as: :turbo_stream
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(response.body).not_to include(note.title)
+      end
+
+      it 'keeps the site-wide listing available to administrators' do
+        login_as create(:unique_user, :admin)
         subject
 
         expect(response).to have_http_status(:ok)
-        expect(response).to render_template(:index)
+        expect(response.body).to include(note.title)
       end
     end
   end
@@ -124,10 +148,82 @@ describe NotesController do
       expect(response).to render_template(:edit)
     end
 
+    it 'renders public notes for visitors' do
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(note.body)
+    end
+
+    it 'uses the page collection for a note linked only to a page' do
+      note.update_columns(collection_id: nil, work_id: nil)
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(note.body)
+    end
+
+    context 'with a private collection' do
+      before { collection.update!(visibility: :private) }
+
+      it 'denies signed-out visitors' do
+        subject
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(response.body).not_to include(note.body)
+      end
+
+      it 'checks the note even when another visible collection is supplied' do
+        other_owner = create(:unique_user, :owner)
+        other_collection = create(:collection, owner_user_id: other_owner.id)
+        login_as other_owner
+        get action_path, params: { collection_id: other_collection.slug }, as: :turbo_stream
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(response.body).not_to include(note.body)
+      end
+
+      it 'uses the work collection for a note linked only to a work' do
+        note.update_columns(collection_id: nil, page_id: nil)
+        login_as owner
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(note.body)
+      end
+
+      it 'renders the note for a collaborator' do
+        collaborator = create(:unique_user)
+        collection.collaborators << collaborator
+        login_as collaborator
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(note.body)
+      end
+
+      it 'renders the note for an administrator' do
+        login_as create(:unique_user, :admin)
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(note.body)
+      end
+    end
+
+    it 'denies notes without an owning collection' do
+      note.update_columns(collection_id: nil, page_id: nil, work_id: nil)
+      subject
+
+      expect(response).to redirect_to(dashboard_path)
+      expect(response.body).not_to include(note.body)
+    end
+
     context 'when editing' do
       let(:params) { { editing: true } }
 
       it 'renders status and template' do
+        collection.update!(visibility: :private)
         login_as owner
         subject
 
