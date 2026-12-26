@@ -1,7 +1,27 @@
 class SubjectHeadingsController < ApplicationController
   rescue_from ActiveRecord::RecordNotFound, with: -> { head :not_found }
   before_action :load_field
-  before_action :require_owner
+  before_action :require_owner, except: :search
+  before_action :require_describer, only: :search
+
+  SEARCH_LIMIT = 50
+
+  # Headings matching params[:term] for the metadata form's picker, which loads options as the user
+  # types instead of rendering the whole vocabulary. Headings that start with the term come first.
+  def search
+    inventory = @field.subject_heading_inventory
+    return render json: { results: [] } unless inventory
+
+    pattern = ActiveRecord::Base.sanitize_sql_like(params[:term].to_s.strip.first(200))
+    scope = inventory.subject_headings.order(:heading, :id)
+    headings = scope.where('heading LIKE ?', "#{pattern}%").limit(SEARCH_LIMIT).pluck(:heading)
+    if headings.size < SEARCH_LIMIT && pattern.present?
+      headings += scope.where('heading LIKE ?', "%#{pattern}%").where.not(heading: headings)
+                       .limit(SEARCH_LIMIT - headings.size).pluck(:heading)
+    end
+
+    render json: { results: headings.uniq.map { |heading| { id: heading, text: heading } } }
+  end
 
   # Configure Subject Headings modal: the only place headings are saved.
   def show
@@ -97,5 +117,14 @@ class SubjectHeadingsController < ApplicationController
 
   def require_owner
     head :forbidden unless user_signed_in? && (current_user.admin? || current_user.like_owner?(@collection))
+  end
+
+  # Owners (for the field editor's preview) and anyone who may describe the given work, checked as
+  # WorkController#authorized_to_describe? does
+  def require_describer
+    return if user_signed_in? && (current_user.admin? || current_user.like_owner?(@collection))
+    return if user_signed_in? && @work&.collection_id == @field.collection_id && current_user.can_transcribe?(@work, @collection)
+
+    head :forbidden
   end
 end

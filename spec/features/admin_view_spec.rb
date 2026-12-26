@@ -18,6 +18,11 @@ RSpec.describe 'admin actions' do
     DatabaseCleaner.clean
   end
 
+  def search_admin_list(term)
+    page.fill_in 'search', with: term
+    click_button('Search')
+  end
+
   it 'looks at admin tabs' do
     user
     owner
@@ -26,13 +31,18 @@ RSpec.describe 'admin actions' do
     page.find('.tabs').click_link('Users')
     expect(page.current_path).to eq '/admin/user_list'
     expect(page).to have_content('User Login')
+    # Lists are newest first, 20 to a page, and created_at ties at the second, so search rather than
+    # rely on the spec's users being on the first page
+    search_admin_list(user.login)
     expect(page).to have_content user.login
     page.find('.tabs').click_link('Abuse')
     expect(page.current_path).to eq '/admin/flag_list'
     page.find('.tabs').click_link('Owners')
     expect(page.current_path).to eq '/admin/owner_list'
     expect(page).to have_content('Owner Login')
+    search_admin_list(owner.login)
     expect(page).to have_content owner.login
+    search_admin_list(user.login)
     expect(page).not_to have_content user.login
     page.find('.tabs').click_link('Uploads')
     expect(page.current_path).to eq '/admin/uploads'
@@ -80,6 +90,7 @@ RSpec.describe 'admin actions' do
     visit admin_path
     page.find('.tabs').click_link('Owners')
     expect(page).to have_content('Owner Login')
+    search_admin_list(owner.login)
     page.find('tr', text: owner.login).click_link('Login As')
     expect(page).to have_selector('a', text: 'Undo Login As')
     click_link(I18n.t('dashboard.plain'))
