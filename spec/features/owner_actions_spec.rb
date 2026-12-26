@@ -169,27 +169,31 @@ describe 'owner actions' do
 
     page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
     page.find(category_selector).find('a', text: 'Enable GIS').click
-    expect(page.find('.flash_message')).to have_content('GIS enabled for Places')
+    expect(page).to have_css('.flash_message', text: 'GIS enabled for Places')
 
     page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
     page.find(category_selector).find('a', text: 'Add Child Category').click
     fill_in 'category_title', with: 'Child GIS'
     click_button('Create Category')
+    # Wait for the reloaded tree, so the next find doesn't pick up a link from the old page
+    expect(page).to have_css('a.tree-item', text: 'Child GIS', exact_text: true, wait: 10)
 
     page.find('a.tree-item', text: 'Places', wait: 10, match: :first).click
     page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
     page.find(category_selector).find('a', text: 'Disable GIS').click
-    expect(page.find('.flash_message')).to have_content('GIS disabled for Places and 1 child category')
+    expect(page).to have_css('.flash_message', text: 'GIS disabled for Places and 1 child category')
 
     page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
     page.find(category_selector).find('a', text: 'Add Child Category').click
     fill_in 'category_title', with: 'Child GIS-2'
     click_button('Create Category')
+    # Wait for the reloaded tree, so the next find doesn't pick up a link from the old page
+    expect(page).to have_css('a.tree-item', text: 'Child GIS-2', exact_text: true, wait: 10)
 
     page.find('a.tree-item', text: 'Places', wait: 10, match: :first).click
     page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
     page.find(category_selector).find('a', text: 'Enable GIS').click
-    expect(page.find('.flash_message')).to have_content('GIS enabled for Places and 2 child categories')
+    expect(page).to have_css('.flash_message', text: 'GIS enabled for Places and 2 child categories')
   end
 
   it 'fails to create an empty work', js: true do
