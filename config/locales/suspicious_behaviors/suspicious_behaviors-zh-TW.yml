@@ -1,0 +1,37 @@
+---
+zh-TW:
+  suspicious_behaviors:
+    actions:
+      delete: 刪除
+      flag: 標記
+      ignore: 忽略
+    confirm_delete_message: 確定要刪除此報告嗎？
+    destroy:
+      deleted: 報告已刪除
+    filters:
+      behavior_type:
+        ai_warning_left: 留下的 AI 警告文字
+        all: 全部
+        large_paste: 大型貼上
+        minimal_ai_changes: 對 AI 草稿的最小變更
+      status:
+        all: 全部
+        flagged: 已標記
+        ignored: 已忽略
+        pending: 待處理
+    labels:
+      behavior_type: 類型
+      status: 狀態
+    table:
+      actions: 動作
+      flagged_at: 標記於
+      metadata: 中繼資料
+      page: 頁面
+      resolved_at: 解決於
+      resolved_by: 解決者
+      status: 狀態
+      type: 類型
+      user: 使用者
+    update:
+      flagged: 使用者已標記
+      ignored: 報告已忽略

@@ -1,0 +1,198 @@
+---
+zh-TW:
+  dashboard:
+    alphabetical_collections_and_document_sets:
+      project_by: 專案作者 %{author}
+      start_transcribing: 開始轉錄
+    cdm_upload:
+      import: 匯入
+      import_from_contentdm: 從 CONTENTdm 匯入
+      import_many_link: 匯入多個個別複合物件。
+      or_import_many: '或 '
+      paste_in_the_url: 貼上 CONTENTdm 網站上複合物件或館藏的 URL。
+    collections_list:
+      collections: 館藏
+      meta_description: 開始閱讀志願者已轉錄的歷史文件，或參與並自己轉錄！
+      recent_activity: 近期活動
+    create_work:
+      work_created: 作品建立成功
+    editor:
+      activity_stream: 活動串流
+      article_in_the_work: "%{collection} 館藏中的 %{article} 文章"
+      page_in_the_work: "%{work} 作品中的 %{page} 頁面"
+      revision_version: 修訂 %{version}
+      view_page: 檢視頁面
+      your_recent_article_edits: 你的近期文章編輯
+      your_recent_notes: 你的近期備註
+      your_recent_page_edits: 你的近期頁面編輯
+    editor_header:
+      your_projects: 你的專案
+    empty:
+      add_new_collection: 新增新館藏
+      create_empty_work: 建立空作品
+      create_empty_work_description: 使用此選項建立空作品。然後你可以將個別頁面圖片上傳至作品。
+      create_work: 建立作品
+      description: 說明
+      description_message: 說明將顯示在專案總覽畫面與專案關於畫面上。說明的縮略部分將顯示在組織首頁畫面與尋找專案畫面上。
+      select_a_collection: "- 選取館藏 -"
+      title: 標題
+    exports:
+      admin_searches: 搜尋
+      bulk_exports_description: 這列出你已執行的所有批次匯出。匯出在幾天後清除，不再可供下載
+      configuration: 設定（層級）
+      create_bulk_export_description: 從館藏的匯出分頁或作品的下載分頁建立批次匯出。
+      date: 匯出日期
+      download: 下載
+      exported_item: 匯出館藏/作品
+      facing_edition_work: 對頁版 PDF（作品）
+      html_page: HTML（頁面）
+      html_work: HTML（作品）
+      notes_csv: 備註 CSV（館藏）
+      plaintext_emended_page: 分析純文字（頁面）
+      plaintext_emended_work: 分析純文字（作品）
+      plaintext_searchable_page: 可搜尋純文字（頁面）
+      plaintext_searchable_work: 可搜尋純文字（作品）
+      plaintext_verbatim_page: 逐字純文字（頁面）
+      plaintext_verbatim_work: 逐字純文字（作品）
+      refresh: 重新整理
+      reload_this_page_to: 重新載入此頁面以更新清單。
+      status: 狀態
+      subject_csv_collection: 主題索引 CSV（館藏）
+      subject_details_csv_collection: 主題詳細資料 CSV（館藏）
+      table_csv_collection: 欄位/表格 CSV（館藏）
+      table_csv_work: 欄位/表格 CSV（作品）
+      tei_work: TEX-XML（作品）
+      text_docx_work: MS Word .docx（作品）
+      text_only_pdf_work: 僅文字 PDF（作品）
+      text_pdf_work: 文字 PDF（作品）
+      work_metadata_csv: 作品中繼資料（館藏）
+    guest_header:
+      recent_activity: 近期活動
+    hierarchical_collections_and_document_sets:
+      project_by: 專案作者 %{author}
+      start_transcribing: 開始轉錄
+    hours_letter:
+      certification_text: 此信證明 %{user_name} 在 %{start_date} 與 %{end_date} 之間為 FromThePage（www.fromthepage.com）上的圖書館群眾外包工作貢獻了 %{time_duration}。透過網站，志願者可以幫助轉錄圖書館館藏中的歷史文件，從而使它們對未來研究者更可搜尋與存取。FromThePage 網站追蹤註冊使用者在網站上活躍的時間，並報告活躍分鐘總數。
+      institutions_header: "| **機構** | **館藏** | **頁面** |"
+      institutions_separator: "|--------------|------------|-------------:|"
+      regards_text: 此致敬禮，
+      to_whom_it_may_concern: 致相關人士：
+      volunteer_text: 每位志願者都幫助使歷史更可存取。我們感謝 %{user_display_name} 對我們群眾外包工作的貢獻！
+      worked_on_collections: "%{user_name} 已在以下機構的以下館藏上工作："
+    ia_upload:
+      import: 匯入
+      import_from_the_internet_archive: 從 Internet Archive 匯入
+      paste_in_the_url: 貼上 archive.org 上項目的 URL，例如 https://archive.org/details/IDENTIFIER。
+    landing_page:
+      by: " 作者 "
+      institutions: 機構
+      more: 更多...
+      new_projects: 新專案
+      search: 搜尋
+      search_for_collections: 搜尋館藏
+      search_org: 搜尋組織
+      search_org_label: 搜尋此組織發布的內容...
+    new_work:
+      acceptable_formats: PNG、GIF 與 JPG 檔案都可以接受。
+      images_should_be_named: 圖片應命名使字母排序產生正確頁面順序。<br>（這可能需要為任何頁碼「補零」：<code>page_09.jpg, page_10.jpg</code> 將正確排序，但 <code>page_9.jpg, page_10.jpg</code> 不會。）
+      images_should_be_oriented: 圖片應定向使它們正面朝上。
+      page_image_guidelines: 頁面圖片準則
+    owner:
+      active_collections: 啟用中館藏
+      create_a_collection: 建立館藏
+      document_sets: 文件集
+      inactive_collections: 未啟用館藏
+      n_works:
+        one: 1 個作品：
+        other: "%{count} 個作品："
+      private: "（私人）"
+      public: "（公開）"
+      read_only: "（唯讀）"
+      start_a_project: 開始專案
+      there_are_no_works: 此館藏尚無作品
+      you_can_new_collection: 你可以 %{new_collection}
+      you_can_upload_documents: 你可以在 %{start_project} 下上傳文件
+      you_dont_have_any_collections: 你尚無任何館藏
+      your_activity: 你的活動
+    owner_header:
+      account_type: "%{type} 帳號"
+      account_types:
+        individual_researcher: 個人研究者
+        large_institution: 大型機構
+        legacy: 舊版
+        small_organization: 小型組織
+        staff: 工作人員
+        trial: 試用
+      actions: 動作
+      collection:
+        one: 館藏
+        other: 館藏
+      create_a_collection: 建立館藏
+      current_subscription_expires: 目前訂閱於 %{date} 到期
+      document_set:
+        one: 文件集
+        other: 文件集
+      exports: 匯出
+      owner_dashboard: 擁有者儀表板
+      since: 自 %{date} 起
+      start_a_project: 開始專案
+      summary: 摘要
+      to_upgrade_contact: 要升級，請聯絡 support@fromthepage.com
+      total_pages: 總頁數：%{pages}
+      work:
+        one: 作品
+        other: 作品
+      your_collections: 你的館藏
+    sc_collection_upload:
+      import: 匯入
+      import_a_iiif_manifest_or_collection: 匯入 IIIF 清單或館藏
+    upload:
+      acceptable_image_files: PNG、GIF 與 JPG 檔案都可以接受。
+      browse: 瀏覽
+      click_to_browse_a_file: 點按以瀏覽檔案...
+      click_to_browse_files: 點按以瀏覽檔案
+      document_uploaded: 文件已上傳，將很快處理。準備好時我們將寄電子郵件至 %{email}。
+      document_uploaded_with_ai: 文件已上傳，將很快處理。準備好時我們將寄電子郵件至 %{email}。來自 Gemini 的 AI 文字可能需要一些時間；請耐心等待，但若你在一小時內未在頁面上看到 AI 分頁，請透過 support@fromthepage.com 告知我們。
+      each_folder_will_be_treated: 每個資料夾將被視為不同文件，因此不要將不同文件的頁面混合在相同資料夾中。
+      each_pdf_will_be_treated: 每個 PDF 將被視為自己的文件，因此不要將相同文件的頁面分割在多個 PDF 中。
+      for_example_a_zip_file: 例如，包含 3 張圖片、2 個 PDF 與 1 個包含另外 5 張圖片資料夾的 ZIP 檔案將建立 4 個作品：頂層圖片在一個中，每個 PDF 在自己的作品中，最後一個作品包含資料夾中的 5 張圖片。
+      generate_ai_draft_text: " 使用 Gemini AI 產生 AI 草稿文字。"
+      image_naming_guidelines: 圖片應命名使字母排序產生正確頁面順序。<br>（這可能需要為任何頁碼「補零」：<code>page_09.jpg, page_10.jpg</code> 將正確排序，但 <code>page_9.jpg, page_10.jpg</code> 不會。）
+      image_orientation_guidelines: 圖片應定向使它們正面朝上。
+      import_form_message: 使用此表單，你可以將頁面圖片匯入 FromThePage。你應選取要匯入的目標館藏，並附加包含要用於專案的頁面圖片的 ZIP 或 PDF 檔案。
+      page_image_guidelines: 頁面圖片準則
+      reload_this_page: 文件已上傳，將很快處理。幾分鐘後重新載入此頁面以檢視。
+      reload_this_page_with_ai: 文件已上傳，將很快處理。幾分鐘後重新載入此頁面以檢視。來自 Gemini 的 AI 文字可能需要一些時間；請耐心等待，但若你在一小時內未在頁面上看到 AI 分頁，請透過 support@fromthepage.com 告知我們。
+      select_a_collection: "- 選取館藏 -"
+      to_specify_metadata: 要指定中繼資料，你可以在圖片上傳後上傳試算表，或在每個資料夾中包含 %{link} 檔案，指定作品欄位。
+      trial_accounts_are_limited: 試用帳號限制為 200 頁。請聯絡 support@fromthepage.com 升級帳號。
+      upload_file: 上傳檔案
+      upload_pdf_or_zip_file: 上傳 PDF 或 ZIP 檔案
+      uploading: 上傳中...
+      uploading_failed: 上傳檔案失敗。再試一次
+      uploading_wait: 請等待檔案上傳完成後再送出表單
+      use_image_filenames: " 使用圖片檔案名稱作為頁面標題。"
+      use_ocr_from_pdf: " 從 PDF 文字層、文字檔案或 XML 檔案匯入文字。僅當你的 PDF 包含打字文字且你知道它有 OCR 層，或你的 zip 檔案包含與每個頁面圖片檔案對應的 .txt 或 .xml 檔案時，才應選擇此選項。"
+      zip_files_may_contain: ZIP 檔案可能包含包含圖片、PDF 或包含 pdf 資料夾的資料夾。
+    watchlist:
+      collections: 館藏
+      private_collections_you_belong_to: 你是協作者的私人館藏
+      projects_you_have_contributed_to: 你已貢獻的專案——透過轉錄、編輯或留言——將列在這裡及其最近活動，以便你掌握最新情況。
+      try_transcribing_a_page: '你尚未參與任何專案。試著轉錄這些專案之一的頁面 '
+      your_activity: 你的活動
+      your_hours: 你的時數
+    your_hours:
+      collection: 館藏
+      download_letter: 下載信件
+      end_date: 結束日期
+      hours_details_message: "%{user_name} 在 %{start_date} 與 %{end_date} 之間貢獻了 %{time_duration}"
+      hours_update_note: 貢獻統計每二十四小時計算一次。這些統計反映截至 %{time_ago} 的使用情況。
+      institutions: 機構
+      minutes: 分鐘
+      pages: 頁面
+      select_date_range: 選取日期範圍：
+      start_date: 開始日期
+      title: 你的志願者時數
+      totals: 總計：
+      update: 更新
+      update_every_24_hours: 這些統計每 24 小時更新。明天回來檢視你今天的工作！

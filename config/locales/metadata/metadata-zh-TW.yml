@@ -1,0 +1,20 @@
+---
+zh-TW:
+  metadata:
+    create:
+      is_processing: 你的上傳處理中。將寄電子郵件更新其狀態
+    import_csv:
+      errors:
+        filename_blank: 上傳檔案中無作品檔案名稱或作品 ID 值
+        not_existing_work: 不存在檔案名稱為 %{work_filename} 的作品
+        not_existing_work_id: 不存在 ID 為 %{work_id} 的作品
+        not_in_collection: 館藏 %{collection_title} 中無 ID 為 %{work_id} 的作品
+    refresh:
+      is_processing: 中繼資料重新整理處理中。
+    upload:
+      browse: 瀏覽
+      click_to_browse_a_file: 點按以瀏覽檔案...
+      template_file_anchor: 此範本檔案
+      upload: 上傳
+      upload_metadata: 上傳中繼資料
+      upload_metadata_description: 要更新此館藏內多個作品的中繼資料，請上傳每個作品一列的試算表。<br>帶 <i>*星號*</i> 的欄位不能修改。忽略或刪除你不變更的任何欄位。<br>請下載 %{link} 開始。

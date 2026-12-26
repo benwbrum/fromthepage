@@ -69,7 +69,7 @@ class Deed < ApplicationRecord
   def calculate_prerender
     unless self.deed_type == DeedType::COLLECTION_INACTIVE || self.deed_type == DeedType::COLLECTION_ACTIVE
       renderer = ApplicationController.renderer.new
-      locales = I18n.available_locales.reject { |locale| locale.to_s.include? '-' } # don't include regional locales
+      locales = I18n.available_locales.reject { |locale| %w[en-GB fr-CA].include?(locale.to_s) } # don't include regional variants of other languages
       self.prerender = locales.to_h do |locale|
         [
           locale,
@@ -90,7 +90,7 @@ class Deed < ApplicationRecord
 
   def calculate_prerender_mailer
     renderer = ApplicationController.renderer.new
-    locales = I18n.available_locales.reject { |locale| locale.to_s.include? '-' } # don't include regional locales
+    locales = I18n.available_locales.reject { |locale| %w[en-GB fr-CA].include?(locale.to_s) } # don't include regional variants of other languages
     self.prerender_mailer = locales.to_h do |locale|
       [
         locale,

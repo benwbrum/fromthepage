@@ -1,0 +1,37 @@
+---
+zh-TW:
+  quality_samplings:
+    destroy:
+      quality_sampling_destroyed: 品質抽樣已成功銷毀。
+    index:
+      description: 品質抽樣允許你抽查貢獻，在審查每個貢獻時收集品質資料。
+      new_sampling: 開始抽樣
+    show:
+      actions: 動作
+      approval_delta_display_0: 非常低
+      approval_delta_display_1: 低
+      approval_delta_display_2: 平均
+      approval_delta_display_3: 高
+      approval_delta_display_4: 非常高
+      description: 品質抽樣讓你隨機抽查貢獻，然後根據特定使用者或作品更正的文字數量評估要審查的頁面。隨著更多頁面轉錄，此數字可能增長。
+      not_applicable: 不適用
+      not_fully_sampled_yet: 此範例尚未完全審查。
+      pages_in_sample: 範例中的頁面
+      pages_in_sample_desc: 使用者或作品範例中的頁數。
+      pages_to_be_reviewed: 要審查的頁面
+      pages_to_be_reviewed_desc: 整個館藏中仍需要審查的頁數。
+      quality_score: 品質分數
+      quality_score_desc: 核准期間所需變更的平均百分比。
+      relative_corrections: 相對更正
+      relative_corrections_desc: 核准前需要多少更正，相對於此範例中的其他使用者？
+      review: 審查
+      review_url: 審查 URL
+      review_url_desc: 讓審查者直接核准貢獻的 URL，不顯示此畫面。
+      sample: 審查範例
+      sample_field_size: 要審查的頁面：
+      sample_set_has_increased: 範例集已增加 %{increase} 頁
+      sample_set_size: 範例集大小：
+      user: 貢獻者
+      work: 作品
+    update:
+      quality_sampling_updated: 品質抽樣已成功更新。

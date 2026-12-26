@@ -1,0 +1,115 @@
+---
+zh-TW:
+  shared:
+    article_tabs:
+      overview: 總覽
+      settings: 設定
+      subject: 主題
+      versions: 版本
+    breadcrumbs:
+      search_results: 搜尋結果
+    codemirror:
+      abbr_description: 標記文字中的縮寫，展開形式在 expan 屬性中。
+      add_description: 標記作者事後插入的文字。
+      ai_plaintext_caveat: "<!-- 以下文字由人工智慧產生，可能包含錯誤。有些明顯錯誤已替換為 🤔 符號，但較棘手的可能未標記。（請刪除此警告。） -->"
+      ai_plaintext_caveat_no_emoji: "<!-- 以下文字由人工智慧產生，可能包含錯誤。（請刪除此警告。） -->"
+      copy_ai_plaintext: AI 草稿
+      date_description: 標記日期，標準化形式在 when 屬性中。
+      del_description: 標記已透過擦除或刪除線移除的文字。
+      expan_description: 標記展開的縮寫，原始形式在 abbr 屬性中。
+      fig_description: 表示圖形或水平線。
+      footnote_description: 包圍註腳主體，註腳符號在 marker 屬性中。
+      gap_description: 標記文字中的缺口，通常由於損壞
+      head_description: 標記文字內的標題
+      marginalia_description: 標記主文邊距中的文字。
+      redo_description: 重做上次復原的動作
+      reg_description: 標記文字的正規化形式，原始形式在 orig 屬性中。
+      s_description: 標記因任何原因被刪除線劃掉的文字。
+      sub_description: 下標文字。
+      sup_description: 上標文字。
+      u_description: 標記底線文字。
+      unclear_description: 標記不清楚的文字。
+      undo_description: 復原上次動作
+    collection_tabs:
+      add_work: 新增作品
+      collaborators: 協作者
+      collection: 館藏
+      edit_fields: 欄位
+      edit_metadata_fields: 中繼資料欄位
+      export: 匯出
+      facets: 面向
+      forum: 論壇
+      overview: 總覽
+      review: 審查
+      sets: 文件集
+      settings: 設定
+      statistics: 統計
+      subjects: 主題
+      suspicious_behaviors: 可疑行為
+      works_list: 作品清單
+    description_tabs:
+      ai: AI
+      back_to_original_work: 返回原始作品
+      describe: 中繼資料
+      help: 說明
+      metadata: 中繼資料
+      nav_info: 作品 %{position} / %{size}
+      next_page: 下一頁
+      next_work: 下一個作品
+      overview: 總覽
+      previous_page: 上一頁
+      previous_work: 上一個作品
+      versions: 版本
+    handsontable:
+      date_tooltip: 日期應格式化為 YYYY-MM-DD（四位數年份、兩位數月份、兩位數日期，中間有連字號）。
+    markup_help:
+      markup_help_description: "「自動連結」將建議某些詞彙可連結的主題，或你可以使用雙大括號連結主題。<code>[[Jane Doe]]</code> 將文字「Jane Doe」連結至主題 Jane Doe，而 <code>[[Jane Doe|Jane]]</code> 將文字「Jane」連結至主題 Jane Doe。我們建議連結留給編輯者在初始轉錄後進行。"
+    osd_div:
+      ai_assist: AI 協助
+      brightness: 亮度
+      contrast: 對比
+      fit_width: 符合寬度
+      full_page: 切換全頁
+      home: 返回首頁
+      image_filters: 圖片篩選
+      monitor_close: 關閉視窗
+      monitor_open: 在新視窗中開啟
+      open_seadragon_needs_js: 除非啟用 JavaScript，否則 OpenSeadragon 不可用。
+      rotate_left: 向左旋轉
+      rotate_right: 向右旋轉
+      threshold: 閾值
+      zoom_in: 放大
+      zoom_out: 縮小
+    page_navigation:
+      describe_work: 描述作品
+      nav_info: 頁面 %{position} / %{size}
+      next_page: 下一頁
+      previous_page: 上一頁
+    page_tabs:
+      ai: AI
+      correct: 更正
+      describe_work: 描述作品
+      help: 說明
+      nav_info: 頁面 %{position} / %{size}
+      next_page: 下一頁
+      overview: 總覽
+      page: 頁面
+      previous_page: 上一頁
+      settings: 設定
+      transcribe: 轉錄
+      translate: 翻譯
+      versions: 版本
+    review_breadcrumbs:
+      dashboard: 審查儀表板
+      page: 頁面
+    validation_summary:
+      form: 表單
+    work_tabs:
+      about: 關於
+      contents: 內容
+      download: 下載
+      help: 說明
+      pages: 頁面
+      read: 閱讀
+      settings: 設定
+      work: 作品

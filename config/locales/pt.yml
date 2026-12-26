@@ -30,3 +30,4 @@ pt:
   time_ago_in_words: Há %{time}
   unauthorized_collection: Você não tem acesso ao projeto %{project}. Faça login ou entre em contato com o proprietário para ser adicionado.
   unsaved_changes_confirmation: Você tem alterações não salvas. Tem certeza de que deseja sair desta tela?
+  zh-TW: 繁體中文（台灣）

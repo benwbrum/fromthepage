@@ -1,0 +1,44 @@
+---
+zh-TW:
+  notes:
+    create:
+      error_creating_note: 建立備註錯誤
+      must_be_logged: 你必須登入才能建立備註
+      note_has_been_created: 備註已建立
+    destroy:
+      note_has_been_deleted: 備註已刪除
+    discussions:
+      description: 頁面上的問題與備註
+      most_recent_of: '最近的 '
+      page_notes: 頁面備註
+      pages_and_notes_counts: "%{topics_count} 頁上的 %{posts_count} 個備註"
+      total_notes: "%{count} 個備註"
+    form:
+      microphone: 麥克風
+      note_body: 備註主體
+      save_note: 儲存備註
+      write_a_new_note: 寫新備註或提問...
+    index:
+      collection_title: 館藏：%{title}
+      notes: 備註
+    note:
+      cancel: 取消
+      confirm_delete_message: 確定要刪除此備註嗎？
+      delete: 刪除
+      edit: 編輯
+      microphone: 麥克風
+      update: 更新
+    notes:
+      nobody_has_written_a_note: 尚無人為此頁面寫備註
+      please_sign_in_to_write: 請 %{link} 為此頁面寫備註
+      sign_in: 登入
+    table:
+      collection: 館藏
+      note: 備註
+      page: 頁面
+      time: 時間
+      user: 使用者
+      work: 作品
+    update:
+      error_updating_note: 更新備註錯誤
+      note_has_been_updated: 備註已更新

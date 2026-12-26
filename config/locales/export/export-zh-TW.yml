@@ -1,0 +1,111 @@
+---
+zh-TW:
+  export:
+    accessible_pdf:
+      ditto: 同上
+      struck_through: 刪除線：%{text}
+      subscript: 下標：%{text}
+      superscript: 上標：%{text}
+      table_without_headers: 如轉錄的表格，%{rows} 列乘 %{columns} 欄。欄標題未在原始轉錄中標記，因此儲存格在沒有它們的情況下讀取。
+      underlined: 底線：%{text}
+    edit_contentdm_credentials:
+      connect: 連結
+      contentdm_credentials: CONTENTdm 憑證
+      contentdm_credentials_description: 輸入你的 CONTENTdm 授權金鑰與登入憑證以匯出至 CONTENTdm
+      contentdm_password: CONTENTdm 密碼
+      contentdm_user_name: CONTENTdm 使用者名稱
+      license_key: 授權金鑰
+    facing_edition:
+      contributions_message: 若沒有以下人士的編輯貢獻，此文件不可能完成：
+      contributors: 貢獻者
+      export_metadata: FromThePage 匯出 %{collection} 中的 %{work}，於 %{time} 製作。
+      metadata: 中繼資料
+      notes: 備註
+      translation: 翻譯
+    index:
+      api: API
+      export_all_works: 匯出所有作品
+      export_all_works_description: 選擇格式與粒度以將整個館藏匯出為 zip 檔案。
+      export_as: 匯出為
+      export_individual_works: 匯出個別作品
+      export_individual_works_description: 你可以選擇以多種檔案格式匯出個別作品。XHTML 將作品匯出為單頁 XHTML 檔案，包含轉錄、使用者留言、主題文章與連結主題和頁面的內部 HREF。TEI 將作品匯出為符合 P5 的 TEI-XML 文件。文字是純文字。zip 匯出將給你作品與頁面粒度的所有格式。
+      export_to_contentdm: 匯出至 CONTENTdm
+      export_to_contentdm_description: 點按按鈕將整個館藏的已完成轉錄匯出至 CONTENTdm。
+      here: 這裡
+      html: HTML
+      iiif: IIIF
+      iiif_api_description: 我們也有基於 IIIF 的 API，可程式化從你的館藏匯出轉錄。瞭解更多 %{link}
+      iiif_collection_api_endpoint: IIIF 館藏 API 端點：%{link}
+      indexed: 已索引
+      more: 更多
+      more_export_formats: 其他匯出格式
+      n_pages:
+        one: 1 頁
+        other: "%{count} 頁"
+      pages: 頁面
+      plain_text: 純文字
+      progress: 進度
+      review: 審查
+      table_csv: 表格 CSV
+      tei: TEI
+      work_title: 作品標題
+    new_grover_export:
+      ai_warning: 警告：此轉錄由 AI 產生（%{model} %{created_at}）。
+      contents: 內容
+      download: 下載
+      heading: 無障礙 PDF 設定
+      human_and_ai: 有人工轉錄時匯出人工轉錄，否則匯出 AI 草稿
+      human_only: 僅匯出人工編輯轉錄
+      prepend_ai_warnings: 在轉錄頂部加上警告：此轉錄由 AI 產生。
+    show:
+      bibliography: 書目
+      categories: 類別：
+      export_metadata: FromThePage 匯出 %{collection} 中的 %{work}，於 %{time} 製作。
+      fromthepage_version: FromThePage 版本：%{version}
+      identifier: 識別碼：%{work}
+      notes: 備註：
+      page_edit_history: 頁面編輯歷史：
+      page_transcripts: 頁面轉錄
+      page_translations: 頁面翻譯
+      pages: 頁面：
+      subjects_and_indices: 主題與索引
+    tei:
+      administrator: FromThePage 上 %{collection} 轉錄專案的管理員
+      ai_generated_between: 在 %{start_date} 與 %{end_date} 之間產生。
+      ai_generated_on: 於 %{date} 產生。
+      ai_page_ranges: 頁面：%{ranges}。
+      ai_transcription_by: AI 轉錄者：
+      changes_to_page_transcript: 頁面轉錄變更。
+      double_proof_by: 雙重校對者：
+      dynamic_tei_export: 來自 FromThePage 的動態 TEI 匯出（版本 %{version}）
+      edition_created: 從此手稿的新轉錄建立的版本。
+      empty_transcript: 空轉錄——可能是頁面複製品的初始上傳。
+      initial_upload: 此作品複製品圖片與中繼資料至 FromThePage 的初始上傳以供編輯
+      made_edits_between: 在之間做了 %{count} 次編輯
+      made_one_edit_on: 在以下日期做了一次編輯
+      single_proof_by: 單一校對者：
+    text:
+      categories: 類別：
+      export_metadata: FromThePage 匯出 %{collection} 中的 %{work}，於 %{time} 製作。
+      fromthepage_version: FromThePage 版本：%{version}
+      identifier: 識別碼：%{work}
+      notes: 備註：
+      page_transcripts: 頁面轉錄
+      page_translations: 頁面翻譯
+      pages: 頁面：
+      subjects_and_indices: 主題與索引
+    transcript:
+      export_metadata: FromThePage 匯出 %{collection} 中的 %{work}，於 %{time} 製作。
+      fromthepage_version: FromThePage 版本：%{version}
+      identifier: 識別碼：%{work}
+      notes: 備註：
+      page_transcripts: 頁面轉錄
+      page_translations: 頁面翻譯
+    translation:
+      export_metadata: FromThePage 匯出 %{collection} 中的 %{work}，於 %{time} 製作。
+      fromthepage_version: FromThePage 版本：%{version}
+      identifier: 識別碼：%{work}
+      notes: 備註：
+      page_translations: 頁面翻譯
+    update_contentdm_credentials:
+      updating_contentdm_message: 更新 CONTENTdm 中。同步完成時你應收到電子郵件，然後需要重建索引使變更出現。

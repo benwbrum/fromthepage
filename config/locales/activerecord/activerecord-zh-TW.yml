@@ -1,0 +1,73 @@
+---
+zh-TW:
+  activerecord:
+    attributes:
+      collection:
+        intro_block: 說明
+        slug: URL
+        title: 標題
+      document_set:
+        slug: URL
+        title: 標題
+      document_upload:
+        attachment: 檔案
+      page:
+        base_image: 頁面圖片
+      work:
+        slug: URL
+        title: 標題
+    errors:
+      models:
+        article:
+          attributes:
+            bibliography:
+              invalid_xml: 包含無效 XML。檢查標籤是否平衡且屬性值已加引號。%{detail}
+        collection:
+          attributes:
+            slug:
+              blank: 為必填
+              invalid: 必須至少包含一個字母
+        document_set:
+          attributes:
+            slug:
+              blank: 為必填
+              invalid: 必須至少包含一個字母
+        document_upload:
+          attributes:
+            attachment:
+              content_type_invalid: 你不允許上傳「%{human_content_type}」檔案，允許類型：%{authorized_human_content_types}
+        user:
+          attributes:
+            email:
+              spammy: 來自不允許註冊的網域
+        work:
+          attributes:
+            slug:
+              blank: 為必填
+              invalid: 必須至少包含一個字母
+        xml_source_processor:
+          blank_subject_in: "%{tag} 中主題空白"
+          blank_tag_in: "%{tag} 中標籤空白"
+          blank_text_in: "%{tag} 中文字空白"
+          subject_linking_error: 主題連結錯誤：
+          tags_should_not_use_3_brackets: 標籤應使用 2 個括號建立，而非 3 個
+          unclosed_bracket_within: "%{tag} 內括號未關閉"
+          wrong_number_of_closing_braces: "%{tag} 後關閉大括號數量錯誤"
+    models:
+      bulk_export:
+        one: 批次匯出
+        other: 批次匯出
+      ia_leaf:
+        one: 頁面
+        other: 頁面
+      page:
+        one: 頁面
+        other: 頁面
+      work:
+        one: 作品
+        other: 作品
+  errors:
+    messages:
+      not_saved:
+        one: 1 個錯誤阻止 %{resource} 儲存：
+        other: "%{count} 個錯誤阻止 %{resource} 儲存："
