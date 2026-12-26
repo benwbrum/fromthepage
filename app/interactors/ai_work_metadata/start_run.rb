@@ -58,8 +58,11 @@ class AiWorkMetadata::StartRun < ApplicationInteractor
     end
     true
   rescue StandardError
-    # A run that can't start would otherwise wait forever and block new runs for the collection
-    AiWorkMetadataRun.where(id: run.id, started_at: nil).destroy_all
+    # A run that can't start would otherwise wait forever and block new runs for the collection. The
+    # locking read waits out any other begin! and rechecks, so a run started meanwhile is kept.
+    AiWorkMetadataRun.transaction do
+      AiWorkMetadataRun.lock.find_by(id: run.id, started_at: nil)&.destroy!
+    end
     raise
   end
 

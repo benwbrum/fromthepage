@@ -106,5 +106,17 @@ describe AiWorkMetadata::StartRun do
       expect { described_class.begin!(run) }.to raise_error('Database error')
       expect(AiWorkMetadataRun.exists?(run.id)).to be(false)
     end
+
+    it 'keeps a run that another caller started after this one failed' do
+      run = collection.ai_work_metadata_runs.create!(kind: 'all', user: owner)
+      allow(run).to receive(:with_lock).and_wrap_original do |original, &block|
+        original.call(&block)
+      ensure
+        AiWorkMetadataRun.where(id: run.id).update_all(started_at: Time.current)
+      end
+
+      expect { described_class.begin!(run) }.to raise_error('Database error')
+      expect(AiWorkMetadataRun.find(run.id).started_at).to be_present
+    end
   end
 end
