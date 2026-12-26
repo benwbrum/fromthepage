@@ -23,7 +23,6 @@ en:
   message_boards_are_disabled: The forum for %{project} has been disabled.
   permission_denied: You do not have permission to do that.
   pt: Português
-  zh-TW: 繁體中文（台灣）
   time:
     formats:
       default: "%b %d, %Y %I:%M %p"
@@ -31,3 +30,4 @@ en:
   time_ago_in_words: "%{time} ago"
   unauthorized_collection: You do not have access to %{project}.  Please log in or contact the project owner to be added.
   unsaved_changes_confirmation: You have unsaved changes. Are you sure you want to leave this screen?
+  zh-TW: 繁體中文（台灣）

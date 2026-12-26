@@ -3,7 +3,7 @@
 # The "main" locale.
 base_locale: en
 ## All available locales are inferred from the data by default. Alternatively, specify them explicitly:
-locales: [en, es, pt, fr, de]
+locales: [en, es, pt, fr, de, zh-TW]
 ## Reporting locale, default: en. Available: en, ru.
 # internal_locale: en
 
@@ -134,6 +134,11 @@ ignore_missing:
     - 'admin.*'
     - 'admin_mailer.*'
     - 'thredded.*'
+  zh-TW:
+    - '{!, !0, next, throw}'
+    - 'deed.deed.*'
+    - 'article.graph.title'
+    - 'thredded.*'
 
 ## Consider these keys used:
 ignore_unused:
@@ -142,7 +147,7 @@ ignore_unused:
   - 'errors.*'
   - 'shared.codemirror.*'
   - 'will_paginate.*'
-  - '{en,es,pt,fr,de}'
+  - '{en,es,pt,fr,de,zh-TW}'
   - '{time,date}.formats.*'
   - 'deed.:'
   - 'deed.deed.html.:'

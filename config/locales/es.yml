@@ -23,7 +23,6 @@ es:
   message_boards_are_disabled: El foro para %{project} ha sido deshabilitado.
   permission_denied: No tienes permiso para hacer eso.
   pt: Português
-  zh-TW: 繁體中文（台灣）
   time:
     formats:
       default: "%d de %b de %Y %I:%M %p"
@@ -31,3 +30,4 @@ es:
   time_ago_in_words: Hace %{time}
   unauthorized_collection: No tienes acceso a %{project}. Inicie sesión o comuníquese con el propietario del proyecto para ser agregado.
   unsaved_changes_confirmation: Tiene cambios sin guardar. ¿Estás seguro de que quieres salir de esta pantalla?
+  zh-TW: 繁體中文（台灣）
