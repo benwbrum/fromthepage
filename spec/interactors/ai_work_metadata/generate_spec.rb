@@ -90,6 +90,15 @@ describe AiWorkMetadata::Generate do
     end
   end
 
+  context 'when a response served partly from a context cache fails validation' do
+    let(:handler_response) { ['not json at all', '', { 'total_token_count' => 42, 'cached_content_token_count' => 30 }, nil] }
+
+    it 'still records the cached token count' do
+      expect(result.success?).to be_falsey
+      expect(ai_work_metadata.reload.metadata).to include('total_token_count' => 42, 'cached_token_count' => 30)
+    end
+  end
+
   context 'when the response is missing an expected field' do
     let(:response_json) { {}.to_json }
 

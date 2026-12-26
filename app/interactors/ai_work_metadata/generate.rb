@@ -27,6 +27,8 @@ class AiWorkMetadata::Generate < ApplicationInteractor
     end
 
     generate_subject_headings(subject_fields) if subject_fields.any?
+  ensure
+    # Also for failed drafts, whose usage was saved before validation failed
     record_cached_token_count
   end
 

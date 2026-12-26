@@ -33,20 +33,22 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
     end
     user = User.find_by(id: user_id)
     collection = ai_work_metadata.work.collection
+    run = ai_work_metadata.ai_work_metadata_run
 
-    unless user && (user.admin? || user.like_owner?(collection))
-      error_message = 'User has no permission to create AiWorkMetadata on this work'
-      store_error!(ai_work_metadata, error_message)
-
-      raise ArgumentError, error_message
-    end
-
-    if (run = ai_work_metadata.ai_work_metadata_run)
-      prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
-      ai_work_metadata.update!(status: :processing, prompt: prompt)
-    end
-
+    # Every way this draft can end, including the permission check, may make it the run's last
     begin
+      unless user && (user.admin? || user.like_owner?(collection))
+        error_message = 'User has no permission to create AiWorkMetadata on this work'
+        store_error!(ai_work_metadata, error_message)
+
+        raise ArgumentError, error_message
+      end
+
+      if run
+        prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
+        ai_work_metadata.update!(status: :processing, prompt: prompt)
+      end
+
       result = AiWorkMetadata::Generate.new(ai_work_metadata: ai_work_metadata).call
 
       if result.success?

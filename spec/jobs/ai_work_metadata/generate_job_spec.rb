@@ -173,6 +173,16 @@ describe AiWorkMetadata::GenerateJob do
       end
     end
 
+    it "still deletes them when the run's last draft fails the permission check" do
+      outsider = create(:unique_user)
+
+      expect { worker.perform(user_id: outsider.id, ai_work_metadata_id: ai_work_metadata.id) }
+        .to raise_error(ArgumentError, /no permission/)
+      expect(ai_work_metadata.reload).to be_status_error
+      expect(AiWorkMetadata::Generate).not_to have_received(:new)
+      expect(AiWorkMetadata::Lib::SubjectHeadingCache).to have_received(:delete_all).with(run)
+    end
+
     it 'does not fail the draft when cleanup fails' do
       allow(AiWorkMetadata::Lib::SubjectHeadingCache).to receive(:delete_all).and_raise(StandardError, 'network')
 
