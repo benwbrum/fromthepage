@@ -290,7 +290,9 @@ describe 'owner actions' do
     page.find('.side-tabs').click_link('Task Configuration')
     first('.select2-container', minimum: 1).click
     find('.select2-dropdown input.select2-search__field').send_keys('Arabic', :enter)
-    expect(page).to have_content('Transcription type')
+    # The form saves in the background; wait for its confirmation before reading the database, so the
+    # save can't still be running when the spec checks it or cleans up
+    expect(page).to have_content(I18n.t('collection.update.notice'))
     expect(rtl_collection.reload.text_language).to eq 'ara'
   end
 
