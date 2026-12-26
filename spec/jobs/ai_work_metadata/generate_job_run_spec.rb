@@ -55,4 +55,18 @@ describe AiWorkMetadata::GenerateJob, 'for a run' do
 
     expect(draft.reload.prompt).to eq('stale')
   end
+
+  context "when the work's text is too long for a prompt" do
+    before { stub_const('AiWorkMetadata::MAX_PROMPT_BYTES', 100) }
+
+    it 'fails the draft so the run can finish' do
+      expect { perform }.to raise_error(AiWorkMetadata::PromptTooLong)
+
+      expect(draft.reload).to be_status_error
+      expect(draft.prompt).to eq('stale')
+      expect(draft.metadata['error_message']).to include('too long for an AI metadata draft')
+      expect(run.reload).not_to be_running
+      expect(AiWorkMetadata::Generate).not_to have_received(:new)
+    end
+  end
 end

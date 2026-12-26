@@ -22,6 +22,23 @@ describe 'subject category actions' do
   def open_category_menu
     visit collection_subjects_path(owner, collection, selected_category_id: category.id)
     within("#category-#{category.id}") { find('dt.h5').click }
+    wait_for_menu_to_open
+  end
+
+  # The menu scales up from nothing over 0.2s. A link clicked before that finishes can move out from
+  # under the click, which then does nothing (no request, no confirm dialog) on slower machines.
+  def wait_for_menu_to_open
+    menu = "#category-#{category.id} dl.dropdown.open dd"
+    expect(page).to have_css(menu)
+    page.document.synchronize do
+      opened = page.evaluate_script(<<~JS)
+        (() => {
+          const style = getComputedStyle(document.querySelector('#{menu}'));
+          return style.opacity === '1' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(style.transform);
+        })()
+      JS
+      raise Capybara::ExpectationNotMet, 'category menu is still opening' unless opened
+    end
   end
 
   it 'enables and disables GIS for a category', js: true do

@@ -141,4 +141,12 @@ describe AiWorkMetadata::Lib::PromptBuilder do
       expect(prompt).not_to include('Subject Headings')
     end
   end
+
+  context 'when the prompt is too long to store' do
+    before { stub_const('AiWorkMetadata::MAX_PROMPT_BYTES', 100) }
+
+    it 'raises PromptTooLong with the size and the limit' do
+      expect { prompt }.to raise_error(AiWorkMetadata::PromptTooLong, /too long for an AI metadata draft .*the limit is 0 MB/)
+    end
+  end
 end
