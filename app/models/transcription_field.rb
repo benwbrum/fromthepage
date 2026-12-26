@@ -33,6 +33,15 @@ class TranscriptionField < ApplicationRecord
     field_type == FieldType::METADATA && input_type == 'subject_headings'
   end
 
+  # Options as the field forms present them: multiselect options are one per line, all other option lists
+  # (select fields, spreadsheet columns) are separated by semicolons. Options may themselves contain commas.
+  def self.option_list(options, input_type)
+    return [] if options.blank?
+
+    separator = input_type.to_s == 'multiselect' ? /[\r\n]+/ : ';'
+    options.split(separator).map(&:strip).reject(&:blank?)
+  end
+
   validates :options, presence: true, if: Proc.new { |field| field.input_type == 'select' }, on: [:create, :update]
   validates :percentage, numericality: { allow_nil: true, greater_than: 0, less_than_or_equal_to: 100 }
   validates :subject_heading_instructions, length: { maximum: 20_000 }

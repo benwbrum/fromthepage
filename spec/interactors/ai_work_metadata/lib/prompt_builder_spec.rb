@@ -81,11 +81,32 @@ describe AiWorkMetadata::Lib::PromptBuilder do
     end
 
     it 'lists the options in the field description' do
-      expect(prompt).to include('options: [Beaver, Box Elder]')
+      expect(prompt).to include('options: ["Beaver","Box Elder"]')
     end
 
     it 'uses the first option as the example value' do
       expect(prompt).to include("\"#{select_field.id}\": \"Beaver\"")
+    end
+  end
+
+  context 'when select and multiselect options contain commas' do
+    let!(:select_field) do
+      create(:transcription_field, :as_metadata, :select_field,
+             label: 'Agency', options: 'Education, Oklahoma State Department of;Tourism, Oklahoma Department of',
+             collection: collection, position: 2, line_number: 2)
+    end
+    let!(:multiselect_field) do
+      create(:transcription_field, :as_metadata,
+             label: 'Places', input_type: 'multiselect', options: "Tulsa, Oklahoma\r\nNorman, Oklahoma",
+             collection: collection, position: 3, line_number: 3)
+    end
+
+    it 'keeps each select option whole' do
+      expect(prompt).to include('options: ["Education, Oklahoma State Department of","Tourism, Oklahoma Department of"]')
+    end
+
+    it 'splits multiselect options on line breaks only' do
+      expect(prompt).to include('options: ["Tulsa, Oklahoma","Norman, Oklahoma"]')
     end
   end
 
@@ -118,6 +139,14 @@ describe AiWorkMetadata::Lib::PromptBuilder do
     it 'leaves it out, since subject headings are generated separately' do
       expect(prompt).not_to include(subject_field.id.to_s)
       expect(prompt).not_to include('Subject Headings')
+    end
+  end
+
+  context 'when the prompt is too long to store' do
+    before { stub_const('AiWorkMetadata::MAX_PROMPT_BYTES', 100) }
+
+    it 'raises PromptTooLong with the size and the limit' do
+      expect { prompt }.to raise_error(AiWorkMetadata::PromptTooLong, /too long for an AI metadata draft .*the limit is 0 MB/)
     end
   end
 end

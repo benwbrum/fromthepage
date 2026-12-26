@@ -42,7 +42,13 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
     end
 
     if (run = ai_work_metadata.ai_work_metadata_run)
-      prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
+      begin
+        prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
+      rescue AiWorkMetadata::PromptTooLong => e
+        # Fail the draft rather than leave it new and its run running forever
+        store_error!(ai_work_metadata, e.message)
+        raise
+      end
       ai_work_metadata.update!(status: :processing, prompt: prompt)
     end
 
@@ -60,8 +66,7 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
   private
 
   def store_error!(ai_work_metadata, error_message)
-    metadata = ai_work_metadata.metadata.is_a?(Hash) ? ai_work_metadata.metadata.dup : {}
-    metadata['error_message'] = AiTranscription::Lib::ErrorMessageSanitizer.sanitize(error_message)
-    ai_work_metadata.update!(status: :error, metadata: metadata)
+    ai_work_metadata.assign_error(error_message)
+    ai_work_metadata.save!
   end
 end

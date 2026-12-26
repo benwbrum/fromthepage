@@ -36,11 +36,11 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
       existing = latest_ai_work_metadata_for_model_engine(work)
       next if existing&.status_processing? || (existing&.status_new? && (existing.ai_work_metadata_run_id || existing.generation_configuration))
 
-      sanitized_prompt = build_prompt
+      sanitized_prompt, error_message = prompt_or_error
       new_run_draft = @run && existing && existing.ai_work_metadata_run_id != @run.id &&
                       (existing.status_finished? || existing.generation_configuration)
       if existing.nil? || new_run_draft
-        ai_work_metadata_records << AiWorkMetadata.new(
+        draft = AiWorkMetadata.new(
           work_id: work.id,
           model: @sanitized_model,
           prompt: sanitized_prompt,
@@ -53,13 +53,24 @@ class AiWorkMetadata::BulkCreate < ApplicationInteractor
         existing.prompt = sanitized_prompt
         existing.ai_work_metadata_run_id = @run.id if @run
         existing.reviewed_at = nil if @run && existing.ai_work_metadata_run_id_changed?
-        ai_work_metadata_records << existing
+        draft = existing
+      else
+        next
       end
+      draft.assign_error(error_message) if error_message
+      ai_work_metadata_records << draft
     end
 
     AiWorkMetadata.import! ai_work_metadata_records,
-                           on_duplicate_key_update: [:status, :model, :prompt, :ai_work_metadata_run_id, :reviewed_at],
+                           on_duplicate_key_update: [:status, :model, :prompt, :ai_work_metadata_run_id, :reviewed_at, :metadata],
                            batch_size: BATCH_SIZE
+  end
+
+  # A work whose text is too long gets a failed draft instead of failing the whole import
+  def prompt_or_error
+    [build_prompt, nil]
+  rescue AiWorkMetadata::PromptTooLong => e
+    [nil, e.message]
   end
 
   def works

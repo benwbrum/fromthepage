@@ -15,7 +15,21 @@ class AiWorkMetadata::Lib::PromptBuilder
     @fields = @prompt_fields.reject { |field| SKIP_TYPES.include?(field.input_type) }
   end
 
+  # Raises AiWorkMetadata::PromptTooLong when the prompt won't fit in the prompt column
   def build
+    prompt = text
+    if prompt.bytesize > AiWorkMetadata::MAX_PROMPT_BYTES
+      raise AiWorkMetadata::PromptTooLong,
+            "The work's text is too long for an AI metadata draft (#{prompt.bytesize.fdiv(1.megabyte).round(1)} MB; " \
+            "the limit is #{AiWorkMetadata::MAX_PROMPT_BYTES.fdiv(1.megabyte).round} MB)"
+    end
+
+    prompt
+  end
+
+  private
+
+  def text
     <<~PROMPT
       You are cataloging a historical document based on its transcribed text.
       Extract descriptive metadata about the document and return your results as a valid JSON object.
@@ -39,8 +53,6 @@ class AiWorkMetadata::Lib::PromptBuilder
       #{@work.plaintext_for_ai}
     PROMPT
   end
-
-  private
 
   # Owner-reviewed documents from this collection, so drafts follow the collection's cataloging conventions
   def reviewed_examples
@@ -82,8 +94,8 @@ class AiWorkMetadata::Lib::PromptBuilder
   def format_field(field)
     desc = "- #{field.id} \"#{field.label}\" (#{field.input_type})"
     if %w[select multiselect].include?(field.input_type)
-      opts = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
-      desc += ", options: [#{opts.join(', ')}]" if opts.any?
+      opts = TranscriptionField.option_list(field.options, field.input_type)
+      desc += ", options: #{JSON.generate(opts)}" if opts.any?
     end
     desc
   end
@@ -97,10 +109,10 @@ class AiWorkMetadata::Lib::PromptBuilder
     case field.input_type
     when 'date' then 'YYYY-MM-DD'
     when 'select'
-      opts = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
+      opts = TranscriptionField.option_list(field.options, field.input_type)
       opts.first || 'option_value'
     when 'multiselect'
-      opts = AiWorkMetadata::Lib::FieldOptionParser.parse(field.options)
+      opts = TranscriptionField.option_list(field.options, field.input_type)
       opts.first(1).presence || ['option_value']
     else
       'extracted text'

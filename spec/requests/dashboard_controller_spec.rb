@@ -264,6 +264,12 @@ describe DashboardController do
 
     let(:subject) { get action_path }
 
+    it 'redirects to sign in when there is no current user' do
+      subject
+
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
     it 'renders status and template' do
       login_as user
       subject

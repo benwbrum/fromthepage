@@ -41,7 +41,7 @@ describe SubjectHeadingsController, :subject_headings do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('Save Subject Headings', 'Subject Assignment Guidelines (optional)', 'Subject Headings File')
     expect(response.body).to include('Download CSV Template', 'Describe how subject headings should be assigned to documents in this collection. These guidelines will be used by AI Draft Metadata.')
-    expect(response.body).to include('CSV with a heading column and an optional URI or ID column. Maximum 10,000 rows.')
+    expect(response.body).to include('CSV with a heading column and an optional URI or ID column. Maximum 20,000 rows and 1 MB of heading text.')
     html = Nokogiri::HTML(response.body)
     expect(html.text).not_to include('inventory', 'UTF-8', 'attachments are not currently supported', 'Authority check')
     expect(html.at_css('#validate_authorities')).to be_nil
@@ -206,6 +206,72 @@ describe SubjectHeadingsController, :subject_headings do
     end
   end
 
+  describe 'search' do
+    let(:search_path) { collection_subject_headings_search_path(owner, collection, field) }
+    let(:transcriber) { create(:unique_user) }
+
+    def results(term, **params)
+      get search_path, params: { term: term, **params }
+      JSON.parse(response.body)['results']
+    end
+
+    before { import_headings(field, "heading\nAgriculture\nCotton--Agriculture\nAbolitionists\n100% cotton\nCotton\n") }
+
+    it 'lists headings that start with the term before headings that contain it' do
+      login_as owner
+      expect(results('agri')).to eq([{ 'id' => 'Agriculture', 'text' => 'Agriculture' },
+                                     { 'id' => 'Cotton--Agriculture', 'text' => 'Cotton--Agriculture' }])
+      expect(results('cotton').map { |r| r['id'] }).to eq(['Cotton', 'Cotton--Agriculture', '100% cotton'])
+      expect(results('').map { |r| r['id'] }).to eq(['100% cotton', 'Abolitionists', 'Agriculture', 'Cotton', 'Cotton--Agriculture'])
+    end
+
+    it 'treats LIKE wildcards in the term literally and caps the results' do
+      login_as owner
+      expect(results('0%').map { |r| r['id'] }).to eq(['100% cotton'])
+      expect(results('_otton')).to eq([])
+      stub_const('SubjectHeadingsController::SEARCH_LIMIT', 2)
+      expect(results('').size).to eq(2)
+      expect(results('cotton').map { |r| r['id'] }).to eq(['Cotton', 'Cotton--Agriculture'])
+    end
+
+    it 'returns no results for a field without a vocabulary' do
+      field.subject_heading_inventory.destroy!
+      login_as owner
+      expect(results('agri')).to eq([])
+    end
+
+    it 'lets someone who may describe the work search, but not other visitors' do
+      login_as transcriber
+      expect(results('agri', work_id: work.id).map { |r| r['id'] }).to eq(['Agriculture', 'Cotton--Agriculture'])
+
+      get search_path, params: { term: 'agri' }
+      expect(response).to have_http_status(:forbidden)
+      other_work = create(:work, collection: create(:collection, owner_user_id: owner.id))
+      get search_path, params: { term: 'agri', work_id: other_work.id }
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('Agriculture')
+
+      logout
+      get search_path, params: { term: 'agri', work_id: work.id }
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'denies transcribers in a private collection they cannot edit' do
+      collection.update!(visibility: :private)
+      login_as transcriber
+      get search_path, params: { term: 'agri', work_id: work.id }
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('Agriculture')
+    end
+
+    it 'returns not found for fields that are not subject heading fields' do
+      text_field = create(:transcription_field, :as_metadata, collection: collection, input_type: 'text', label: 'Notes', line_number: 2)
+      login_as owner
+      get collection_subject_headings_search_path(owner, collection, text_field), params: { term: 'agri' }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe 'validation' do
     before do
       login_as owner
@@ -216,7 +282,7 @@ describe SubjectHeadingsController, :subject_headings do
       get new_validation_path, headers: xhr
       html = Nokogiri::HTML(response.body)
       expect(html.at_css('h3').text).to eq('Validate Subject Headings')
-      expect(html.text).to include('It does not save any headings to this field.', "Don't need to validate?", 'Maximum 10,000 rows.')
+      expect(html.text).to include('It does not save any headings to this field.', "Don't need to validate?", 'Maximum 20,000 rows and 1 MB of heading text.')
       expect(html.at_css('button[type=submit]').text).to eq('Start Validation')
       expect(html.at_css('button[type=submit]').key?('disabled')).to be(true)
       expect(html.at_css("a[href='#{path}']").text).to eq('Configure Subject Headings')

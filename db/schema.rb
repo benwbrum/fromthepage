@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_18_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_25_000000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -98,9 +98,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_18_000000) do
   create_table "ai_work_metadata", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.integer "work_id", null: false
     t.text "metadata_json"
-    t.text "prompt"
+    t.text "prompt", size: :medium
     t.string "model", null: false
-    t.text "reasoning"
+    t.text "reasoning", size: :medium
     t.text "metadata", size: :long, collation: "utf8mb4_bin"
     t.string "status", default: "new"
     t.datetime "created_at", null: false
@@ -1082,6 +1082,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_18_000000) do
     t.string "heading", limit: 1000, null: false
     t.string "uri", limit: 1000
     t.string "normalized_key", limit: 64, null: false
+    t.index ["subject_heading_inventory_id", "heading"], name: "index_headings_on_inventory_and_heading", length: { heading: 191 }
     t.index ["subject_heading_inventory_id", "normalized_key"], name: "index_headings_on_inventory_and_key", unique: true
     t.index ["subject_heading_inventory_id"], name: "index_headings_on_inventory"
   end

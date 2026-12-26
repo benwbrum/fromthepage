@@ -166,30 +166,37 @@ describe 'owner actions' do
     page.find('.tabs').click_link('Subjects')
     expect(page).to have_content('Places')
     page.find('a.tree-item', text: 'Places', wait: 10, match: :first).click
+    wait_for_page_idle
 
-    page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
+    open_dropdown_menu(page.find(category_selector).find('dl.dropdown.right', match: :first))
     page.find(category_selector).find('a', text: 'Enable GIS').click
-    expect(page.find('.flash_message')).to have_content('GIS enabled for Places')
+    expect(page).to have_css('.flash_message', text: 'GIS enabled for Places')
 
-    page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
+    open_dropdown_menu(page.find(category_selector).find('dl.dropdown.right', match: :first))
     page.find(category_selector).find('a', text: 'Add Child Category').click
     fill_in 'category_title', with: 'Child GIS'
     click_button('Create Category')
+    # Wait for the reloaded tree, so the next find doesn't pick up a link from the old page
+    expect(page).to have_css('a.tree-item', text: 'Child GIS', exact_text: true, wait: 10)
 
     page.find('a.tree-item', text: 'Places', wait: 10, match: :first).click
-    page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
+    wait_for_page_idle
+    open_dropdown_menu(page.find(category_selector).find('dl.dropdown.right', match: :first))
     page.find(category_selector).find('a', text: 'Disable GIS').click
-    expect(page.find('.flash_message')).to have_content('GIS disabled for Places and 1 child category')
+    expect(page).to have_css('.flash_message', text: 'GIS disabled for Places and 1 child category')
 
-    page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
+    open_dropdown_menu(page.find(category_selector).find('dl.dropdown.right', match: :first))
     page.find(category_selector).find('a', text: 'Add Child Category').click
     fill_in 'category_title', with: 'Child GIS-2'
     click_button('Create Category')
+    # Wait for the reloaded tree, so the next find doesn't pick up a link from the old page
+    expect(page).to have_css('a.tree-item', text: 'Child GIS-2', exact_text: true, wait: 10)
 
     page.find('a.tree-item', text: 'Places', wait: 10, match: :first).click
-    page.find(category_selector).find('dl.dropdown.right dt.h5', text: 'Actions', match: :first).click
+    wait_for_page_idle
+    open_dropdown_menu(page.find(category_selector).find('dl.dropdown.right', match: :first))
     page.find(category_selector).find('a', text: 'Enable GIS').click
-    expect(page.find('.flash_message')).to have_content('GIS enabled for Places and 2 child categories')
+    expect(page).to have_css('.flash_message', text: 'GIS enabled for Places and 2 child categories')
   end
 
   it 'fails to create an empty work', js: true do
@@ -290,7 +297,9 @@ describe 'owner actions' do
     page.find('.side-tabs').click_link('Task Configuration')
     first('.select2-container', minimum: 1).click
     find('.select2-dropdown input.select2-search__field').send_keys('Arabic', :enter)
-    expect(page).to have_content('Transcription type')
+    # The form saves in the background; wait for its confirmation before reading the database, so the
+    # save can't still be running when the spec checks it or cleans up
+    expect(page).to have_content(I18n.t('collection.update.notice'))
     expect(rtl_collection.reload.text_language).to eq 'ara'
   end
 
