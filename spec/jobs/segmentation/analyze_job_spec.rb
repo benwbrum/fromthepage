@@ -1,0 +1,38 @@
+require 'spec_helper'
+
+describe Segmentation::AnalyzeJob do
+  let!(:owner) { create(:unique_user, :owner, segmentation_enabled: true) }
+  let!(:work) { create(:work, collection: create(:collection, owner_user_id: owner.id, works: []), owner_user_id: owner.id, pages: []) }
+  let!(:run) { create(:segmentation_run, work: work, user: owner, status: :analyzing) }
+  let(:analyze) { instance_double(Segmentation::Analyze) }
+
+  before { allow(Segmentation::Analyze).to receive(:new).with(run: run).and_return(analyze) }
+
+  def perform
+    described_class.new.perform(user_id: owner.id, run_id: run.id)
+  end
+
+  it 'analyzes the run' do
+    allow(analyze).to receive(:call).and_return(instance_double(Segmentation::Analyze, success?: true))
+
+    perform
+    expect(analyze).to have_received(:call)
+  end
+
+  it 'records the failure on the run, without the API key, and re-raises' do
+    error = StandardError.new('HTTP 500 for https://generativelanguage.googleapis.com/v1beta/models/x?key=secret')
+    allow(analyze).to receive(:call).and_return(instance_double(Segmentation::Analyze, success?: false, full_errors: error))
+
+    expect { perform }.to raise_error(error)
+    expect(run.reload).to be_failed
+    expect(run.error_message).to include('key=[FILTERED]')
+    expect(run.error_message).not_to include('secret')
+  end
+
+  it 'skips runs that are not being analyzed' do
+    run.update!(status: :ready)
+
+    perform
+    expect(Segmentation::Analyze).not_to have_received(:new)
+  end
+end

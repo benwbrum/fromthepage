@@ -76,6 +76,7 @@ class Page < ApplicationRecord
   has_one :ai_transcription, -> { order(created_at: :desc) }, class_name: 'AiTranscription'
   has_one :finished_ai_transcription, -> { status_finished.order(created_at: :desc) }, class_name: 'AiTranscription'
   has_many :segmentation_logs, dependent: :destroy
+  has_many :segmentation_items, dependent: :delete_all
 
   has_many :alto_transcriptions, -> { alto }, class_name: 'AiTranscription'
   has_one :alto_transcription, -> { alto.order(created_at: :desc) }, class_name: 'AiTranscription'

@@ -9,7 +9,8 @@ RSpec.describe 'Gemini model support' do
     {
       'AiTranscription::DEFAULT_MODEL' => AiTranscription::DEFAULT_MODEL,
       'AiWorkMetadata::DEFAULT_MODEL' => AiWorkMetadata::DEFAULT_MODEL,
-      'AiWorkMetadata::SUBJECT_HEADING_MODEL' => AiWorkMetadata::SUBJECT_HEADING_MODEL
+      'AiWorkMetadata::SUBJECT_HEADING_MODEL' => AiWorkMetadata::SUBJECT_HEADING_MODEL,
+      'SegmentationRun::MODEL' => SegmentationRun::MODEL
     }.each do |constant, model|
       it "lists #{constant} in VERSION_MAP" do
         expect(Gemini::ModelSupport::VERSION_MAP).to have_key(model),
