@@ -1,11 +1,33 @@
 require 'csv'
+require 'base64'
+require 'zlib'
 
 # An optional, advisory check of a subject headings file for duplicates and against
 # Library of Congress authority records. It never saves headings to the field.
 class SubjectHeadingValidation < ApplicationRecord
   belongs_to :transcription_field
   serialize :source_rows, coder: JSON
-  serialize :checkpoint, coder: JSON
+  # Large result sets can exceed the MySQL packet limit before CSV generation.
+  # Continue reading plain JSON from validations already in progress.
+  module CheckpointCoder
+    def self.dump(value)
+      json = JSON.generate(value)
+      return json if json.bytesize < 8.megabytes
+
+      'zlib:' + Base64.strict_encode64(Zlib::Deflate.deflate(json, Zlib::BEST_SPEED))
+    end
+
+    def self.load(value)
+      return if value.nil?
+
+      if value.start_with?('zlib:')
+        value = Zlib::Inflate.inflate(Base64.strict_decode64(value.delete_prefix('zlib:')))
+      end
+      JSON.parse(value)
+    end
+  end
+
+  serialize :checkpoint, coder: CheckpointCoder
 
   STATUSES = %w[queued running completed completed_with_issues failed].freeze
   FINISHED_STATUSES = %w[completed completed_with_issues failed].freeze

@@ -225,7 +225,7 @@ class SubjectHeadings::ValidateJob < ApplicationJob
     log_event('report_generation_started', rows: results.size)
     report = SubjectHeadings::Report.generate(results)
     log_event('report_generated', bytes: report.bytesize)
-    raise ArgumentError, 'Validation report exceeds storage limit' if report.bytesize >= 16.megabytes
+    raise ArgumentError, 'Validation report exceeds storage limit' if report.bytesize > SubjectHeadings::Import::MAX_REPORT_BYTES
     issues = results.any? { |row| SubjectHeadingValidation::ERROR_RESULTS.include?(row['result']) }
     { report_csv: report, checkpoint: nil, completed_at: Time.current, processed_count: processed,
       status: issues ? 'completed_with_issues' : 'completed', error_message: nil }

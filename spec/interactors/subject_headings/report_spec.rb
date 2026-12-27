@@ -83,4 +83,23 @@ describe SubjectHeadings::Report, :subject_headings do
     expect(parsed.first['suggested_heading']).to eq("A, B\nC")
     expect(csv).to include("\r\n")
   end
+
+  it 'fits complete evidence lines and a notice without losing rows or identifiers' do
+    first = '1. "Café" (Subject, exact) https://id.loc.gov/authorities/subjects/sh1'
+    second = '2. Oklahoma (Name, exact) https://id.loc.gov/authorities/names/n2'
+    details = [first, first.sub('sh1', 'sh3'), second].join("\n")
+    result = row.merge('result' => 'all_components_matched', 'component_matches' => details)
+    other = { 'heading' => 'Other', 'result' => 'no_match_found' }
+    rows = [result, other]
+    full = described_class.generate(rows)
+    expect(full).to include('sh3')
+    stub_const('SubjectHeadings::Report::REPORT_TARGET', full.bytesize - 20)
+
+    csv = described_class.generate(rows)
+    expect(csv.bytesize).to be <= described_class::REPORT_TARGET
+    parsed = SubjectHeadingValidation.new(report_csv: csv).report_rows
+    expect(parsed.first).to include(result.merge('component_matches' => [first, second, described_class::TRUNCATED].join("\n")))
+    expect(parsed.last).to include(other)
+    expect(SubjectHeadings::Import.parse(heading_upload(csv, 'report.csv')).first).to include(row)
+  end
 end

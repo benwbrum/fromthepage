@@ -120,7 +120,7 @@ rows retain all spellings so report rows and import counts can be explained.
 Reports contain exactly:
 
 ```csv
-heading,uri,suggested_heading,suggested_uri,result,rationale,authority_type,subject_candidates,genre_form_candidates,name_candidates
+heading,uri,suggested_heading,suggested_uri,result,rationale,authority_type,subject_candidates,genre_form_candidates,name_candidates,component_matches
 ```
 
 They use UTF-8 BOM, CRLF, standard CSV quoting and apostrophe-prefix escaping for
@@ -183,11 +183,24 @@ When no complete record matches, the validator checks individual labels for
 headings of up to eight components, starting with the main heading. This follows
 the distinction between complex headings and components in
 [LC's Marva editor](https://github.com/lcnetdev/marva-quartz/blob/37638a06c0042911952d10cbdf8ccaa8fea44ece/src/lib/utils_network.js#L1705-L1747).
-A verified main heading yields `possible_match` with a count of matching labels
-and any unverified components. These checks establish label evidence only.
-The combination and order still need review, and component URIs never populate
-the suggested URI for the whole string. A heading with no evidence remains
-`no_match_found`.
+After verifying the main heading, the validator reports `all_components_matched`
+when every component matches and `partial_component_match` when any remain
+unverified. Both results require review of the combination and order.
+
+The review-only `component_matches` column numbers components in heading order.
+Each line shows a verified label, vocabulary, match type (exact, formatting or
+variant) and LC URI, or marks the component unverified. Alternative authorities
+share the same component number. An arrow points to the authorized label when it
+differs from the search term. Component matches leave both whole-heading
+suggestion columns blank. A heading with no evidence remains `no_match_found`.
+
+For large reports, the validator may omit component evidence to stay within
+storage and upload limits. It prioritizes one record per component before
+alternatives and marks affected rows with `[Component evidence truncated to fit report]`.
+The result reflects all matches found. Validate a smaller batch to see more details.
+
+Run a new validation to obtain component details for an older report.
+Retrying lookup errors preserves the other rows from that report.
 No absence of a match implies an invalid heading. Uploaded identifiers are
 preserved as data and never fetched. No authentication credential is assumed or
 added. No advertised service rate limit is assumed: the application throttles
@@ -331,7 +344,8 @@ or unattempted headings are present. `failed` means no usable report could be
 produced (or the job could not be queued). Review counts come from the report's
 `result` column: `exact_match` rows are exact matches; `lookup_error` and
 `not_checked` rows are lookup errors; every other result (formatting
-suggestions, variants, multiple matches, possible matches, no match found) is a
+suggestions, variants, multiple matches, full or partial component matches,
+possible matches, no match found) is a
 possible match to review. These are report-row counts, not assurances of
 cataloging appropriateness.
 
