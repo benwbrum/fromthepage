@@ -401,7 +401,7 @@ module AbstractXmlHelper
       rend = e.attributes['rend']
       cb.add(REXML::Element.new('br'))
       cb.add_text(text)
-      e.children.each { |c| unclear.add(c) }
+      e.children.each { |c| cb.add(c) }
       cb.add(REXML::Element.new('br'))
 
       cb.add_attribute('class', 'cb')
