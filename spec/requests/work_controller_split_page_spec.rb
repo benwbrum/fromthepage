@@ -47,6 +47,26 @@ describe WorkController do
         expect(work.articles).to contain_exactly(retained_subject)
       end
 
+      it 'moves each page’s notes, table cells, sections, deeds and API requests to the split work' do
+        records = [first_page, second_page].to_h do |page|
+          [page, [
+            create(:note, user: owner, collection: collection, work: work, page: page),
+            create(:table_cell, work_id: work.id, page_id: page.id, transcription_field_id: metadata_field.id),
+            Section.create!(title: "Heading on #{page.position}", depth: 2, work: work, pages: [page]),
+            create(:deed, user: owner, collection: collection, work: work, page: page),
+            create(:external_api_request, user: owner, collection: collection, work: work, page: page)
+          ]]
+        end
+        work_deed = create(:deed, deed_type: DeedType::WORK_ADDED, user: owner, collection: collection, work: work, page: nil)
+
+        perform_split
+
+        new_work = collection.works.find_by!(title: 'Letter one')
+        expect(records[first_page].map { |r| r.reload.work_id }).to all(eq(new_work.id))
+        expect(records[second_page].map { |r| r.reload.work_id }).to all(eq(work.id))
+        expect(work_deed.reload.work_id).to eq(work.id)
+      end
+
       it 'removes moved subjects from the public graph for the original work’s set' do
         work.update!(pages_are_meaningful: false)
         set = create(:document_set, :public, collection: collection, owner_user_id: owner.id, works: [work])
