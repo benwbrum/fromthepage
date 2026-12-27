@@ -3,6 +3,11 @@ require 'spec_helper'
 # SEC-07: Rack::Attack throttles on sign-in and on the password reset / unlock emails.
 # Test env safelists 127.0.0.1, so every request here comes from a non-local address.
 describe 'Login throttling' do
+  include ActiveSupport::Testing::TimeHelpers
+
+  # Keep each request sequence in one fixed Rack::Attack counting window.
+  around { |example| freeze_time { example.run } }
+
   before { Rack::Attack.reset! }
   after { Rack::Attack.reset! }
 
