@@ -25,6 +25,33 @@ describe AiTranscription::GenerateJob do
     worker.perform(user_id: owner.id, ai_transcription_id: ai_transcription.id)
   end
 
+  context 'with a native Internet Archive import' do
+    let!(:page) { create(:page, work: work) }
+
+    it 'follows the leaf download redirect and sends the JPEG bytes to Gemini' do
+      ia_work = IaWork.create!(work: work, title: 'Archive book', book_id: 'ms-500-full')
+      ia_work.ia_leaves.create!(page: page, leaf_number: 0, page_w: 1581, page_h: 570)
+      jpeg = File.binread(Rails.root.join('test_data/images/pages/sanskrit.jpg'))
+      image_url = 'https://ia123.us.archive.org/BookReader/BookReaderImages.php?id=ms-500-full'
+      stub_request(:get, 'https://www.archive.org/download/ms-500-full/page/leaf0.jpg')
+        .to_return(status: 302, headers: { 'Location' => image_url })
+      stub_request(:get, image_url).to_return(body: jpeg, headers: { 'Content-Type' => 'image/jpeg' })
+
+      client = double('gemini-client')
+      allow_any_instance_of(AiTranscription::Lib::Gemini::TranscribeHandler).to receive(:client).and_return(client)
+      expect(client).to receive(:generate_content) do |payload|
+        image = payload.dig(:contents, :parts, 1, :inline_data)
+        expect(image[:mime_type]).to eq('image/jpeg')
+        expect(Base64.strict_decode64(image[:data])).to eq(jpeg)
+        expected_response
+      end
+
+      perform_worker
+
+      expect(ai_transcription.reload.status).to eq('finished')
+    end
+  end
+
   context 'success' do
     before do
       allow(AiTranscription).to receive(:find)

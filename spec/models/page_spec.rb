@@ -377,6 +377,28 @@ describe Page do
   end
 
   describe '#image_url_for_ai' do
+    context 'with an Internet Archive leaf' do
+      let(:leaf) { IaLeaf.new(ia_work: IaWork.new(book_id: 'ms-500-full'), leaf_number: 12, page_w: 2300, page_h: 3500) }
+      let(:page) { Page.new(ia_leaf: leaf) }
+
+      it 'uses the leaf JPEG without asking IIIF to enlarge the image' do
+        expect(page.image_url_for_ai).to eq('https://www.archive.org/download/ms-500-full/page/leaf12.jpg')
+      end
+
+      it 'keeps the size constraint for oversized scans' do
+        expect(page.image_url_for_ai(max_dim: 2500)).to eq(
+          'https://iiif.archive.org/iiif/ms-500-full$12/full/!2500,2500/0/default.jpg'
+        )
+      end
+
+      it 'keeps the size constraint when scan dimensions are missing' do
+        leaf.page_w = nil
+        expect(page.image_url_for_ai).to eq('https://iiif.archive.org/iiif/ms-500-full$12/full/!7900,7900/0/default.jpg')
+      end
+    end
+  end
+
+  describe '#image_url_for_ai with a IIIF canvas' do
     let(:service_id) { 'https://iiif.example.com/image/1' }
     let(:sc_canvas) { double('sc_canvas', sc_service_id: service_id, sc_resource_id: "#{service_id}/full/full/0/default.jpg") }
     let(:page) { build_stubbed(:page) }
@@ -405,6 +427,15 @@ describe Page do
 
       it 'requests the full-resolution image rather than a smaller advertised size' do
         expect(page.image_url_for_ai).to eq("#{service_id}/full/full/0/default.jpg")
+      end
+    end
+
+    context 'when an Internet Archive manifest uses Image API 3' do
+      let(:service_id) { 'https://iiif.archive.org/image/iiif/3/book%2Fbook_jp2.zip%2Fbook_jp2%2Fbook_0000.jp2' }
+      let(:image_info) { { type: 'ImageService3', width: 2300, height: 3500 } }
+
+      it 'requests max for the full-resolution image' do
+        expect(page.image_url_for_ai).to eq("#{service_id}/full/max/0/default.jpg")
       end
     end
 
