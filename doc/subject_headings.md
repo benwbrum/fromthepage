@@ -194,6 +194,11 @@ share the same component number. An arrow points to the authorized label when it
 differs from the search term. Component matches leave both whole-heading
 suggestion columns blank. A heading with no evidence remains `no_match_found`.
 
+For large reports, the validator may omit component evidence to stay within
+storage and upload limits. It prioritizes one record per component before
+alternatives and marks affected rows with `[Component evidence truncated to fit report]`.
+The result reflects all matches found. Validate a smaller batch to see more details.
+
 Run a new validation to obtain component details for an older report.
 Retrying lookup errors preserves the other rows from that report.
 No absence of a match implies an invalid heading. Uploaded identifiers are
