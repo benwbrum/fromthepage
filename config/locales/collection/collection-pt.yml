@@ -234,7 +234,7 @@ pt:
       description: FromThePage tem suporte para marcação em transcrições com formulários TEI-XML ou HTML. Recomendamos configurar no máximo seis botões para aparecer no editor de transcrição. Considere se outros sistemas poderão usar esse tipo de marcação; se apenas texto simples for suportado, os projetos devem usar convenções de tipografia em vez de marcação.
       expan_description: Marca abreviações expandidas com formas originais no atributo orig. (Forma alternativa de tag abbr.)
       expan_label: Expansão
-      fig_description: Indica uma figura ou uma linha horizontal.
+      fig_description: Insere uma linha horizontal.
       fig_label: Figura
       footnote_description: Inclui o corpo de uma nota de rodapé, com o símbolo de nota de rodapé no atributo do marcador.
       footnote_label: Nota de rodapé

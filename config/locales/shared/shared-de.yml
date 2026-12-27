@@ -17,7 +17,7 @@ de:
       date_description: Markiert Datumsangaben mit standardisierter Form im when-Attribut.
       del_description: Markiert Text, der durch Löschen oder Durchstreichen entfernt wurde.
       expan_description: Kennzeichnet erweiterte Abkürzungen mit Originalformen im abbr-Attribut.
-      fig_description: Kennzeichnet eine Abbildung oder eine horizontale Linie.
+      fig_description: Fügt eine horizontale Linie ein.
       footnote_description: Umschließt den Inhalt einer Fußnote mit dem Fußnotensymbol im Markierungsattribut.
       gap_description: Markiert eine Lücke im Text, oft aufgrund von Beschädigungen
       head_description: Markiert Überschriften im Text
