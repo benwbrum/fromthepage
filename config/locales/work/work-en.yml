@@ -32,10 +32,6 @@ en:
         pages: Pages
         queued: Queued
         retry: Retry failed jobs
-        segment_collection: Segment Collection
-        segmentation: Segment Collection
-        segmentation_description: By uploading a set of images (i.e. a folder) and then segmenting it, we'll suggest places where documents should be split into individual works.
-        segmentation_tokens_used: Segmentation tokens used
         total_tokens_used: Total tokens used
       segment:
         success: Segmentation job launched. You will receive an email when it is complete.
@@ -282,6 +278,27 @@ en:
       work_described: Your description has been saved
     search:
       search_in_work: Search in Work
+    segmentation_runs:
+      create:
+        success: Finding document breaks. We'll email you when the suggestions are ready to review.
+      destroy:
+        success: Split suggestions discarded.
+      section:
+        analyzing: Finding document breaks and drafting titles…
+        cancel: Cancel
+        description: If this work holds many documents, such as a scanned folder or a microfilm reel, we'll suggest where each document starts and draft a title for it. You review the breaks and titles before the new works are created.
+        discard: Discard suggestions
+        discard_confirm: Discard these suggestions? You can start again afterwards.
+        email_note: We'll email you when the suggestions are ready to review.
+        failed: 'The last attempt failed: %{error}'
+        heading: Split into Multiple Works
+        instructions_hint: Edit these to match your institution's conventions. Each line describes one part of the convention.
+        instructions_label: Instructions for draft titles, including examples
+        ready: "%{works} works suggested, %{titles} with draft titles."
+        start: Find document breaks
+        tokens_used: Segmentation tokens used
+        transcription_note: Pages without an AI transcription are transcribed first. Nothing changes for readers until the new works are created.
+        waiting: Transcribing pages before finding document breaks…
     show:
       author_name: Author Name
       description: Description

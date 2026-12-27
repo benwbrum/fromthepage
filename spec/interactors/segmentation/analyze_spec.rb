@@ -70,6 +70,20 @@ describe Segmentation::Analyze do
     expect(run.segmentation_items.pluck(:title)).to eq(['Kept'])
   end
 
+  it 'drops the answer when the run was discarded while Gemini was working' do
+    run.segmentation_items.create!(page: pages[0], title: 'Kept')
+    allow(Segmentation::Lib::Gemini::SegmentHandler).to receive(:new) do
+      run.update_column(:status, 'discarded')
+      instance_double(Segmentation::Lib::Gemini::SegmentHandler, perform: ['{"items": [{"first_page": 1, "title": "New"}]}', usage])
+    end
+
+    result = analyze
+    expect(result).to be_success
+    expect(result.items).to be_empty
+    expect(run.reload).to be_discarded
+    expect(run.segmentation_items.pluck(:title)).to eq(['Kept'])
+  end
+
   it 'always starts an item on the first page, untitled if the answer skipped it' do
     answers << '{"items": [{"first_page": 2, "title": "Letter"}]}'
 

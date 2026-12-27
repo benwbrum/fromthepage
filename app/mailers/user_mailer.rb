@@ -40,6 +40,24 @@ class UserMailer < ActionMailer::Base
     mail to: @user.email, subject: t('.subject', work: @work.title)
   end
 
+  # A split run has its suggestions ready to review, or has failed (#6161)
+  def segmentation_run_finished(run)
+    @run = run
+    @work = run.work
+    @collection = @work.collection
+    @user = run.user
+    @settings_url = edit_collection_work_ai_transcriptions_url(@collection.owner, @collection, @work)
+    names = { work: @work.title, collection: @collection.title }
+    if run.ready?
+      @heading = t('.ready_subject', work: @work.title)
+      @body = t('.ready_body', count: run.segmentation_items.count, **names)
+    else
+      @heading = t('.failed_subject', work: @work.title)
+      @body = t('.failed_body', **names)
+    end
+    mail to: @user.email, subject: @heading
+  end
+
   def bulk_export_finished(bulk_export)
     @bulk_export = bulk_export
 

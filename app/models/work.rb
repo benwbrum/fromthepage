@@ -560,6 +560,11 @@ class Work < ApplicationRecord
   # Show the per-page split control when AI has flagged first-page candidates in
   # this work, or when the collection lets transcribers split works freely.
   # Gated behind the per-owner segmentation feature flag.
+  # The latest attempt to split this work, if any
+  def latest_segmentation_run
+    segmentation_runs.order(:id).last
+  end
+
   def page_segmentation_enabled?
     return false unless collection&.segmentation_feature_enabled?
 

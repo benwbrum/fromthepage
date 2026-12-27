@@ -32,10 +32,6 @@ es:
         pages: Páginas
         queued: En cola
         retry: Reintentar trabajos fallidos
-        segment_collection: Segmentar Colección
-        segmentation: Segmentar Colección
-        segmentation_description: Al subir un conjunto de imágenes (por ejemplo, una carpeta) y luego segmentarlo, sugeriremos los lugares donde los documentos deben dividirse en obras individuales.
-        segmentation_tokens_used: Tokens utilizados para la segmentación
         total_tokens_used: Total de tokens utilizados
       segment:
         success: Se inició el trabajo de segmentación. Recibirá un correo electrónico cuando haya finalizado.
@@ -282,6 +278,27 @@ es:
       work_described: Tu descripción ha sido guardada
     search:
       search_in_work: Buscar en el documento
+    segmentation_runs:
+      create:
+        success: Buscando las divisiones entre documentos. Le enviaremos un correo cuando las sugerencias estén listas para revisar.
+      destroy:
+        success: Sugerencias de división descartadas.
+      section:
+        analyzing: Buscando las divisiones entre documentos y redactando títulos…
+        cancel: Cancelar
+        description: Si esta obra contiene muchos documentos, como una carpeta escaneada o un rollo de microfilm, le sugeriremos dónde empieza cada documento y redactaremos un título para él. Usted revisa las divisiones y los títulos antes de que se creen las nuevas obras.
+        discard: Descartar sugerencias
+        discard_confirm: "¿Descartar estas sugerencias? Puede empezar de nuevo después."
+        email_note: Le enviaremos un correo cuando las sugerencias estén listas para revisar.
+        failed: 'El último intento falló: %{error}'
+        heading: Dividir en varias obras
+        instructions_hint: Edítelas según las convenciones de su institución. Cada línea describe una parte de la convención.
+        instructions_label: Instrucciones para los títulos provisionales, con ejemplos
+        ready: "%{works} obras sugeridas, %{titles} con título provisional."
+        start: Buscar divisiones entre documentos
+        tokens_used: Tokens usados en la segmentación
+        transcription_note: Las páginas sin transcripción de IA se transcriben primero. Nada cambia para los lectores hasta que se crean las nuevas obras.
+        waiting: Transcribiendo las páginas antes de buscar las divisiones entre documentos…
     show:
       author_name: Nombre del Autor
       description: Descripción

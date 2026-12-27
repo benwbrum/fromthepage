@@ -3,8 +3,9 @@
 # a long work is sent in windows that are stitched together (Segmentation::Lib::Windows). Every Gemini call is
 # logged as a SegmentationLog with its token counts.
 #
-# A window whose answer is incomplete or unusable is asked once more before the run fails. If the work's pages
-# were added, removed or reordered while Gemini was working, the answer no longer fits them and the run fails.
+# A window whose answer is incomplete or unusable is asked once more before the run fails. If the owner discards
+# the run while Gemini is working, the answer is dropped and the run stays discarded. Otherwise, if the work's
+# pages were added, removed or reordered meanwhile, the answer no longer fits them and the run fails.
 #
 # @params run: required - a SegmentationRun whose work's pages have been AI-transcribed
 class Segmentation::Analyze < ApplicationInteractor
@@ -85,7 +86,8 @@ class Segmentation::Analyze < ApplicationInteractor
         created_at: now, updated_at: now }
     end
 
-    ActiveRecord::Base.transaction do
+    saved = ActiveRecord::Base.transaction do
+      next false unless @run.lock!.analyzing?
       unless @work.pages.reorder(:position).pluck(:id) == @pages.map(&:id)
         raise ArgumentError, "This work's pages changed while it was being analyzed. Please start again."
       end
@@ -94,6 +96,6 @@ class Segmentation::Analyze < ApplicationInteractor
       SegmentationItem.insert_all!(rows)
       @run.update!(status: :ready, analyzed_at: now, error_message: nil)
     end
-    @items = @run.items.to_a
+    @items = saved ? @run.items.to_a : []
   end
 end

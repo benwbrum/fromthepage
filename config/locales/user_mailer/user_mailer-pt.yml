@@ -68,6 +68,13 @@ pt:
       heading: A segmentação de "%{work}" está concluída
       subject: A segmentação de "%{work}" está concluída
       view_work: Ver obra
+    segmentation_run_finished:
+      failed_body: Não conseguimos encontrar as divisões entre documentos em "%{work}" na coleção "%{collection}". Você pode tentar novamente nas configurações de IA da obra.
+      failed_subject: Não foi possível dividir "%{work}"
+      greeting: Olá %{user},
+      ready_body: Encontramos %{count} documentos em "%{work}" na coleção "%{collection}". Revise onde cada um começa e seu título provisório antes que as novas obras sejam criadas.
+      ready_subject: As sugestões para dividir "%{work}" estão prontas
+      view_settings: Abrir as configurações de IA da obra
     text:
       closing: |-
         Obrigado,

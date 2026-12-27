@@ -70,6 +70,13 @@ en:
       heading: Segmentation of "%{work}" is complete
       subject: Segmentation of "%{work}" is complete
       view_work: View work
+    segmentation_run_finished:
+      failed_body: We couldn't find the document breaks in "%{work}" in the collection "%{collection}". You can try again from the work's AI settings.
+      failed_subject: Splitting "%{work}" failed
+      greeting: Hi %{user},
+      ready_body: We found %{count} documents in "%{work}" in the collection "%{collection}". Review where each one starts and its draft title before the new works are created.
+      ready_subject: Suggestions for splitting "%{work}" are ready
+      view_settings: Open the work's AI settings
     text:
       closing: |-
         Thanks,

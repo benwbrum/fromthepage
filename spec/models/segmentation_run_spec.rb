@@ -22,6 +22,26 @@ describe SegmentationRun do
     expect(run).not_to be_active
   end
 
+  it 'counts ready runs as unfinished, but not failed or discarded ones' do
+    expect(described_class::UNFINISHED_STATUSES).to eq(%w[waiting analyzing ready])
+
+    run.update!(status: :ready)
+    expect(described_class.unfinished).to include(run)
+    expect(run).to be_unfinished
+
+    run.update!(status: :failed)
+    expect(described_class.unfinished).not_to include(run)
+  end
+
+  it 'discards unfinished runs only' do
+    run.discard!
+    expect(run.reload).to be_discarded
+
+    run.update!(status: :failed)
+    run.discard!
+    expect(run.reload).to be_failed
+  end
+
   it 'keeps the run, without its work, when the work is deleted' do
     work.destroy
 

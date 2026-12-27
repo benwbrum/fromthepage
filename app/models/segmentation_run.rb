@@ -33,6 +33,7 @@
 # - analyzing: the transcripts are with Gemini (Segmentation::AnalyzeJob)
 # - ready:     items are ready for the owner to review
 # - failed:    analysis failed; error_message says why
+# - discarded: the owner cancelled it or threw its suggestions away
 class SegmentationRun < ApplicationRecord
   # See the warning in lib/gemini/model_support.rb before changing the model or thinking level (#6161)
   MODEL = 'gemini-3.7-flash'.freeze
@@ -47,12 +48,17 @@ class SegmentationRun < ApplicationRecord
     waiting: 'waiting',
     analyzing: 'analyzing',
     ready: 'ready',
-    failed: 'failed'
+    failed: 'failed',
+    discarded: 'discarded'
   }, default: :waiting
 
+  # Being worked on in the background
   ACTIVE_STATUSES = %w[waiting analyzing].freeze
+  # Holding the work: a new run can't start until this one is finished with or discarded
+  UNFINISHED_STATUSES = (ACTIVE_STATUSES + %w[ready]).freeze
 
   scope :active, -> { where(status: ACTIVE_STATUSES) }
+  scope :unfinished, -> { where(status: UNFINISHED_STATUSES) }
 
   validates :model, presence: true
 
@@ -60,9 +66,19 @@ class SegmentationRun < ApplicationRecord
     ACTIVE_STATUSES.include?(status)
   end
 
+  def unfinished?
+    UNFINISHED_STATUSES.include?(status)
+  end
+
   # Items in page order
   def items
     segmentation_items.joins(:page).order('pages.position')
+  end
+
+  # Cancels a run in the background or throws away its suggestions. A Gemini call already under way still
+  # finishes, but its answer is dropped (Segmentation::Analyze).
+  def discard!
+    update!(status: :discarded) if unfinished?
   end
 
   def fail!(message)

@@ -394,6 +394,11 @@ class Collection < ApplicationRecord
 
   # Feature flag: the work-splitting / segmentation feature is enabled per owner
   # account (set in the console, like document_sets_on_owner_page).
+  # Title instructions to prefill when splitting a work: the last ones used in this collection, or the default
+  def segmentation_title_instructions_or_default
+    segmentation_title_instructions.presence || Segmentation::Lib::PromptBuilder::DEFAULT_INSTRUCTIONS
+  end
+
   def segmentation_feature_enabled?
     owner&.segmentation_enabled? || false
   end

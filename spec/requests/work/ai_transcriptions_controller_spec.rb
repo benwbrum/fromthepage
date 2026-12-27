@@ -108,7 +108,7 @@ describe Work::AiTranscriptionsController do
 
           expect(response).to have_http_status(:ok)
           expect(response.body).to include(
-            %(href="#{segment_collection_work_ai_transcriptions_path(owner, document_set, work)}"),
+            %(action="#{collection_work_segmentation_run_path(owner, document_set, work)}"),
             %(action="#{segmentation_setting_collection_work_ai_transcriptions_path(owner, document_set, work)}"),
             %(href="#{edit_tasks_collection_path(owner, collection)}">Task Configuration</a>)
           )
@@ -128,7 +128,7 @@ describe Work::AiTranscriptionsController do
         login_as owner
         subject
 
-        expect(response.body).not_to include(I18n.t('work.ai_transcriptions.form.segmentation_tokens_used'))
+        expect(response.body).not_to include(I18n.t('work.segmentation_runs.section.tokens_used'))
       end
 
       context 'when the work has finished segmentation logs' do
@@ -145,7 +145,7 @@ describe Work::AiTranscriptionsController do
           subject
 
           expect(response.body).to include('data-prefix="125"')
-          expect(response.body).to include(I18n.t('work.ai_transcriptions.form.segmentation_tokens_used'))
+          expect(response.body).to include(I18n.t('work.segmentation_runs.section.tokens_used'))
         end
       end
 

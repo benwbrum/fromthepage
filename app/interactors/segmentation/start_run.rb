@@ -1,5 +1,6 @@
 # Starts splitting a work into several works (#6161): records a SegmentationRun and queues
 # Segmentation::StartRunJob, which AI-transcribes any untranscribed pages and then has the run analyzed.
+# The title instructions are also saved on the collection, to prefill the next split there.
 #
 # @params work: required
 # @params user: required - must own the work, in a collection whose owner has segmentation enabled
@@ -21,14 +22,16 @@ class Segmentation::StartRun < ApplicationInteractor
     raise ArgumentError, 'This work has too few pages to split' if @work.pages.count < 2
 
     @work.with_lock do
-      raise ArgumentError, 'This work is already being split' if @work.segmentation_runs.active.exists?
+      raise ArgumentError, 'This work is already being split' if @work.segmentation_runs.unfinished.exists?
 
+      instructions = @title_instructions.to_s.strip.presence || Segmentation::Lib::PromptBuilder::DEFAULT_INSTRUCTIONS
       @run = @work.segmentation_runs.create!(
         user: @user,
-        title_instructions: @title_instructions.presence || Segmentation::Lib::PromptBuilder::DEFAULT_INSTRUCTIONS,
+        title_instructions: instructions,
         model: SegmentationRun::MODEL,
         thinking_level: SegmentationRun::THINKING_LEVEL
       )
+      @work.collection.update_column(:segmentation_title_instructions, instructions)
     end
 
     enqueue

@@ -586,6 +586,7 @@ Fromthepage::Application.routes.draw do
           patch 'segmentation_setting', on: :member
         end
         resources :ai_transcriptions, only: [:show], controller: 'work/ai_transcriptions'
+        resource :segmentation_run, only: [:create, :destroy], controller: 'work/segmentation_runs'
         resource :ai_work_metadata, only: [:create], controller: 'work/ai_work_metadata'
         resources :ai_work_metadata, only: [:show], controller: 'work/ai_work_metadata'
       end
