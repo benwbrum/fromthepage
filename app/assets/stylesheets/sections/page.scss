@@ -216,6 +216,12 @@
 }
 
 .page-editarea {
+  .markup-error {
+    background-color: #ffe3a1;
+    color: #442600;
+    text-decoration: underline wavy #9e3100;
+  }
+
   min-width: 0;
   min-height: 0;
   display: flex;

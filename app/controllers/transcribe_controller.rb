@@ -273,7 +273,7 @@ class TranscribeController  < ApplicationController
     end
 
     if e.is_a?(REXML::ParseException)
-      flash[:error] = t('.error_message', error_message: e.message)
+      show_markup_error(@page.source_text, e)
     else # :nocov:
       flash[:error] = e.message
     end # :nocov:
@@ -431,7 +431,7 @@ class TranscribeController  < ApplicationController
     end
 
     if e.is_a?(REXML::ParseException)
-      flash[:error] = t('.error_message', error_message: e.message)
+      show_markup_error(@page.source_translation, e)
     else # :nocov:
       flash[:error] = e.message
     end # :nocov:
@@ -492,6 +492,12 @@ class TranscribeController  < ApplicationController
   end
 
   protected
+
+  def show_markup_error(source, error)
+    hint = Transcribe::Lib::MarkupError.new(source, error)
+    @markup_error_tag = hint.tag
+    flash.now[:error] = ERB::Util.html_escape(hint.message)
+  end
 
   TRANSLATION='TRANSLATION'
   TRANSCRIPTION='TRANSCRIPTION'
