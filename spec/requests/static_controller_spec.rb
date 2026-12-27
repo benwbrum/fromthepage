@@ -10,6 +10,33 @@ RSpec.describe StaticController do
       expect(response).to have_http_status(:ok)
     end
 
+    it 'returns 406 when the root request accepts only JSON' do
+      get root_path, headers: { 'Accept' => 'application/json' }
+
+      expect(response).to have_http_status(:not_acceptable)
+    end
+
+    it 'returns 406 for the JSON landing page route' do
+      get landing_path(format: :json)
+
+      expect(response).to have_http_status(:not_acceptable)
+    end
+
+    it 'renders HTML when the client accepts JSON or HTML' do
+      get root_path, headers: { 'Accept' => 'application/json, text/html' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq('text/html')
+    end
+
+    it 'keeps the signed-in redirect before negotiating the landing page format' do
+      login_as user
+
+      get root_path, headers: { 'Accept' => 'application/json' }
+
+      expect(response).to redirect_to(dashboard_watchlist_path)
+    end
+
     it 'redirects admins to the admin dashboard' do
       login_as create(:unique_user, :admin)
 
