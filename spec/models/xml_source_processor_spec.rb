@@ -344,6 +344,25 @@ RSpec.describe XmlSourceProcessor, type: :model do
     let(:work) { build_stubbed(:work, collection: collection) }
     let(:page) { build_stubbed(:page, work: work) }
 
+    it 'keeps the heading immediately after a header-only table' do
+      result = page.process_linewise_markup("Annual | Single\nEDITORIAL BOARD\nNames follow")
+
+      expect(result).to match(%r{</table><lb/>\s+EDITORIAL BOARD\s+Names follow})
+      expect(result.scan('EDITORIAL BOARD').size).to eq(1)
+    end
+
+    it 'keeps inline markup outside the last data row' do
+      result = page.process_linewise_markup("Title | Cost\n--- | ---\nJournal | 5\n<unclear>Notes</unclear>")
+
+      expect(result).to match(%r{</tbody>\s*</table><lb/>\s+<unclear>Notes</unclear>})
+    end
+
+    it 'still consumes the blank separator after a table' do
+      result = page.process_linewise_markup("Title | Cost\nJournal | 5\n\nNotes")
+
+      expect(result).to end_with('</table><lb/> Notes')
+    end
+
     it 'should handle tables with initial blank cells' do
       table_text = <<~TABLE
         Title | Author | Publisher
