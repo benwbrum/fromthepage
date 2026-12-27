@@ -10,8 +10,9 @@ module Segmentation::Lib::WorkTranscription
     work.pages.reorder(nil).where.not(id: sent)
   end
 
+  # A latest transcription still `new` was never launched: it counts as untranscribed, so launch! picks it up
   def in_progress?(work)
-    latest(work).where(status: %w[new queued processing]).exists?
+    latest(work).where(status: %w[queued processing]).exists?
   end
 
   def complete?(work)

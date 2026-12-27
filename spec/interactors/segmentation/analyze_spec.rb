@@ -56,6 +56,20 @@ describe Segmentation::Analyze do
     expect(SegmentationItem.where(title: 'Another run’s item')).to exist
   end
 
+  it 'fails, keeping the run’s items, when the work’s pages changed during analysis' do
+    run.segmentation_items.create!(page: pages[0], title: 'Kept')
+    allow(Segmentation::Lib::Gemini::SegmentHandler).to receive(:new) do
+      pages[3].update_columns(work_id: create(:work, collection: collection, pages: []).id)
+      instance_double(Segmentation::Lib::Gemini::SegmentHandler, perform: ['{"items": [{"first_page": 1, "title": "New"}]}', usage])
+    end
+
+    result = analyze
+    expect(result).not_to be_success
+    expect(result.full_errors.message).to include('pages changed while it was being analyzed')
+    expect(run.reload).to be_analyzing
+    expect(run.segmentation_items.pluck(:title)).to eq(['Kept'])
+  end
+
   it 'always starts an item on the first page, untitled if the answer skipped it' do
     answers << '{"items": [{"first_page": 2, "title": "Letter"}]}'
 

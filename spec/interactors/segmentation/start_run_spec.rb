@@ -43,6 +43,22 @@ describe Segmentation::StartRun do
     expect(start).to be_success
   end
 
+  it 'fails the run, freeing the work, when it cannot be queued' do
+    allow(Segmentation::StartRunJob).to receive(:perform_later).and_return(false)
+
+    result = start
+    expect(result).not_to be_success
+    expect(result.full_errors.message).to eq('Could not queue this work for splitting')
+    expect(SegmentationRun.where(work_id: work.id).sole).to be_failed
+  end
+
+  it 'fails the run when queueing raises' do
+    allow(Segmentation::StartRunJob).to receive(:perform_later).and_raise(ActiveRecord::ConnectionNotEstablished, 'queue down')
+
+    expect(start.full_errors.message).to eq('queue down')
+    expect(SegmentationRun.where(work_id: work.id).sole).to have_attributes(status: 'failed', error_message: 'queue down')
+  end
+
   it 'refuses users who do not own the work' do
     result = start(user: create(:unique_user))
 

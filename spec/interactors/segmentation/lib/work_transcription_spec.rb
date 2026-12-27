@@ -29,6 +29,14 @@ describe Segmentation::Lib::WorkTranscription do
     expect(described_class.in_progress?(work)).to be(true)
   end
 
+  it 'launches a transcription left new instead of waiting on it' do
+    create(:ai_transcription, page_id: untouched.id, status: :new)
+
+    expect(described_class.in_progress?(work)).to be(false)
+    expect(described_class.launch!(work, owner)).to be(true)
+    expect(untouched.reload.ai_transcription).to be_status_processing
+  end
+
   it 'is complete once every page is transcribed or has failed' do
     create(:ai_transcription, page_id: untouched.id, status: :error)
 
