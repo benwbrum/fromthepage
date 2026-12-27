@@ -5,6 +5,13 @@ RSpec.describe AbstractXmlHelper, type: :helper do
 
   let(:user_signed_in?) { true }
 
+  it 'renders the toolbar horizontal rule between the surrounding text' do
+    button = EditorButton.new(key: EditorButton::Keys::FIG)
+    html = xml_to_html("<page>Before#{button.open_tag}#{button.close_tag}After</page>")
+
+    expect(html).to match(/Before<hr\b[^>]*>After/)
+  end
+
   before do
     @collection = Collection.first
     @a_tag_with_attr = '<a href="http://example.com" target="_blank"> A tag with preserved target</a>'

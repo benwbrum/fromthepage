@@ -234,7 +234,7 @@ de:
       description: FromThePage kann Auszeichnungen in Transkripten für TEI-XML oder HTML unterstützen. Wir empfehlen, nicht mehr als sechs Buttons auszuwählen, die im Transkriptionseditor angezeigt werden. Überlegen Sie, ob andere Systeme diese Art von Mark-up verwenden können; wenn nur plain text unterstützt wird, sollten Projekte die Buchdruck-Konventionen anstelle von Mark-up verwenden.
       expan_description: Kennzeichnet erweiterte Abkürzungen mit Originalformen im orig-Attribut (Alternative Form des abbr-Tags).
       expan_label: Erweiterung
-      fig_description: Kennzeichnet eine Abbildung oder eine horizontale Linie.
+      fig_description: Fügt eine horizontale Linie ein.
       fig_label: Abbildung
       footnote_description: Umschließt den Inhalt einer Fußnote mit dem Fußnotensymbol im Markierungsattribut.
       footnote_label: Fußnote
