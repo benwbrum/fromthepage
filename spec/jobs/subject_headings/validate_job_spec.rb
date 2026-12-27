@@ -26,6 +26,15 @@ describe SubjectHeadings::ValidateJob, :subject_headings do
     validation.update!(source_rows: headings.map { |heading| { 'heading' => heading } }, row_count: headings.size, total_count: headings.size)
   end
 
+  it 'reads existing JSON checkpoints and round-trips large compressed checkpoints' do
+    coder = SubjectHeadingValidation.type_for_attribute('checkpoint')
+    expect(coder.deserialize('{"results":[]}')).to eq('results' => [])
+    checkpoint = { 'results' => [{ 'component_matches' => 'x' * 8.megabytes }] }
+    validation.update_columns(checkpoint: checkpoint)
+    expect(validation.reload.checkpoint).to eq(checkpoint)
+    expect(validation.checkpoint_before_type_cast.bytesize).to be < 1.megabyte
+  end
+
   describe 'starting a validation' do
     it 'merges duplicate rows, queues the job and never saves headings to the field' do
       ActiveJob::Base.queue_adapter = :test

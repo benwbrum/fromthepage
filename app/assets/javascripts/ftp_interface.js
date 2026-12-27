@@ -407,6 +407,9 @@ function lintHTML(content) {
   let match;
 
   while ((match = tagRegex.exec(content)) !== null) {
+    // Attribute-bearing empty elements also match the opening-tag branch.
+    if (match[0].endsWith('/>')) continue;
+
     let tagName = match[1] || match[3] || match[4] || match[5];
     let isOpeningTag = match[1];  // Opening tag
     let isClosingTag = match[3];  // Closing tag

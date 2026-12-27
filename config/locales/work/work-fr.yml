@@ -62,6 +62,7 @@ fr:
         view_current: Voir le brouillon IA actuel
       show:
         back: Retour aux paramètres IA
+        cached_tokens: 'Jetons d’entrée en cache : %{count}'
         fields_heading: Champs du brouillon
         heading: Brouillon de métadonnées par IA (%{model})
         reasoning_heading: Raisonnement

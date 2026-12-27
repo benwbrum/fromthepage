@@ -62,6 +62,7 @@ es:
         view_current: Ver el borrador de IA actual
       show:
         back: Volver a la configuración de IA
+        cached_tokens: 'Tokens de entrada en caché: %{count}'
         fields_heading: Campos del borrador
         heading: Borrador de metadatos con IA (%{model})
         reasoning_heading: Razonamiento

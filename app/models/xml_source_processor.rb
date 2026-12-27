@@ -276,6 +276,7 @@ module XmlSourceProcessor
           end
           new_lines << '</table><lb/>'
           current_table = nil
+          new_lines << line unless line.blank?
         end
       end
     end

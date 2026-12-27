@@ -56,6 +56,8 @@
           var key = '<%= "#{button.key}" %>';
           if(key === 'table') {
             openTableModal()
+          } else if (key === 'fig') {
+            cm.replaceRange('<%= button.open_tag %>', cm.getCursor('from'));
           } else {
             var selection = cm.getSelection();
             cm.replaceSelection('<%= button.open_tag %>' + selection + '<%= button.close_tag %>');

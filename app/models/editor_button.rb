@@ -50,7 +50,7 @@ class EditorButton < ApplicationRecord
     Keys::DATE => ['<date when="">'],
     Keys::DEL => ['<del>'],
     Keys::EXPAN => ['<expan abbr="">'],
-    Keys::FIG => ['<fig rend="hr">'],
+    Keys::FIG => ['<figure type="hr"/>'],
     Keys::FOOTNOTE => ['<footnote marker="*">'],
     Keys::GAP => ['<gap>'],
     Keys::HEAD => ['<head>'],
@@ -78,6 +78,8 @@ class EditorButton < ApplicationRecord
 
 
   def close_tag
+    return '' if open_tag.end_with?('/>')
+
     ('</' + open_tag.sub('<', '').sub(/\s.*/, '').sub('>', '') + '>').html_safe
   end
 

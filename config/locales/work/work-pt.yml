@@ -62,6 +62,7 @@ pt:
         view_current: Ver o rascunho de IA atual
       show:
         back: Voltar às configurações de IA
+        cached_tokens: 'Fichas de entrada em cache: %{count}'
         fields_heading: Campos do rascunho
         heading: Rascunho de metadados com IA (%{model})
         reasoning_heading: Raciocínio

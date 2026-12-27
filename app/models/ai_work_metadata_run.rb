@@ -1,3 +1,28 @@
+# == Schema Information
+#
+# Table name: ai_work_metadata_runs
+#
+#  id                     :bigint           not null, primary key
+#  example_work_ids       :text(65535)
+#  kind                   :string(255)      not null
+#  started_at             :datetime
+#  subject_heading_caches :text(65535)
+#  created_at             :datetime         not null
+#  updated_at             :datetime         not null
+#  collection_id          :integer          not null
+#  user_id                :integer
+#
+# Indexes
+#
+#  index_ai_work_metadata_runs_on_collection_id  (collection_id)
+#  index_ai_work_metadata_runs_on_user_id        (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (collection_id => collections.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#
+
 # One launch of AI metadata drafting from the collection AI settings tab.
 #
 # - sample:    drafts the collection's sample set (SubjectHeadings::CreateSampleSet) for the owner to review
@@ -13,6 +38,9 @@ class AiWorkMetadataRun < ApplicationRecord
   belongs_to :user, optional: true
   has_many :ai_work_metadata, class_name: 'AiWorkMetadata', dependent: :nullify
   serialize :example_work_ids, coder: JSON
+  # Explicit Gemini context caches for the run's subject heading prompts, keyed by field id
+  # ({ 'name', 'model', 'digest', 'expires_at' }); see AiWorkMetadata::Lib::SubjectHeadingCache
+  serialize :subject_heading_caches, coder: JSON
 
   validates :kind, inclusion: { in: KINDS }
 
@@ -22,6 +50,10 @@ class AiWorkMetadataRun < ApplicationRecord
 
   def example_work_ids
     super || []
+  end
+
+  def subject_heading_caches
+    super || {}
   end
 
   def examples

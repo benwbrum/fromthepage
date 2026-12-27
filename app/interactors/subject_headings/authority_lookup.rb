@@ -35,7 +35,7 @@ class SubjectHeadings::AuthorityLookup
     normalized = self.class.normalize(heading)
     parts = normalized.split('--', -1)
     subdivided = parts.size > 1 && parts.none?(&:blank?)
-    version = subdivided ? 'v3' : 'v2'
+    version = subdivided ? 'v4' : 'v2'
     result = @cache.fetch("subject-headings/loc/#{version}/#{key}", expires_in: 7.days) do
       fetched = true
       supplied = authority(identifier) if authority_uri(identifier)
@@ -80,8 +80,15 @@ class SubjectHeadings::AuthorityLookup
   private
 
   def equivalent?(heading, hit)
-    self.class.normalize(hit['aLabel']) == self.class.normalize(heading) ||
-      hit.fetch('variants', []).any? { |label| self.class.normalize(label) == self.class.normalize(heading) }
+    match_type(heading, hit).present?
+  end
+
+  def match_type(heading, hit)
+    return 'exact' if hit['aLabel'] == heading
+
+    normalized = self.class.normalize(heading)
+    return 'formatting' if self.class.normalize(hit['aLabel']) == normalized
+    'variant' if hit.fetch('variants', []).any? { |label| self.class.normalize(label) == normalized }
   end
 
   def authority_uri(value)
@@ -121,18 +128,23 @@ class SubjectHeadings::AuthorityLookup
   # A constructed string may appear in the catalog without a standalone URI.
   # Reuse checks for common places and form subdivisions across an entire file.
   def component_evidence(parts)
-    return [] unless component_match?(parts.first)
+    main = component_matches(parts.first)
+    return [] if main.empty?
 
-    missing = parts.drop(1).reject { |part| component_match?(part) }
-    [{ 'evidence' => 'components', 'missing' => missing, 'total' => parts.size }]
+    components = [{ 'label' => parts.first, 'matches' => main }]
+    parts.drop(1).each do |part|
+      components << { 'label' => part, 'matches' => component_matches(part) }
+    end
+    [{ 'evidence' => 'components', 'parts' => components }]
   end
 
-  def component_match?(part)
+  def component_matches(part)
     key = Digest::SHA256.hexdigest(part)
-    @cache.fetch("subject-headings/component/v1/#{key}", expires_in: 7.days) do
-      SOURCES.any? do |source|
-        candidates = search(part, 'leftanchored', sources: [source])
-        verify_candidates(part, candidates).any? { |hit| equivalent?(part, hit) }
+    @cache.fetch("subject-headings/component/v2/#{key}", expires_in: 7.days) do
+      candidates = search(part, 'leftanchored')
+      verify_candidates(part, candidates).filter_map do |hit|
+        type = match_type(part, hit)
+        hit.slice('aLabel', 'authority_type', 'uri').merge('match_type' => type) if type
       end
     end
   end

@@ -123,6 +123,7 @@ en:
         success: AI metadata drafts for the sample launched.
       show:
         back: Back to AI Settings
+        cached_tokens: 'Cached input tokens: %{count}'
         fields_heading: Draft fields
         heading: 'AI Metadata Draft (%{model}): %{work}'
         reasoning_heading: Reasoning
@@ -233,7 +234,7 @@ en:
       description: FromThePage can support mark-up within transcripts in either TEI-XML or HTML forms.  We recommend configuring no more than six buttons to appear on the transcription editor.  Consider whether other systems will be able to use this kind of mark-up; if only plaintext is supported, projects should use letterpress conventions instead of mark-up.
       expan_description: Marks expanded abbreviations with original forms in the orig attribute.  (Alternate form of abbr tag.)
       expan_label: Expansion
-      fig_description: Indicates a figure or a horizontal line.
+      fig_description: Inserts a horizontal line.
       fig_label: Figure
       footnote_description: Encloses the body of a footnote, with the footnote symbol in the marker attribute.
       footnote_label: Footnote

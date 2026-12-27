@@ -17,7 +17,7 @@ fr:
       date_description: Marque les dates, avec une forme standardisée dans l'attribut quand.
       del_description: Marque le texte qui a été supprimé par effacement ou barré.
       expan_description: Marque les abréviations développées avec les formes originales dans l'attribut abbr.
-      fig_description: Indique un chiffre ou une ligne horizontale.
+      fig_description: Insère une ligne horizontale.
       footnote_description: Entoure le corps d'une note de bas de page, avec le symbole de note de bas de page dans l'attribut marqueur.
       gap_description: Marque un vide dans le texte, souvent dû à des dommages
       head_description: Marque les titres dans le texte

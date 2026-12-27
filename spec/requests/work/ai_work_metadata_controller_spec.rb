@@ -36,6 +36,14 @@ describe Work::AiWorkMetadataController do
         expect(response).to have_http_status(:ok)
         expect(response).to render_template(:show)
       end
+
+      it 'shows input tokens served from a context cache' do
+        ai_work_metadata.update!(metadata: { 'total_token_count' => 1_000, 'cached_token_count' => 800 })
+        login_as owner
+        subject
+
+        expect(response.body).to include(I18n.t('work.ai_work_metadata.show.cached_tokens', count: 800))
+      end
     end
   end
 

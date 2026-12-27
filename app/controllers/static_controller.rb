@@ -20,7 +20,11 @@ class StaticController < ApplicationController
         return redirect_to dashboard_watchlist_path
       end
     end
-    render layout: false
+
+    respond_to do |format|
+      format.html { render layout: false }
+      format.any { head :not_acceptable }
+    end
   end
 
   def signup

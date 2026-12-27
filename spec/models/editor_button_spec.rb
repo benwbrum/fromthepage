@@ -2,6 +2,14 @@ require 'spec_helper'
 
 RSpec.describe EditorButton, type: :model do
   describe 'tag helpers' do
+    it 'inserts a complete horizontal rule without a closing tag' do
+      button = described_class.new(key: described_class::Keys::FIG)
+
+      expect(button.open_tag).to eq('<figure type="hr"/>')
+      expect(button.close_tag).to be_empty
+      expect(button.cursor_offset).to be_zero
+    end
+
     it 'uses TEI tags by default' do
       button = described_class.new(key: described_class::Keys::BOLD, prefer_html: false)
 

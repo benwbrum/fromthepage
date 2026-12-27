@@ -5,6 +5,13 @@ RSpec.describe AbstractXmlHelper, type: :helper do
 
   let(:user_signed_in?) { true }
 
+  it 'renders the toolbar horizontal rule between the surrounding text' do
+    button = EditorButton.new(key: EditorButton::Keys::FIG)
+    html = xml_to_html("<page>Before#{button.open_tag}#{button.close_tag}After</page>")
+
+    expect(html).to match(/Before<hr\b[^>]*>After/)
+  end
+
   before do
     @collection = Collection.first
     @a_tag_with_attr = '<a href="http://example.com" target="_blank"> A tag with preserved target</a>'
@@ -28,6 +35,12 @@ RSpec.describe AbstractXmlHelper, type: :helper do
 
   it 'returns a <a> tag with preserved href and target attributes' do
     expect(xml_to_html(@xml_text, true, true)).to include(@a_tag_with_attr)
+  end
+
+  it 'keeps text and inline markup inside a numbered column break' do
+    html = xml_to_html('<page><cb n="2">See <em>next</em> column</cb></page>')
+
+    expect(html).to include("<span class=\"cb\"><br/>\n{column 2}See <em>next</em> column<br/>\n</span>")
   end
 
   context "div element handling" do

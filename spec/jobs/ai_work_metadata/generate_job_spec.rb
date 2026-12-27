@@ -130,6 +130,67 @@ describe AiWorkMetadata::GenerateJob do
     end
   end
 
+  describe "deleting a run's subject heading caches" do
+    let!(:run) do
+      AiWorkMetadataRun.create!(collection: collection, kind: 'all', started_at: Time.current,
+                                subject_heading_caches: { '1' => { 'name' => 'cachedContents/run', 'model' => 'gemini-3.6-flash' } })
+    end
+    let(:success) { true }
+
+    before do
+      ai_work_metadata.update!(ai_work_metadata_run: run)
+      allow_any_instance_of(AiWorkMetadata::Lib::PromptBuilder).to receive(:build).and_return('Prompt')
+      allow(AiWorkMetadata::Generate).to receive(:new) do
+        instance_double(AiWorkMetadata::Generate, call: instance_double(AiWorkMetadata::Generate,
+                                                                          success?: success, ai_work_metadata: ai_work_metadata,
+                                                                          full_errors: StandardError.new('Gemini failed')))
+      end
+      allow(AiWorkMetadata::Lib::SubjectHeadingCache).to receive(:delete_all)
+    end
+
+    it "deletes them after the run's last draft" do
+      worker.perform(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id)
+
+      expect(AiWorkMetadata::Lib::SubjectHeadingCache).to have_received(:delete_all).with(run)
+    end
+
+    it 'keeps them while other drafts in the run are waiting' do
+      create(:ai_work_metadata, work_id: create(:work, collection: collection).id, ai_work_metadata_run: run, status: :new)
+
+      worker.perform(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id)
+
+      expect(AiWorkMetadata::Lib::SubjectHeadingCache).not_to have_received(:delete_all)
+    end
+
+    context 'when the last draft fails' do
+      let(:success) { false }
+
+      it 'still deletes them' do
+        expect { worker.perform(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id) }.to raise_error(StandardError, 'Gemini failed')
+
+        expect(ai_work_metadata.reload).to be_status_error
+        expect(AiWorkMetadata::Lib::SubjectHeadingCache).to have_received(:delete_all).with(run)
+      end
+    end
+
+    it "still deletes them when the run's last draft fails the permission check" do
+      outsider = create(:unique_user)
+
+      expect { worker.perform(user_id: outsider.id, ai_work_metadata_id: ai_work_metadata.id) }
+        .to raise_error(ArgumentError, /no permission/)
+      expect(ai_work_metadata.reload).to be_status_error
+      expect(AiWorkMetadata::Generate).not_to have_received(:new)
+      expect(AiWorkMetadata::Lib::SubjectHeadingCache).to have_received(:delete_all).with(run)
+    end
+
+    it 'does not fail the draft when cleanup fails' do
+      allow(AiWorkMetadata::Lib::SubjectHeadingCache).to receive(:delete_all).and_raise(StandardError, 'network')
+
+      expect { worker.perform(user_id: owner.id, ai_work_metadata_id: ai_work_metadata.id) }.not_to raise_error
+      expect(ai_work_metadata.reload).to be_status_finished
+    end
+  end
+
   context 'no permission' do
     let!(:user) { create(:unique_user) }
 
