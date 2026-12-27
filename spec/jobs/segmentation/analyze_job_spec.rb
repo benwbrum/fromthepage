@@ -18,7 +18,7 @@ describe Segmentation::AnalyzeJob do
       instance_double(Segmentation::Analyze, success?: true)
     end
 
-    expect { perform }.to have_enqueued_mail(UserMailer, :segmentation_run_finished)
+    expect { perform }.to have_enqueued_mail(UserMailer, :segmentation_run_finished).with(run, 'ready')
     expect(analyze).to have_received(:call)
   end
 
@@ -39,6 +39,16 @@ describe Segmentation::AnalyzeJob do
     expect(run.reload).to be_failed
     expect(run.error_message).to include('key=[FILTERED]')
     expect(run.error_message).not_to include('secret')
+  end
+
+  it 'leaves a run discarded while Gemini was failing discarded, without an email' do
+    allow(analyze).to receive(:call) do
+      run.update!(status: :discarded)
+      instance_double(Segmentation::Analyze, success?: false, full_errors: StandardError.new('boom'))
+    end
+
+    expect { perform }.not_to have_enqueued_mail(UserMailer, :segmentation_run_finished)
+    expect(run.reload).to be_discarded
   end
 
   it 'skips runs that are not being analyzed' do

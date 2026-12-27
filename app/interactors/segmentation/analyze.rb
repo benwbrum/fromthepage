@@ -4,7 +4,8 @@
 # logged as a SegmentationLog with its token counts.
 #
 # A window whose answer is incomplete or unusable is asked once more before the run fails. If the owner discards
-# the run while Gemini is working, the answer is dropped and the run stays discarded. Otherwise, if the work's
+# the run while Gemini is working, no further window or retry is sent, the answer is dropped and the run stays
+# discarded. Otherwise, if the work's
 # pages were added, removed or reordered meanwhile, the answer no longer fits them and the run fails.
 #
 # @params run: required - a SegmentationRun whose work's pages have been AI-transcribed
@@ -27,6 +28,8 @@ class Segmentation::Analyze < ApplicationInteractor
 
     windows = Segmentation::Lib::Windows.plan(@pages.size)
     answers = windows.map { |window| [window, ask(window)] }
+    return @items = [] if answers.any? { |_window, items| items.nil? }
+
     found = Segmentation::Lib::Windows.stitch(answers)
     # The work's first page always starts an item, even if the answer skipped it (e.g. as a leader frame)
     found.unshift({ first_page: 1, title: nil }) unless found.first&.dig(:first_page) == 1
@@ -36,7 +39,10 @@ class Segmentation::Analyze < ApplicationInteractor
 
   private
 
+  # The window's items, or nil if the run was discarded before it could be sent
   def ask(window)
+    return unless still_analyzing?
+
     seen = @pages[(window.seen.first - 1)..(window.seen.last - 1)]
     parts = Segmentation::Lib::PromptBuilder.new(
       pages: seen.each_with_index.map { |page, i| [window.seen.first + i, page.ai_plaintext.to_s] },
@@ -56,8 +62,10 @@ class Segmentation::Analyze < ApplicationInteractor
     rescue Segmentation::Lib::Gemini::SegmentHandler::IncompleteResponse, Segmentation::Lib::ResponseParser::InvalidResponse => e
       usage, answer = e.usage, e.answer if e.is_a?(Segmentation::Lib::Gemini::SegmentHandler::IncompleteResponse)
       log(window, :error, usage: usage, response: answer, error: e)
-      retry if attempt < ATTEMPTS_PER_WINDOW
-      raise
+      raise if attempt >= ATTEMPTS_PER_WINDOW
+      return unless still_analyzing?
+
+      retry
     rescue StandardError => e
       log(window, :error, error: e)
       raise
@@ -75,6 +83,11 @@ class Segmentation::Analyze < ApplicationInteractor
       first_position: window.seen.first,
       last_position: window.seen.last
     )
+  end
+
+  # Each window and retry is paid, so it is sent only while the owner hasn't discarded the run
+  def still_analyzing?
+    SegmentationRun.where(id: @run.id, status: :analyzing).exists?
   end
 
   def save_items(found)

@@ -40,12 +40,15 @@ class UserMailer < ActionMailer::Base
     mail to: @user.email, subject: t('.subject', work: @work.title)
   end
 
-  # A split run has its suggestions ready to review, or has failed (#6161)
-  def segmentation_run_finished(run)
+  # A split run has its suggestions ready to review, or has failed (#6161). Sent later, so it is dropped if the run
+  # has since moved on from that status (e.g. the owner discarded it) or lost its work or owner.
+  def segmentation_run_finished(run, status)
     @run = run
     @work = run.work
-    @collection = @work.collection
     @user = run.user
+    return if @work.nil? || @user.nil? || run.status != status
+
+    @collection = @work.collection
     @settings_url = edit_collection_work_ai_transcriptions_url(@collection.owner, @collection, @work)
     names = { work: @work.title, collection: @collection.title }
     if run.ready?

@@ -7,7 +7,7 @@ class Segmentation::StartRunJob < ApplicationJob
   WAIT = 30.seconds
 
   # Waits for the run's work to be AI-transcribed, launching transcription for pages without it, then queues the
-  # analysis. Like AiWorkMetadata::StartRunJob, the delayed re-check needs a persistent queue (Solid Queue).
+  # analysis. A run that fails here emails its owner, as Segmentation::AnalyzeJob does. Like AiWorkMetadata::StartRunJob, the delayed re-check needs a persistent queue (Solid Queue).
   def perform(user_id:, run_id:)
     run = SegmentationRun.find_by(id: run_id)
     return unless run&.waiting?
@@ -20,13 +20,14 @@ class Segmentation::StartRunJob < ApplicationJob
     transcription.launch!(work, run.user || User.find(user_id)) unless transcription.in_progress?(work)
 
     if transcription.complete?(work)
-      run.analyzing!
-      Segmentation::AnalyzeJob.perform_later(user_id: user_id, run_id: run.id)
-    else
+      # Not if the owner cancelled meanwhile
+      Segmentation::AnalyzeJob.perform_later(user_id: user_id, run_id: run.id) if run.start_analyzing!
+    elsif run.reload.waiting?
       self.class.set(wait: WAIT).perform_later(user_id: user_id, run_id: run.id)
     end
   rescue StandardError => e
-    run&.fail!(e.message)
+    # A cancelled run stays cancelled, and the owner hears only about real failures
+    run.notify_owner if run&.fail!(e.message)
     raise
   end
 end

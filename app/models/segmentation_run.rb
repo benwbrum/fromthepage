@@ -75,13 +75,39 @@ class SegmentationRun < ApplicationRecord
     segmentation_items.joins(:page).order('pages.position')
   end
 
-  # Cancels a run in the background or throws away its suggestions. A Gemini call already under way still
-  # finishes, but its answer is dropped (Segmentation::Analyze).
-  def discard!
-    update!(status: :discarded) if unfinished?
+  # Status changes go through transition!, so the owner's cancel or discard and the background jobs can't overwrite
+  # each other: each checks the run's current status under a row lock and returns whether it moved the run.
+  def transition!(from:, to:, **attributes)
+    with_lock do
+      next false unless Array(from).map(&:to_s).include?(status)
+
+      update!(status: to, **attributes)
+      true
+    end
   end
 
+  # The transcription is done: hand the run to Segmentation::AnalyzeJob
+  def start_analyzing!
+    transition!(from: :waiting, to: :analyzing)
+  end
+
+  # Cancels a run in the background or throws away its suggestions. A Gemini call already under way still
+  # finishes, but no further window is sent and the answer is dropped (Segmentation::Analyze).
+  def discard!
+    transition!(from: UNFINISHED_STATUSES, to: :discarded)
+  end
+
+  # Leaves a discarded run discarded
   def fail!(message)
-    update!(status: :failed, error_message: AiTranscription::Lib::ErrorMessageSanitizer.sanitize(message.to_s).truncate(10_000))
+    transition!(from: UNFINISHED_STATUSES, to: :failed,
+                error_message: AiTranscription::Lib::ErrorMessageSanitizer.sanitize(message.to_s).truncate(10_000))
+  end
+
+  # Emails the owner that the run is ready to review or has failed. The email is dropped if the run has moved on
+  # by the time it is sent (UserMailer#segmentation_run_finished).
+  def notify_owner
+    return unless user && work && (ready? || failed?)
+
+    UserMailer.segmentation_run_finished(self, status).deliver_later
   end
 end

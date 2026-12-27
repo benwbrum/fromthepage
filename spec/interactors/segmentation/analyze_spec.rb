@@ -112,6 +112,16 @@ describe Segmentation::Analyze do
     expect(run.segmentation_logs.order(:id).map { |l| [l.status, l.metadata['finish_reason']] }).to eq([%w[error MAX_TOKENS], %w[finished STOP]])
   end
 
+  it 'does not ask again once the run is discarded' do
+    incomplete = Segmentation::Lib::Gemini::SegmentHandler::IncompleteResponse.new('Gemini stopped early (MAX_TOKENS)', usage: usage)
+    answers.push(incomplete, '{"items": [{"first_page": 1, "title": "Letter"}]}')
+    # Analyzing when the window is first sent, discarded by the time it would be asked again
+    allow_any_instance_of(described_class).to receive(:still_analyzing?).and_return(true, false)
+
+    expect(analyze.items).to be_empty
+    expect(requests.size).to eq(1)
+  end
+
   it 'fails, keeping the run’s items, when a window fails twice' do
     run.segmentation_items.create!(page: pages[1], title: 'Earlier answer')
     answers.push('not json', '{"items": []')
@@ -149,6 +159,21 @@ describe Segmentation::Analyze do
       expect(requests.last[:parts].last[:text]).to start_with('These are pages 2–4 of a folder of 4 pages.')
       expect(result.items.map { |i| [i.page.position, i.title] }).to eq([[1, 'A'], [3, 'B'], [4, 'C']])
       expect(run.segmentation_logs.order(:id).pluck(:first_position, :last_position)).to eq([[1, 3], [2, 4]])
+    end
+
+    it 'sends no further window once the run is discarded' do
+      allow(Segmentation::Lib::Windows).to receive(:plan).and_wrap_original { |m, n| m.call(n, core: 2, context: 1) }
+      answers.push('{"items": [{"first_page": 1, "title": "A"}]}', '{"items": [{"first_page": 3, "title": "B"}]}')
+      allow(Segmentation::Lib::ResponseParser).to receive(:parse).and_wrap_original do |m, *args|
+        run.update_column(:status, 'discarded')
+        m.call(*args)
+      end
+
+      result = analyze
+      expect(result).to be_success
+      expect(result.items).to be_empty
+      expect(requests.size).to eq(1)
+      expect(run.reload).to be_discarded
     end
   end
 
