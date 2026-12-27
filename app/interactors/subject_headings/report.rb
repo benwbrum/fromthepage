@@ -3,7 +3,7 @@ require 'csv'
 class SubjectHeadings::Report
   IMPORT_HEADERS = %w[heading uri suggested_heading suggested_uri result rationale].freeze
   CANDIDATE_COLUMNS = { 'Subject' => 'subject_candidates', 'Genre/form' => 'genre_form_candidates', 'Name' => 'name_candidates' }.freeze
-  HEADERS = (IMPORT_HEADERS + %w[authority_type] + CANDIDATE_COLUMNS.values).freeze
+  HEADERS = (IMPORT_HEADERS + %w[authority_type] + CANDIDATE_COLUMNS.values + %w[component_matches]).freeze
 
   REUPLOAD_INSTRUCTIONS = 'Review the suggested headings and identifiers. To accept a suggestion, copy its value into the heading or uri column. Save the CSV and upload it again. Your current headings will not change until you upload a revised file.'.freeze
 
@@ -43,14 +43,10 @@ class SubjectHeadings::Report
       [variants, 'variant_match', 'Documented variant of the authorized label.']
     else
       components = hits.find { |hit| hit['evidence'] == 'components' }
+      return component_result(row, components.fetch('parts'), hits) if components
+
       rationale = if hits.any? { |hit| hit['identifier_mismatch'] }
         'Supplied identifier has a different authorized label; review it.'
-      elsif components
-        missing = components.fetch('missing')
-        total = components.fetch('total')
-        message = "LC records match #{total - missing.size} of #{total} components. Review the combined heading."
-        message += " Unverified components: #{missing.join(', ')}." if missing.any?
-        message
       elsif hits.any?
         'Related search results only; no equivalent authority verified.'
       elsif row['heading'].include?('--')
@@ -80,4 +76,24 @@ class SubjectHeadings::Report
       'suggested_heading' => matches.one? ? matches.first['aLabel'] : nil,
       'suggested_uri' => matches.one? ? matches.first['uri'] : nil)
   end
+
+  def self.component_result(row, parts, hits)
+    missing = parts.select { |part| part['matches'].empty? }.pluck('label')
+    rationale = "LC records match #{parts.size - missing.size} of #{parts.size} components. Review the combined heading."
+    rationale += " Unverified components: #{missing.join(', ')}." if missing.any?
+    rationale += ' Supplied identifier has a different authorized label; review it.' if hits.any? { |hit| hit['identifier_mismatch'] }
+
+    lines = parts.each_with_index.flat_map do |part, index|
+      prefix = "#{index + 1}. #{part['label']}"
+      next "#{prefix} (unverified)" if part['matches'].empty?
+
+      part['matches'].map do |match|
+        label = match['aLabel'] == part['label'] ? prefix : "#{prefix} → #{match['aLabel']}"
+        "#{label} (#{match['authority_type']}, #{match['match_type']}) #{match['uri']}"
+      end
+    end
+    row.merge('result' => missing.empty? ? 'all_components_matched' : 'partial_component_match',
+      'rationale' => rationale, 'component_matches' => lines.join("\n"))
+  end
+  private_class_method :component_result
 end
