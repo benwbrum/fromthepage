@@ -1054,9 +1054,44 @@ describe CollectionController do
       expect(response).to render_template(:_deeds)
     end
 
+    # Check the allowed indexes because MariaDB can pick different plans on small tables.
+    def feed_indexes(&request)
+      queries = []
+      capture = ->(event) { queries << event.payload[:sql] if event.payload[:name] == 'Deed Load' }
+      ActiveSupport::Notifications.subscribed(capture, 'sql.active_record', &request)
+      queries.sole[/FORCE INDEX \(([^)]+)\)/, 1].to_s.split(/,\s*/)
+    end
+
+    let(:timeline_indexes) do
+      %w[index_deeds_on_collection_id_and_created_at index_deeds_on_work_id_and_created_at]
+    end
+
+    it 'uses only scoped timeline indexes without a type filter' do
+      indexes = feed_indexes { get action_path, params: params.except(:types), as: :turbo_stream }
+
+      expect(response).to have_http_status(:ok)
+      expect(indexes).to match_array(timeline_indexes)
+    end
+
+    it 'allows scoped type indexes when all the deeds are work additions' do
+      Deed.insert_all!([{
+        collection_id: collection.id, work_id: collection.works.first.id, user_id: user.id,
+        deed_type: DeedType::WORK_ADDED, prerender: 'work added', created_at: 1.hour.ago
+      }])
+
+      indexes = feed_indexes { subject }
+
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML(response.body).css('.deed-short_content')).to be_empty
+      expect(indexes).to match_array(timeline_indexes + %w[
+        index_deeds_on_collection_id_and_deed_type_and_created_at
+        index_deeds_on_work_id_and_deed_type_and_user_id_and_created_at
+      ])
+    end
+
     it 'limits the document set feed after filtering works, deed types and deleted users' do
       work, other_work = collection.works
-      document_set = create(:document_set, :public, collection: collection, owner: owner, works: [work])
+      document_set = create(:document_set, :public, collection_id: collection.id, owner_user_id: owner.id, works: [work])
       deleted = create(:unique_user, deleted: true)
       deed = { collection_id: collection.id, work_id: work.id, user_id: user.id, deed_type: DeedType::PAGE_TRANSCRIPTION }
       Deed.insert_all!([
@@ -1067,9 +1102,12 @@ describe CollectionController do
         deed.merge(created_at: 1.hour.ago, prerender: 'deleted contributor', user_id: deleted.id)
       ])
 
-      get collection_deeds_path(owner, document_set), params: params.merge(limit: 1), as: :turbo_stream
+      indexes = feed_indexes do
+        get collection_deeds_path(owner, document_set), params: params.merge(limit: 1), as: :turbo_stream
+      end
 
       expect(response).to have_http_status(:ok)
+      expect(indexes).to include('index_deeds_on_work_id_and_deed_type_and_user_id_and_created_at')
       entries = Nokogiri::HTML(response.body).css('.deed-short_content')
       expect(entries.map { |entry| entry.text.strip }).to eq(['newest eligible'])
     end
