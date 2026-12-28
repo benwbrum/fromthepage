@@ -14,6 +14,21 @@ describe DisplayController do
     Current.user = owner
   end
 
+  describe '#display_page' do
+    it 'shows notes with missing authors without a profile link or edit controls' do
+      page = pages.first
+      note = create(:note, collection: collection, work: work, page: page, user: owner)
+      note.update_column(:user_id, -1)
+
+      get collection_display_page_path(owner, collection, work, page)
+
+      expect(response).to have_http_status(:ok)
+      rendered_note = Nokogiri::HTML(response.body).at_css("#note-#{note.id}")
+      expect(rendered_note.text).to include(note.body, 'Deleted user')
+      expect(rendered_note.css('a, .user-bubble_actions')).to be_empty
+    end
+  end
+
   describe '#ai_text' do
     before do
       login_as owner
