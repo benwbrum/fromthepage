@@ -283,6 +283,7 @@ fr:
         success: Recherche des séparations entre documents. Nous vous enverrons un courriel lorsque les suggestions seront prêtes à vérifier.
       destroy:
         success: Suggestions de division abandonnées.
+      not_ready: Ces suggestions ne peuvent plus être vérifiées.
       section:
         analyzing: Recherche des séparations entre documents et rédaction des titres…
         cancel: Annuler
@@ -295,10 +296,47 @@ fr:
         instructions_hint: Adaptez-les aux conventions de votre établissement. Chaque ligne décrit une partie de la convention.
         instructions_label: Instructions pour les titres provisoires, avec des exemples
         ready: "%{works} œuvres suggérées, dont %{titles} avec un titre provisoire."
+        review: Vérifier les suggestions
         start: Trouver les séparations entre documents
         tokens_used: Jetons utilisés pour la segmentation
         transcription_note: Les pages sans transcription par IA sont d’abord transcrites. Rien ne change pour les lecteurs tant que les nouvelles œuvres ne sont pas créées.
         waiting: Transcription des pages avant la recherche des séparations entre documents…
+      show:
+        create_works: Créer les œuvres
+        create_works_soon: La création des œuvres arrive à la prochaine étape de cette fonctionnalité.
+        heading: Vérifier la division
+        js:
+          added_by_you: Ajouté par vous
+          ai_draft: Brouillon de l’IA
+          ai_text: Texte de l’IA
+          all_titled: Chaque œuvre a un titre
+          edited_by_you: Modifié par vous
+          loading: Chargement…
+          merge: Fusionner ↑
+          merge_here: Fusionner avec l’œuvre précédente
+          missing_titles: 'Œuvres sans titre : %{count} · aller à la suivante'
+          needs_title: Titre requis
+          next: Suivante ›
+          no_text: Aucun texte de l’IA pour cette page.
+          page_in_work: Œuvre %{work} · page %{page} sur %{pages}
+          page_label: Page %{position}
+          page_single: p. %{first}
+          pages_count: 'Pages : %{count}'
+          pages_range: p. %{first}–%{last}
+          previous: "‹ Précédente"
+          restore: Rétablir le brouillon de l’IA
+          save_failed: 'Échec de l’enregistrement : %{error}'
+          saved: Toutes les modifications sont enregistrées
+          saving: Enregistrement…
+          split_here: Diviser ici
+          title_label: Titre de l’œuvre %{work}
+          title_placeholder: Saisissez un titre pour cette œuvre
+          undo: Annuler
+          work_label: Œuvre %{number}
+          works_count: 'Œuvres : %{count}'
+        keyboard_help: 'Liste active : ← → passer d’une page à l’autre · S diviser ici · M fusionner avec l’œuvre précédente · Ctrl+Z annuler'
+        list_label: Pages de cette œuvre, regroupées selon les œuvres proposées
+        settings: Paramètres › IA
     show:
       author_name: Nom de l'auteur
       description: Description

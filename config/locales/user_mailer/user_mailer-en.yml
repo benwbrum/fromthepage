@@ -76,6 +76,7 @@ en:
       greeting: Hi %{user},
       ready_body: We found %{count} documents in "%{work}" in the collection "%{collection}". Review where each one starts and its draft title before the new works are created.
       ready_subject: Suggestions for splitting "%{work}" are ready
+      review: Review the suggestions
       view_settings: Open the work's AI settings
     text:
       closing: |-

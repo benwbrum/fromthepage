@@ -586,7 +586,11 @@ Fromthepage::Application.routes.draw do
           patch 'segmentation_setting', on: :member
         end
         resources :ai_transcriptions, only: [:show], controller: 'work/ai_transcriptions'
-        resource :segmentation_run, only: [:create, :destroy], controller: 'work/segmentation_runs'
+        resource :segmentation_run, only: [:show, :create, :update, :destroy], controller: 'work/segmentation_runs' do
+          get 'pages/:page_id', on: :member, to: 'work/segmentation_runs#page_details', as: :page_details
+          get 'pages/:page_id/thumbnail', on: :member, to: 'work/segmentation_runs#page_thumbnail', as: :page_thumbnail
+          resources :items, only: [:create, :update, :destroy], controller: 'work/segmentation_items'
+        end
         resource :ai_work_metadata, only: [:create], controller: 'work/ai_work_metadata'
         resources :ai_work_metadata, only: [:show], controller: 'work/ai_work_metadata'
       end

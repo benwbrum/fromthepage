@@ -283,6 +283,7 @@ en:
         success: Finding document breaks. We'll email you when the suggestions are ready to review.
       destroy:
         success: Split suggestions discarded.
+      not_ready: These suggestions aren't open for review.
       section:
         analyzing: Finding document breaks and drafting titles…
         cancel: Cancel
@@ -295,10 +296,47 @@ en:
         instructions_hint: Edit these to match your institution's conventions. Each line describes one part of the convention.
         instructions_label: Instructions for draft titles, including examples
         ready: "%{works} works suggested, %{titles} with draft titles."
+        review: Review suggestions
         start: Find document breaks
         tokens_used: Segmentation tokens used
         transcription_note: Pages without an AI transcription are transcribed first. Nothing changes for readers until the new works are created.
         waiting: Transcribing pages before finding document breaks…
+      show:
+        create_works: Create works
+        create_works_soon: Creating the works comes in the next step of this feature.
+        heading: Review split
+        js:
+          added_by_you: Added by you
+          ai_draft: AI draft
+          ai_text: AI text
+          all_titled: Every work has a title
+          edited_by_you: Edited by you
+          loading: Loading…
+          merge: Merge ↑
+          merge_here: Merge into previous work
+          missing_titles: 'Works without a title: %{count} · go to next'
+          needs_title: Needs a title
+          next: Next ›
+          no_text: No AI text for this page.
+          page_in_work: Work %{work} · page %{page} of %{pages}
+          page_label: Page %{position}
+          page_single: p. %{first}
+          pages_count: 'Pages: %{count}'
+          pages_range: pp. %{first}–%{last}
+          previous: "‹ Previous"
+          restore: Restore AI draft
+          save_failed: 'Couldn''t save: %{error}'
+          saved: All changes saved
+          saving: Saving…
+          split_here: Split here
+          title_label: Title for work %{work}
+          title_placeholder: Enter a title for this work
+          undo: Undo
+          work_label: Work %{number}
+          works_count: 'Works: %{count}'
+        keyboard_help: 'With the list focused: ← → move between pages · S split here · M merge into the previous work · Ctrl+Z undo'
+        list_label: Pages of this work, grouped into the proposed works
+        settings: Settings › AI
     show:
       author_name: Author Name
       description: Description

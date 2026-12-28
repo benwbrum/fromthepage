@@ -283,6 +283,7 @@ de:
         success: Dokumentgrenzen werden gesucht. Wir senden Ihnen eine E-Mail, sobald die Vorschläge zur Prüfung bereit sind.
       destroy:
         success: Aufteilungsvorschläge verworfen.
+      not_ready: Diese Vorschläge können nicht mehr geprüft werden.
       section:
         analyzing: Dokumentgrenzen werden gesucht und Titel entworfen…
         cancel: Abbrechen
@@ -295,10 +296,47 @@ de:
         instructions_hint: Passen Sie diese an die Konventionen Ihrer Einrichtung an. Jede Zeile beschreibt einen Teil der Konvention.
         instructions_label: Anweisungen für Titelentwürfe, mit Beispielen
         ready: "%{works} Werke vorgeschlagen, %{titles} mit Titelentwürfen."
+        review: Vorschläge prüfen
         start: Dokumentgrenzen finden
         tokens_used: Für die Segmentierung verwendete Tokens
         transcription_note: Seiten ohne KI-Transkription werden zuerst transkribiert. Für Leser ändert sich nichts, bis die neuen Werke erstellt sind.
         waiting: Seiten werden vor der Suche nach Dokumentgrenzen transkribiert…
+      show:
+        create_works: Werke erstellen
+        create_works_soon: Das Erstellen der Werke folgt im nächsten Schritt dieser Funktion.
+        heading: Aufteilung prüfen
+        js:
+          added_by_you: Von Ihnen hinzugefügt
+          ai_draft: KI-Entwurf
+          ai_text: KI-Text
+          all_titled: Jedes Werk hat einen Titel
+          edited_by_you: Von Ihnen bearbeitet
+          loading: Wird geladen…
+          merge: Zusammenführen ↑
+          merge_here: Mit vorherigem Werk zusammenführen
+          missing_titles: 'Werke ohne Titel: %{count} · zum nächsten'
+          needs_title: Titel erforderlich
+          next: Weiter ›
+          no_text: Für diese Seite gibt es keinen KI-Text.
+          page_in_work: Werk %{work} · Seite %{page} von %{pages}
+          page_label: Seite %{position}
+          page_single: S. %{first}
+          pages_count: 'Seiten: %{count}'
+          pages_range: S. %{first}–%{last}
+          previous: "‹ Zurück"
+          restore: KI-Entwurf wiederherstellen
+          save_failed: 'Speichern fehlgeschlagen: %{error}'
+          saved: Alle Änderungen gespeichert
+          saving: Wird gespeichert…
+          split_here: Hier teilen
+          title_label: Titel für Werk %{work}
+          title_placeholder: Titel für dieses Werk eingeben
+          undo: Rückgängig
+          work_label: Werk %{number}
+          works_count: 'Werke: %{count}'
+        keyboard_help: 'Bei fokussierter Liste: ← → zwischen Seiten wechseln · S hier teilen · M mit dem vorherigen Werk zusammenführen · Strg+Z rückgängig'
+        list_label: Seiten dieses Werks, gruppiert nach den vorgeschlagenen Werken
+        settings: Einstellungen › KI
     show:
       author_name: Name des Autors/der Autorin
       description: Beschreibung

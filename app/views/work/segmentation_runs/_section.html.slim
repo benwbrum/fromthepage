@@ -8,9 +8,11 @@ h3 =t('.heading')
   p =t('.email_note')
   =button_to t('.cancel'), run_path, method: :delete, class: 'button outline'
 -elsif run&.ready?
-  -items = run.segmentation_items
-  p =t('.ready', works: items.count, titles: items.where.not(ai_title: nil).count)
-  =button_to t('.discard'), run_path, method: :delete, class: 'button outline', data: { confirm: t('.discard_confirm') }
+  -items = run.items
+  p =t('.ready', works: items.count, titles: items.where.not(title: nil).count)
+  .flex-toolbar_group
+    =link_to t('.review'), run_path, class: 'button action-btn'
+    =button_to t('.discard'), run_path, method: :delete, class: 'button outline', data: { confirm: t('.discard_confirm') }
 -else
   p =t('.description')
   -if run&.failed?

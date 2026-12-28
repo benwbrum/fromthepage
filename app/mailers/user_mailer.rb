@@ -49,12 +49,15 @@ class UserMailer < ActionMailer::Base
     return if @work.nil? || @user.nil? || run.status != status
 
     @collection = @work.collection
-    @settings_url = edit_collection_work_ai_transcriptions_url(@collection.owner, @collection, @work)
     names = { work: @work.title, collection: @collection.title }
     if run.ready?
+      @link_url = collection_work_segmentation_run_url(@collection.owner, @collection, @work)
+      @link_text = t('.review')
       @heading = t('.ready_subject', work: @work.title)
-      @body = t('.ready_body', count: run.segmentation_items.count, **names)
+      @body = t('.ready_body', count: run.items.count, **names)
     else
+      @link_url = edit_collection_work_ai_transcriptions_url(@collection.owner, @collection, @work)
+      @link_text = t('.view_settings')
       @heading = t('.failed_subject', work: @work.title)
       @body = t('.failed_body', **names)
     end

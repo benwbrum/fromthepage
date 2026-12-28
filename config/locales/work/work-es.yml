@@ -283,6 +283,7 @@ es:
         success: Buscando las divisiones entre documentos. Le enviaremos un correo cuando las sugerencias estén listas para revisar.
       destroy:
         success: Sugerencias de división descartadas.
+      not_ready: Estas sugerencias ya no se pueden revisar.
       section:
         analyzing: Buscando las divisiones entre documentos y redactando títulos…
         cancel: Cancelar
@@ -295,10 +296,47 @@ es:
         instructions_hint: Edítelas según las convenciones de su institución. Cada línea describe una parte de la convención.
         instructions_label: Instrucciones para los títulos provisionales, con ejemplos
         ready: "%{works} obras sugeridas, %{titles} con título provisional."
+        review: Revisar sugerencias
         start: Buscar divisiones entre documentos
         tokens_used: Tokens usados en la segmentación
         transcription_note: Las páginas sin transcripción de IA se transcriben primero. Nada cambia para los lectores hasta que se crean las nuevas obras.
         waiting: Transcribiendo las páginas antes de buscar las divisiones entre documentos…
+      show:
+        create_works: Crear obras
+        create_works_soon: La creación de las obras llegará en el siguiente paso de esta función.
+        heading: Revisar división
+        js:
+          added_by_you: Añadido por usted
+          ai_draft: Borrador de IA
+          ai_text: Texto de IA
+          all_titled: Todas las obras tienen título
+          edited_by_you: Editado por usted
+          loading: Cargando…
+          merge: Unir ↑
+          merge_here: Unir con la obra anterior
+          missing_titles: 'Obras sin título: %{count} · ir a la siguiente'
+          needs_title: Necesita un título
+          next: Siguiente ›
+          no_text: Esta página no tiene texto de IA.
+          page_in_work: Obra %{work} · página %{page} de %{pages}
+          page_label: Página %{position}
+          page_single: p. %{first}
+          pages_count: 'Páginas: %{count}'
+          pages_range: pp. %{first}–%{last}
+          previous: "‹ Anterior"
+          restore: Restaurar borrador de IA
+          save_failed: 'No se pudo guardar: %{error}'
+          saved: Todos los cambios guardados
+          saving: Guardando…
+          split_here: Dividir aquí
+          title_label: Título de la obra %{work}
+          title_placeholder: Escriba un título para esta obra
+          undo: Deshacer
+          work_label: Obra %{number}
+          works_count: 'Obras: %{count}'
+        keyboard_help: 'Con la lista seleccionada: ← → moverse entre páginas · S dividir aquí · M unir con la obra anterior · Ctrl+Z deshacer'
+        list_label: Páginas de esta obra, agrupadas en las obras propuestas
+        settings: Configuración › IA
     show:
       author_name: Nombre del Autor
       description: Descripción
