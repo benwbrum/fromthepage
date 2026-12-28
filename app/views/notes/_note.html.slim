@@ -33,7 +33,7 @@
         -if author
           =link_to author.display_name, user_profile_path(user_id: author.id)
         -else
-          =t('.deleted_user', default: 'Deleted user')
+          =t('.deleted_user')
         |&nbsp;
         =t('time_ago_in_words', time: time_ago_in_words(note.created_at))
       .user-bubble_note
