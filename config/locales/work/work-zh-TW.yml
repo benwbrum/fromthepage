@@ -62,6 +62,7 @@ zh-TW:
         view_current: 檢視目前 AI 草稿
       show:
         back: 返回 AI 設定
+        cached_tokens: '快取輸入權杖：%{count}'
         fields_heading: 草稿欄位
         heading: AI 中繼資料草稿（%{model}）
         reasoning_heading: 推理

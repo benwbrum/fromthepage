@@ -123,6 +123,7 @@ zh-TW:
         success: 範例的 AI 中繼資料草稿已啟動。
       show:
         back: 返回 AI 設定
+        cached_tokens: '快取輸入權杖：%{count}'
         fields_heading: 草稿欄位
         heading: AI 中繼資料草稿（%{model}）：%{work}
         reasoning_heading: 推理

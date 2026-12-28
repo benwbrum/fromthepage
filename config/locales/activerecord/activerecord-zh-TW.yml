@@ -52,7 +52,7 @@ zh-TW:
           subject_linking_error: 主題連結錯誤：
           tags_should_not_use_3_brackets: 標籤應使用 2 個括號建立，而非 3 個
           unclosed_bracket_within: "%{tag} 內括號未關閉"
-          wrong_number_of_closing_braces: "%{tag} 後關閉大括號數量錯誤"
+          wrong_number_of_closing_braces: "%{tag} 後關閉中括號（]]）數量錯誤"
     models:
       bulk_export:
         one: 批次匯出
