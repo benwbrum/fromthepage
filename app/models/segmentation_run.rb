@@ -6,6 +6,7 @@
 #  analyzed_at        :datetime
 #  error_message      :text(65535)
 #  model              :string(255)      not null
+#  review_position    :integer
 #  status             :string(255)      default("waiting"), not null
 #  thinking_level     :string(255)
 #  title_instructions :text(65535)
@@ -70,9 +71,9 @@ class SegmentationRun < ApplicationRecord
     UNFINISHED_STATUSES.include?(status)
   end
 
-  # Items in page order
+  # The proposed works, in page order: items the owner merged away are left out
   def items
-    segmentation_items.joins(:page).order('pages.position')
+    segmentation_items.kept.joins(:page).order('pages.position')
   end
 
   # Status changes go through transition!, so the owner's cancel or discard and the background jobs can't overwrite

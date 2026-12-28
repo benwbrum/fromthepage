@@ -1,0 +1,48 @@
+/ Review where each document starts and its title before the works are created (#6161)
+-content_for :layout_tier, 'wide'
+-settings_path = edit_collection_work_ai_transcriptions_path(@collection.owner, @collection, @work)
+-run_path = collection_work_segmentation_run_path(@collection.owner, @collection, @work)
+-labels = { added_by_you: t('.js.added_by_you'), ai_draft: t('.js.ai_draft'), all_titled: t('.js.all_titled'), edited_by_you: t('.js.edited_by_you'), loading: t('.js.loading'), merge: t('.js.merge'), missing_titles: t('.js.missing_titles'), needs_title: t('.js.needs_title'), no_text: t('.js.no_text'), page_in_work: t('.js.page_in_work'), page_label: t('.js.page_label'), page_single: t('.js.page_single'), pages_count: t('.js.pages_count'), pages_range: t('.js.pages_range'), restore: t('.js.restore'), save_failed: t('.js.save_failed'), saved: t('.js.saved'), saving: t('.js.saving'), title_label: t('.js.title_label'), title_placeholder: t('.js.title_placeholder'), work_label: t('.js.work_label'), works_count: t('.js.works_count') }
+
+.segmentation-review(data-controller='segmentation-review'
+  data-segmentation-review-pages-value=@pages.to_json
+  data-segmentation-review-items-value=@items.to_json
+  data-segmentation-review-position-value=(@run.review_position || 1)
+  data-segmentation-review-run-url-value=run_path
+  data-segmentation-review-items-url-value=collection_work_segmentation_run_items_path(@collection.owner, @collection, @work)
+  data-segmentation-review-page-url-value=page_details_collection_work_segmentation_run_path(@collection.owner, @collection, @work, page_id: '__PAGE__')
+  data-segmentation-review-thumbnail-url-value=page_thumbnail_collection_work_segmentation_run_path(@collection.owner, @collection, @work, page_id: '__PAGE__')
+  data-segmentation-review-labels-value=labels.to_json
+  data-action='keydown@window->segmentation-review#keydown')
+
+  .segmentation-review_header
+    p.segmentation-review_breadcrumbs
+      =link_to @work.title, collection_read_work_path(@collection.owner, @collection, @work)
+      |  ›
+      =link_to t('.settings'), settings_path
+      |  ›
+      span =t('.heading')
+    h1 =t('.heading')
+    .segmentation-review_toolbar
+      span.segmentation-review_counts(data-segmentation-review-target='counts')
+      a.segmentation-review_missing(href='#' data-segmentation-review-target='missing' data-action='segmentation-review#goToMissing')
+      span.segmentation-review_status(role='status' aria-live='polite' data-segmentation-review-target='status')
+      button.button.outline(type='button' data-segmentation-review-target='undoButton' data-action='segmentation-review#undo' disabled=true) =t('.js.undo')
+      button.button.action-btn(type='button' disabled=true title=t('.create_works_soon')) =t('.create_works')
+
+  .segmentation-review_body
+    .segmentation-review_list(tabindex='0' aria-label=t('.list_label') data-segmentation-review-target='list')
+    .segmentation-review_detail(data-segmentation-review-target='detail')
+      .segmentation-review_detail-nav
+        button.button.outline(type='button' data-action='segmentation-review#previous') =t('.js.previous')
+        strong(data-segmentation-review-target='pageLabel')
+        button.button.outline(type='button' data-action='segmentation-review#next') =t('.js.next')
+      p.fglight(data-segmentation-review-target='pageWork')
+      .segmentation-review_detail-actions
+        button.button.outline(type='button' data-segmentation-review-target='splitButton' data-action='segmentation-review#splitSelected') =t('.js.split_here')
+        button.button.outline(type='button' data-segmentation-review-target='mergeButton' data-action='segmentation-review#mergeSelected') =t('.js.merge_here')
+      img.segmentation-review_image(data-segmentation-review-target='image' alt='')
+      h3 =t('.js.ai_text')
+      pre.segmentation-review_text(data-segmentation-review-target='text')
+
+  p.segmentation-review_help.fglight =t('.keyboard_help')

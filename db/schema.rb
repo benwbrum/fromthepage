@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_27_130000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -873,6 +873,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_27_130000) do
     t.string "title_source", default: "ai", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "removed", default: false, null: false
     t.index ["page_id"], name: "index_segmentation_items_on_page_id"
     t.index ["segmentation_run_id", "page_id"], name: "index_segmentation_items_on_segmentation_run_id_and_page_id", unique: true
   end
@@ -908,6 +909,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_27_130000) do
     t.datetime "analyzed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "review_position"
     t.index ["user_id"], name: "index_segmentation_runs_on_user_id"
     t.index ["work_id", "status"], name: "index_segmentation_runs_on_work_id_and_status"
   end

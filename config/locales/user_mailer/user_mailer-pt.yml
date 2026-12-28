@@ -74,6 +74,7 @@ pt:
       greeting: Olá %{user},
       ready_body: Encontramos %{count} documentos em "%{work}" na coleção "%{collection}". Revise onde cada um começa e seu título provisório antes que as novas obras sejam criadas.
       ready_subject: As sugestões para dividir "%{work}" estão prontas
+      review: Revisar as sugestões
       view_settings: Abrir as configurações de IA da obra
     text:
       closing: |-

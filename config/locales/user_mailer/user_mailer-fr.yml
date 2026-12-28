@@ -76,6 +76,7 @@ fr:
       greeting: Bonjour %{user},
       ready_body: Nous avons trouvé %{count} documents dans « %{work} » de la collection « %{collection} ». Vérifiez où chacun commence et son titre provisoire avant la création des nouvelles œuvres.
       ready_subject: Les suggestions pour diviser « %{work} » sont prêtes
+      review: Vérifier les suggestions
       view_settings: Ouvrir les paramètres d’IA de l’œuvre
     text:
       closing: |-

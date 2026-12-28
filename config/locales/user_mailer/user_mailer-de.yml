@@ -76,6 +76,7 @@ de:
       greeting: Hallo %{user},
       ready_body: Wir haben %{count} Dokumente in „%{work}“ in der Sammlung „%{collection}“ gefunden. Prüfen Sie, wo jedes beginnt, und seinen Titelentwurf, bevor die neuen Werke erstellt werden.
       ready_subject: Vorschläge zum Aufteilen von „%{work}“ sind bereit
+      review: Vorschläge prüfen
       view_settings: KI-Einstellungen des Werks öffnen
     text:
       closing: |-
