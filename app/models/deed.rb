@@ -22,6 +22,8 @@
 #
 # Indexes
 #
+#  idx_deeds_on_collection_user_created_type                        (collection_id,user_id,created_at,deed_type)
+#  idx_deeds_on_created_type_user_collection                        (created_at,deed_type,user_id,collection_id)
 #  index_deeds_on_article_id                                        (article_id)
 #  index_deeds_on_collection_id_and_created_at                      (collection_id,created_at DESC)
 #  index_deeds_on_collection_id_and_deed_type_and_created_at        (collection_id,deed_type,created_at DESC)
