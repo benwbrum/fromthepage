@@ -21,8 +21,10 @@ class Work::SegmentationRunsController < WorkController
     @items = @run.items.map(&:review_json)
   end
 
-  # Remembers where the owner is in the review
+  # Remembers where the owner is in the review, unless the screen was drawn for an earlier run
   def update
+    return head :conflict unless params[:run_id].to_i == @run.id
+
     position = params.require(:review_position).to_i.clamp(1, @work.pages.count)
     @run.update!(review_position: position)
     head :no_content

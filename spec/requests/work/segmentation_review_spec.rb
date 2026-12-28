@@ -13,6 +13,10 @@ describe 'Split review' do
   let(:run_path) { collection_work_segmentation_run_path(owner, collection, work) }
   let(:items_path) { collection_work_segmentation_run_items_path(owner, collection, work) }
 
+  def item_path(item, run_id: run.id)
+    "#{items_path}/#{item.id}?run_id=#{run_id}"
+  end
+
   before { login_as owner }
 
   def json
@@ -26,7 +30,7 @@ describe 'Split review' do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('data-controller="segmentation-review"', I18n.t('work.segmentation_runs.show.heading'))
       expect(response.body).to include(CGI.escapeHTML(run.items.map(&:review_json).to_json))
-      expect(response.body).to include(%(data-segmentation-review-items-url-value="#{items_path}"))
+      expect(response.body).to include(%(data-segmentation-review-items-url-value="#{items_path}"), %(data-segmentation-review-run-id-value="#{run.id}"))
     end
 
     it 'opens where the owner left off' do
@@ -59,10 +63,17 @@ describe 'Split review' do
   end
 
   it 'remembers the page being reviewed, within the work' do
-    patch run_path, params: { review_position: 99 }, as: :json
+    patch run_path, params: { run_id: run.id, review_position: 99 }, as: :json
 
     expect(response).to have_http_status(:no_content)
     expect(run.reload.review_position).to eq(3)
+  end
+
+  it 'ignores a position from a screen drawn for another run' do
+    patch run_path, params: { run_id: run.id + 1, review_position: 2 }, as: :json
+
+    expect(response).to have_http_status(:conflict)
+    expect(run.reload.review_position).to be_nil
   end
 
   describe 'page details' do
@@ -100,7 +111,7 @@ describe 'Split review' do
 
   describe 'autosave' do
     it 'splits at a page' do
-      post items_path, params: { page_id: pages[1].id }, as: :json
+      post items_path, params: { run_id: run.id, page_id: pages[1].id }, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json['item']).to include('page_id' => pages[1].id, 'title' => '', 'title_source' => 'manual', 'break_source' => 'human')
@@ -108,13 +119,26 @@ describe 'Split review' do
     end
 
     it 'retitles a work' do
-      patch "#{items_path}/#{third.id}", params: { title: 'Moses Austin v Pascal Detchmendy' }, as: :json
+      patch item_path(third), params: { title: 'Moses Austin v Pascal Detchmendy' }, as: :json
 
       expect(json['item']).to include('title' => 'Moses Austin v Pascal Detchmendy', 'title_source' => 'edited')
     end
 
+    it 'clears a title, leaving the work to be titled' do
+      patch item_path(third), params: { title: '' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json['item']).to include('title' => '', 'title_source' => 'manual')
+    end
+
+    it 'needs a title to retitle' do
+      patch item_path(third), params: {}, as: :json
+
+      expect(response).to have_http_status(:bad_request)
+    end
+
     it 'merges a work into the one before' do
-      delete "#{items_path}/#{third.id}", as: :json
+      delete item_path(third), as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json['item']).to be_nil
@@ -122,7 +146,7 @@ describe 'Split review' do
     end
 
     it 'explains a change it refuses' do
-      delete "#{items_path}/#{first.id}", as: :json
+      delete item_path(first), as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(json['error']).to eq('The first work has no work before it to join')
@@ -130,14 +154,31 @@ describe 'Split review' do
 
     it 'refuses items of other runs' do
       other = create(:segmentation_run, work: work, user: owner, status: :discarded).segmentation_items.create!(page: pages[1])
-      patch "#{items_path}/#{other.id}", params: { title: 'x' }, as: :json
+      patch item_path(other), params: { title: 'x' }, as: :json
 
       expect(response).to have_http_status(:not_found)
     end
 
+    it 'refuses changes from a screen drawn for an earlier run, leaving the new run alone' do
+      run.update!(status: :discarded)
+      newer = create(:segmentation_run, work: work, user: owner, status: :ready)
+      newer.segmentation_items.create!(page: pages[0])
+      post items_path, params: { run_id: run.id, page_id: pages[1].id }, as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(json['error']).to eq(I18n.t('work.segmentation_runs.not_ready'))
+      expect(newer.items.count).to eq(1)
+    end
+
+    it 'refuses requests naming no run' do
+      post items_path, params: { page_id: pages[1].id }, as: :json
+
+      expect(response).to have_http_status(:conflict)
+    end
+
     it 'refuses splitting a page of another work' do
       other = create(:page, work: create(:work, collection: collection, owner_user_id: owner.id, pages: []), position: 2)
-      post items_path, params: { page_id: other.id }, as: :json
+      post items_path, params: { run_id: run.id, page_id: other.id }, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(json['error']).to eq('That page is not in this work')
@@ -145,7 +186,7 @@ describe 'Split review' do
 
     it 'refuses users who do not own the work' do
       login_as create(:unique_user, :owner)
-      post items_path, params: { page_id: pages[1].id }, as: :json
+      post items_path, params: { run_id: run.id, page_id: pages[1].id }, as: :json
 
       expect(run.items.count).to eq(2)
     end

@@ -20,7 +20,9 @@ class Segmentation::Retitle < ApplicationInteractor
 
   def perform
     with_reviewable_run(@run, @user) do
-      raise ArgumentError, 'That work is not part of this split' unless @item&.segmentation_run_id == @run.id && !@item.removed?
+      # Read under the run's lock: another change may have merged or deleted it since it was loaded
+      @item = @item && @run.segmentation_items.find_by(id: @item.id)
+      raise ArgumentError, 'That work is not part of this split' if @item.nil? || @item.removed?
 
       @item.assign_title(@title)
       @item.save!

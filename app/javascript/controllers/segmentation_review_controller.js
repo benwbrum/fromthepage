@@ -6,11 +6,14 @@ import { destroy, get, patch, post } from "@rails/request.js"
 // starts a proposed work. The owner splits, merges and retitles works; each change is saved as soon as it is made
 // and drawn once the server accepts it. The page thumbnails are built once and never redrawn, so a 2,000-page
 // reel stays responsive: splitting inserts a header before a page and merging removes one.
+//
+// Changes run one at a time, each against the state left by the one before, and every request names the run the
+// screen was drawn for, so a stale tab can't change a newer run.
 export default class extends Controller {
   static targets = ["list", "counts", "missing", "status", "undoButton", "pageLabel", "pageWork", "image", "text",
                     "splitButton", "mergeButton"]
-  static values = { pages: Array, items: Array, position: Number, runUrl: String, itemsUrl: String, pageUrl: String,
-                    thumbnailUrl: String, labels: Object }
+  static values = { pages: Array, items: Array, position: Number, runId: Number, runUrl: String, itemsUrl: String,
+                    pageUrl: String, thumbnailUrl: String, labels: Object }
 
   static UNDO_LIMIT = 50
 
@@ -178,7 +181,7 @@ export default class extends Controller {
         this.details.set(page.id, await response.json)
       }
     } catch (_error) {
-      this.textTarget.textContent = this.label("no_text")
+      if (this.pagesValue[this.selected]?.id === page.id) this.textTarget.textContent = this.label("no_text")
       return
     }
     if (this.pagesValue[this.selected]?.id !== page.id) return
@@ -191,7 +194,7 @@ export default class extends Controller {
   rememberPosition(position) {
     clearTimeout(this.positionTimer)
     this.positionTimer = setTimeout(() => {
-      patch(this.runUrlValue, { body: { review_position: position }, responseKind: "json" }).catch(() => {})
+      patch(this.runUrlValue, { body: { run_id: this.runIdValue, review_position: position }, responseKind: "json" }).catch(() => {})
     }, 1000)
   }
 
@@ -234,70 +237,101 @@ export default class extends Controller {
     else if (key === "m") this.mergeSelected()
   }
 
-  // Changes: each is saved in order, drawn once the server accepts it, and can be undone
+  // Changes: each is queued, decides what to send from the state left by the changes before it, is drawn once the
+  // server accepts it, and records how to undo it. Each resolves to whether it was saved.
 
   split(pageId, { title = null, record = true } = {}) {
-    if (this.items.has(pageId) || this.indexOf.get(pageId) === 0) return Promise.resolve()
+    return this.change(() => {
+      if (this.items.has(pageId) || this.indexOf.get(pageId) === 0) return null
 
-    return this.save(() => post(this.itemsUrlValue, { body: { page_id: pageId, title }, responseKind: "json" }), (data) => {
-      this.items.set(pageId, data.item)
-      this.insertHeader(data.item)
-      if (record) this.remember({ undo: () => this.merge(pageId, { record: false }) })
+      return {
+        send: () => post(this.itemsUrlValue, { body: { run_id: this.runIdValue, page_id: pageId, title }, responseKind: "json" }),
+        apply: (data) => {
+          this.items.set(pageId, data.item)
+          this.insertHeader(data.item)
+          if (record) this.remember(() => this.merge(pageId, { record: false }))
+        }
+      }
     })
   }
 
   merge(pageId, { record = true } = {}) {
-    const item = this.items.get(pageId)
-    if (!item || this.indexOf.get(pageId) === 0) return Promise.resolve()
+    return this.change(() => {
+      const item = this.items.get(pageId)
+      if (!item || this.indexOf.get(pageId) === 0) return null
 
-    return this.save(() => destroy(this.itemUrl(item), { responseKind: "json" }), () => {
-      this.items.delete(pageId)
-      this.removeHeader(pageId)
-      if (record) this.remember({ undo: () => this.split(pageId, { title: item.title, record: false }) })
+      return {
+        send: () => destroy(this.itemUrl(item), { responseKind: "json" }),
+        apply: () => {
+          this.items.delete(pageId)
+          this.removeHeader(pageId)
+          if (record) this.remember(() => this.split(pageId, { title: item.title, record: false }))
+        }
+      }
     })
   }
 
   retitle(pageId, title, { record = true } = {}) {
-    const item = this.items.get(pageId)
-    if (!item || item.title === title.trim()) {
-      this.refresh()
-      return Promise.resolve()
-    }
+    return this.change(() => {
+      const item = this.items.get(pageId)
+      if (!item || item.title === title.trim()) return null
 
-    const previous = item.title
-    return this.save(() => patch(this.itemUrl(item), { body: { title }, responseKind: "json" }), (data) => {
-      this.items.set(pageId, data.item)
-      if (record) this.remember({ undo: () => this.retitle(pageId, previous, { record: false }) })
+      const previous = item.title
+      return {
+        send: () => patch(this.itemUrl(item), { body: { run_id: this.runIdValue, title }, responseKind: "json" }),
+        apply: (data) => {
+          this.items.set(pageId, data.item)
+          if (record) this.remember(() => this.retitle(pageId, previous, { record: false }))
+        }
+      }
     })
   }
 
+  // Undoes the last change once its reverse is saved; if that fails, the change stays undoable
   undo() {
-    const change = this.history.pop()
-    if (change) change.undo()
-    this.refresh()
+    if (this.undoing || !this.history.length) return
+
+    this.undoing = true
+    const reverse = this.history[this.history.length - 1]
+    reverse().then((saved) => {
+      if (saved && this.history[this.history.length - 1] === reverse) this.history.pop()
+      this.undoing = false
+      this.refresh()
+    })
   }
 
-  remember(change) {
-    this.history.push(change)
+  remember(reverse) {
+    this.history.push(reverse)
     if (this.history.length > this.constructor.UNDO_LIMIT) this.history.shift()
   }
 
-  save(send, apply) {
-    this.queue = this.queue.then(async () => {
+  // plan() runs when the change's turn comes and returns { send, apply }, or null if there is nothing to do
+  change(plan) {
+    const result = this.queue.then(async () => {
+      const step = plan()
+      if (!step) {
+        this.refresh()
+        return true
+      }
+
       this.statusTarget.textContent = this.label("saving")
+      let saved = false
       try {
-        const response = await send()
+        const response = await step.send()
         const data = await response.json
         if (!response.ok) throw new Error(data?.error || response.statusCode)
 
-        apply(data)
+        step.apply(data)
         this.statusTarget.textContent = this.label("saved")
+        saved = true
       } catch (error) {
         this.statusTarget.textContent = this.label("save_failed", { error: error.message })
       }
       this.refresh()
+      return saved
     })
-    return this.queue
+    this.queue = result.catch(() => {})
+    return result
   }
 
   // Helpers
@@ -317,7 +351,7 @@ export default class extends Controller {
   }
 
   itemUrl(item) {
-    return `${this.itemsUrlValue}/${item.id}`
+    return `${this.itemsUrlValue}/${item.id}?run_id=${this.runIdValue}`
   }
 
   label(key, values = {}) {

@@ -74,6 +74,17 @@ describe 'Segmentation review actions' do
       expect(SegmentationItem.exists?(added.id)).to be(false)
     end
 
+    it 'refuses an item merged since it was loaded' do
+      stale = SegmentationItem.find(third.id)
+      merge(third)
+
+      expect(merge(stale).full_errors.message).to eq('That work is not part of this split')
+      added = Segmentation::Split.new(run: run, user: owner, page: pages[1]).call.item
+      stale_added = SegmentationItem.find(added.id)
+      merge(added)
+      expect(merge(stale_added).full_errors.message).to eq('That work is not part of this split')
+    end
+
     it 'refuses the first work, removed items and other runs’ items' do
       expect(merge(first).full_errors.message).to eq('The first work has no work before it to join')
 
@@ -96,6 +107,14 @@ describe 'Segmentation review actions' do
 
     it 'leaves a blanked title for the owner to fill in' do
       expect(retitle(third, '').item).to have_attributes(title: nil, title_source: 'manual')
+    end
+
+    it 'refuses an item merged since it was loaded' do
+      stale = SegmentationItem.find(third.id)
+      Segmentation::Merge.new(run: run, user: owner, item: third).call
+
+      expect(retitle(stale, 'x').full_errors.message).to eq('That work is not part of this split')
+      expect(third.reload.title).to eq('Third')
     end
 
     it 'refuses removed items' do

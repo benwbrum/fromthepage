@@ -22,6 +22,12 @@ describe Segmentation::Lib::ReviewPages do
     expect(described_class.preview_url(first.reload)).to eq('https://iiif.example.org/image/abc/full/!1600,1600/0/default.jpg')
   end
 
+  it 'asks an Image API 1 service for its native quality' do
+    ScCanvas.create!(page: first, sc_service_id: 'https://iiif.example.org/image/abc', sc_service_context: 'http://iiif.io/api/image/1/context.json')
+
+    expect(described_class.preview_url(first.reload)).to eq('https://iiif.example.org/image/abc/full/!1600,1600/0/native.jpg')
+  end
+
   it 'uses the canvas image when there is no image service' do
     ScCanvas.create!(page: first, sc_resource_id: 'https://iiif.example.org/abc.jpg')
 
