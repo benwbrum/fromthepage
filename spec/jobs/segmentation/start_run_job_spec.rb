@@ -27,6 +27,41 @@ describe Segmentation::StartRunJob do
     expect(run.reload).to be_analyzing
   end
 
+  it 'does not queue the analysis when the owner cancelled meanwhile' do
+    create(:ai_transcription, page_id: page.id, status: :finished)
+    allow(Segmentation::Lib::WorkTranscription).to receive(:complete?).and_wrap_original do |m, *args|
+      SegmentationRun.find(run.id).discard!
+      m.call(*args)
+    end
+
+    expect { perform }.not_to have_enqueued_job(Segmentation::AnalyzeJob)
+    expect(run.reload).to be_discarded
+  end
+
+  it 'stops checking once the owner cancelled' do
+    allow(Segmentation::Lib::WorkTranscription).to receive(:launch!) { SegmentationRun.find(run.id).discard! }
+
+    expect { perform }.not_to have_enqueued_job(described_class)
+  end
+
+  it 'fails the run and emails the owner when transcription cannot start' do
+    allow(Segmentation::Lib::WorkTranscription).to receive(:launch!).and_raise(StandardError, 'no credits')
+
+    expect { expect { perform }.to raise_error(StandardError, 'no credits') }
+      .to have_enqueued_mail(UserMailer, :segmentation_run_finished).with(run, 'failed')
+    expect(run.reload).to have_attributes(status: 'failed', error_message: 'no credits')
+  end
+
+  it 'keeps a cancelled run cancelled when transcription fails' do
+    allow(Segmentation::Lib::WorkTranscription).to receive(:launch!) do
+      SegmentationRun.find(run.id).discard!
+      raise StandardError, 'no credits'
+    end
+
+    expect { expect { perform }.to raise_error(StandardError) }.not_to have_enqueued_mail
+    expect(run.reload).to be_discarded
+  end
+
   it 'leaves runs that are no longer waiting alone' do
     run.update!(status: :failed)
 

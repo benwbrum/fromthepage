@@ -12,21 +12,43 @@ describe Segmentation::AnalyzeJob do
     described_class.new.perform(user_id: owner.id, run_id: run.id)
   end
 
-  it 'analyzes the run' do
-    allow(analyze).to receive(:call).and_return(instance_double(Segmentation::Analyze, success?: true))
+  it 'analyzes the run and emails the owner when the suggestions are ready' do
+    allow(analyze).to receive(:call) do
+      run.update!(status: :ready)
+      instance_double(Segmentation::Analyze, success?: true)
+    end
 
-    perform
+    expect { perform }.to have_enqueued_mail(UserMailer, :segmentation_run_finished).with(run, 'ready')
     expect(analyze).to have_received(:call)
   end
 
-  it 'records the failure on the run, without the API key, and re-raises' do
+  it 'sends nothing when the run was discarded while Gemini was working' do
+    allow(analyze).to receive(:call) do
+      run.update!(status: :discarded)
+      instance_double(Segmentation::Analyze, success?: true)
+    end
+
+    expect { perform }.not_to have_enqueued_mail(UserMailer, :segmentation_run_finished)
+  end
+
+  it 'records the failure on the run, without the API key, emails the owner and re-raises' do
     error = StandardError.new('HTTP 500 for https://generativelanguage.googleapis.com/v1beta/models/x?key=secret')
     allow(analyze).to receive(:call).and_return(instance_double(Segmentation::Analyze, success?: false, full_errors: error))
 
-    expect { perform }.to raise_error(error)
+    expect { expect { perform }.to raise_error(error) }.to have_enqueued_mail(UserMailer, :segmentation_run_finished)
     expect(run.reload).to be_failed
     expect(run.error_message).to include('key=[FILTERED]')
     expect(run.error_message).not_to include('secret')
+  end
+
+  it 'leaves a run discarded while Gemini was failing discarded, without an email' do
+    allow(analyze).to receive(:call) do
+      run.update!(status: :discarded)
+      instance_double(Segmentation::Analyze, success?: false, full_errors: StandardError.new('boom'))
+    end
+
+    expect { perform }.not_to have_enqueued_mail(UserMailer, :segmentation_run_finished)
+    expect(run.reload).to be_discarded
   end
 
   it 'skips runs that are not being analyzed' do

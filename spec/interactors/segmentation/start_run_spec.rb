@@ -26,7 +26,13 @@ describe Segmentation::StartRun do
   end
 
   it 'uses the default instructions when none are given' do
-    expect(start(instructions: '').run.title_instructions).to eq(Segmentation::Lib::PromptBuilder::DEFAULT_INSTRUCTIONS)
+    expect(start(instructions: " \n").run.title_instructions).to eq(Segmentation::Lib::PromptBuilder::DEFAULT_INSTRUCTIONS)
+  end
+
+  it 'saves the instructions on the collection for the next split' do
+    start
+
+    expect(collection.reload.segmentation_title_instructions).to eq('Title pattern: <date>')
   end
 
   it 'refuses a second run while one is active' do
@@ -37,9 +43,17 @@ describe Segmentation::StartRun do
     expect(result.full_errors.message).to eq('This work is already being split')
   end
 
-  it 'allows a new run once the last one has finished' do
+  it 'refuses a new run while suggestions wait for review' do
     start.run.update!(status: :ready)
 
+    expect(start.full_errors.message).to eq('This work is already being split')
+  end
+
+  it 'allows a new run once the last one failed or was discarded' do
+    start.run.update!(status: :failed)
+    expect(start).to be_success
+
+    SegmentationRun.where(work_id: work.id).last.discard!
     expect(start).to be_success
   end
 

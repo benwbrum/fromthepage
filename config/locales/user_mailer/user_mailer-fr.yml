@@ -70,6 +70,13 @@ fr:
       heading: La segmentation de « %{work} » est terminée
       subject: La segmentation de « %{work} » est terminée
       view_work: Voir l'œuvre
+    segmentation_run_finished:
+      failed_body: Nous n’avons pas pu trouver les séparations entre documents dans « %{work} » de la collection « %{collection} ». Vous pouvez réessayer depuis les paramètres d’IA de l’œuvre.
+      failed_subject: La division de « %{work} » a échoué
+      greeting: Bonjour %{user},
+      ready_body: Nous avons trouvé %{count} documents dans « %{work} » de la collection « %{collection} ». Vérifiez où chacun commence et son titre provisoire avant la création des nouvelles œuvres.
+      ready_subject: Les suggestions pour diviser « %{work} » sont prêtes
+      view_settings: Ouvrir les paramètres d’IA de l’œuvre
     text:
       closing: |-
         Merci,

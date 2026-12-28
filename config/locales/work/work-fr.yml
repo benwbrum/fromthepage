@@ -32,10 +32,6 @@ fr:
         pages: Pages
         queued: File d'attente
         retry: Réessayer les tâches ayant échoué
-        segment_collection: Segmenter la collection
-        segmentation: Segmenter la collection
-        segmentation_description: En téléversant un ensemble d'images (par exemple, un dossier) puis en le segmentant, nous suggérerons les endroits où les documents doivent être séparés en œuvres individuelles.
-        segmentation_tokens_used: Jetons utilisés pour la segmentation
         total_tokens_used: Nombre total de jetons utilisés
       segment:
         success: La tâche de segmentation a été lancée. Vous recevrez un e-mail lorsqu'elle sera terminée.
@@ -282,6 +278,27 @@ fr:
       work_described: Votre description a été enregistrée
     search:
       search_in_work: Rechercher dans le document
+    segmentation_runs:
+      create:
+        success: Recherche des séparations entre documents. Nous vous enverrons un courriel lorsque les suggestions seront prêtes à vérifier.
+      destroy:
+        success: Suggestions de division abandonnées.
+      section:
+        analyzing: Recherche des séparations entre documents et rédaction des titres…
+        cancel: Annuler
+        description: Si cette œuvre contient de nombreux documents, comme un dossier numérisé ou une bobine de microfilm, nous suggérerons où commence chaque document et rédigerons un titre pour chacun. Vous vérifiez les séparations et les titres avant la création des nouvelles œuvres.
+        discard: Abandonner les suggestions
+        discard_confirm: Abandonner ces suggestions ? Vous pourrez recommencer ensuite.
+        email_note: Nous vous enverrons un courriel lorsque les suggestions seront prêtes à vérifier.
+        failed: 'La dernière tentative a échoué : %{error}'
+        heading: Diviser en plusieurs œuvres
+        instructions_hint: Adaptez-les aux conventions de votre établissement. Chaque ligne décrit une partie de la convention.
+        instructions_label: Instructions pour les titres provisoires, avec des exemples
+        ready: "%{works} œuvres suggérées, dont %{titles} avec un titre provisoire."
+        start: Trouver les séparations entre documents
+        tokens_used: Jetons utilisés pour la segmentation
+        transcription_note: Les pages sans transcription par IA sont d’abord transcrites. Rien ne change pour les lecteurs tant que les nouvelles œuvres ne sont pas créées.
+        waiting: Transcription des pages avant la recherche des séparations entre documents…
     show:
       author_name: Nom de l'auteur
       description: Description
