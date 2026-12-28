@@ -110,7 +110,13 @@ module ApplicationHelper
 
     suppress_collection = false
     if options[:collection]
-      deeds = @collection.deeds.active.where(condition).order('deeds.created_at DESC').limit(limit)
+      # MariaDB can scan years of site-wide activity looking for 20 matches.
+      # Keep the collection and document set feeds on their date-ordered indexes.
+      deeds = @collection.deeds.active
+                         .from('deeds FORCE INDEX (index_deeds_on_collection_id_and_created_at, index_deeds_on_work_id_and_created_at)')
+                         .where(condition)
+                         .reorder(created_at: :desc)
+                         .limit(limit)
       suppress_collection = true
     else
       # restricting to visible collections first speeds up the query

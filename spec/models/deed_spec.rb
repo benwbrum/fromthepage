@@ -1,6 +1,11 @@
 require 'spec_helper'
 
 RSpec.describe Deed, type: :model do
+  describe 'statistics indexes' do
+    it { is_expected.to have_db_index(%i[collection_id user_id created_at deed_type]) }
+    it { is_expected.to have_db_index(%i[created_at deed_type user_id collection_id]) }
+  end
+
   context "associations" do
     it { should belong_to(:article).optional }
     it { should belong_to(:collection).optional }

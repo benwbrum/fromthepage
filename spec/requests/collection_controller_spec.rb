@@ -1053,5 +1053,25 @@ describe CollectionController do
       expect(response).to have_http_status(:ok)
       expect(response).to render_template(:_deeds)
     end
+
+    it 'limits the document set feed after filtering works, deed types and deleted users' do
+      work, other_work = collection.works
+      document_set = create(:document_set, :public, collection: collection, owner: owner, works: [work])
+      deleted = create(:unique_user, deleted: true)
+      deed = { collection_id: collection.id, work_id: work.id, user_id: user.id, deed_type: DeedType::PAGE_TRANSCRIPTION }
+      Deed.insert_all!([
+        deed.merge(created_at: 5.hours.ago, prerender: 'oldest'),
+        deed.merge(created_at: 4.hours.ago, prerender: 'newest eligible'),
+        deed.merge(created_at: 3.hours.ago, prerender: 'another work', work_id: other_work.id),
+        deed.merge(created_at: 2.hours.ago, prerender: 'excluded type', deed_type: DeedType::WORK_ADDED),
+        deed.merge(created_at: 1.hour.ago, prerender: 'deleted contributor', user_id: deleted.id)
+      ])
+
+      get collection_deeds_path(owner, document_set), params: params.merge(limit: 1), as: :turbo_stream
+
+      expect(response).to have_http_status(:ok)
+      entries = Nokogiri::HTML(response.body).css('.deed-short_content')
+      expect(entries.map { |entry| entry.text.strip }).to eq(['newest eligible'])
+    end
   end
 end
