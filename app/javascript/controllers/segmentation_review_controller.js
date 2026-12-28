@@ -11,7 +11,7 @@ import { destroy, get, patch, post } from "@rails/request.js"
 // screen was drawn for, so a stale tab can't change a newer run.
 export default class extends Controller {
   static targets = ["list", "counts", "missing", "status", "undoButton", "pageLabel", "pageWork", "image", "text",
-                    "splitButton", "mergeButton"]
+                    "splitButton", "mergeButton", "createForm", "createButton"]
   static values = { pages: Array, items: Array, position: Number, runId: Number, runUrl: String, itemsUrl: String,
                     pageUrl: String, thumbnailUrl: String, labels: Object }
 
@@ -131,6 +131,7 @@ export default class extends Controller {
     this.missingTarget.textContent = missing.length ? this.label("missing_titles", { count: missing.length }) : this.label("all_titled")
     this.missingTarget.classList.toggle("is-missing", missing.length > 0)
     this.undoButtonTarget.disabled = this.history.length === 0
+    this.createButtonTarget.disabled = this.creating === true
     if (this.selected !== undefined) this.showSelection()
   }
 
@@ -332,6 +333,27 @@ export default class extends Controller {
     })
     this.queue = result.catch(() => {})
     return result
+  }
+
+  // Creating the works: waits for the changes still being saved (a title typed just before is saved as its box
+  // loses focus), then asks before submitting, or goes to the first work still without a title
+  async createWorks(event) {
+    event.preventDefault()
+    if (this.creating) return
+
+    this.creating = true
+    this.refresh()
+    await this.queue
+    this.creating = false
+    this.refresh()
+
+    if (this.missingTitles().length) {
+      this.goToMissing(event)
+    } else if (window.confirm(this.label("create_confirm", { count: this.starts().length }))) {
+      this.creating = true
+      this.refresh()
+      this.createFormTarget.submit()
+    }
   }
 
   // Helpers

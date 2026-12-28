@@ -62,4 +62,30 @@ describe 'ExportService#export_page_details_as_csv' do
       end
     end
   end
+
+  describe 'split works (#6161)' do
+    let(:run) { create(:segmentation_run, work: nil, user: owner, status: :created, source_title: 'Reel 50409', source_work_id: 77) }
+
+    it 'adds no provenance columns when no work was split' do
+      expect(CSV.parse(export_page_details_as_csv(work), headers: true).headers).not_to include('Original Work Title')
+    end
+
+    it 'gives each page its position in the original' do
+      work.update!(segmentation_run_id: run.id, split_from_position: 34, split_page_count: 2)
+      csv = CSV.parse(export_page_details_as_csv(work), headers: true)
+
+      expect(csv.map { |row| row.to_h.values_at('Page Title', 'Original Work Title', 'Original Work ID', 'Original Pages', 'Original Page Position') })
+        .to eq([['Page 1', 'Reel 50409', '77', '34–35', '34'], ['Page 2', 'Reel 50409', '77', '34–35', '35']])
+    end
+
+    it 'leaves positions blank once pages were added or deleted' do
+      work.update!(segmentation_run_id: run.id, split_from_position: 34, split_page_count: 3)
+      csv = CSV.parse(export_page_details_as_csv(collection), headers: true)
+
+      rows = csv.select { |row| row['Work FromThePage ID'] == work.id.to_s }
+      expect(rows.map { |row| row.to_h.values_at('Original Work Title', 'Original Pages', 'Original Page Position') })
+        .to eq([['Reel 50409', '', '']] * 2)
+      expect(csv.reject { |row| row['Work FromThePage ID'] == work.id.to_s }.map { |row| row['Original Work Title'] }).to all(eq(''))
+    end
+  end
 end

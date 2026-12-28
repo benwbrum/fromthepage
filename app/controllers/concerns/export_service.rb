@@ -1016,7 +1016,7 @@ module ExportService
     # page_source can be either a Collection or a Work
     if page_source.is_a?(Collection)
       collection = page_source
-      works = collection.works.includes(:work_statistic, :sc_manifest, :document_sets, pages: [:notes, { page_versions: :user }, { deeds: :user }])
+      works = collection.works.includes(:work_statistic, :sc_manifest, :document_sets, :provenance_run, pages: [:notes, { page_versions: :user }, { deeds: :user }])
     elsif page_source.is_a?(Work)
       collection = page_source.collection
       works = [page_source].each { |w| w.pages.includes(:notes, { page_versions: :user }, { deeds: :user }) }
@@ -1055,6 +1055,11 @@ module ExportService
       'Work Creation Date'
     ]
 
+    # Where split works came from (#6161)
+    provenance = Segmentation::Lib::Provenance
+    include_provenance = provenance.any?(works)
+    work_headers += provenance::HEADERS + [provenance::PAGE_POSITION_HEADER] if include_provenance
+
     # Get metadata headers from work original_metadata
     raw_metadata_strings = works.pluck(:original_metadata)
     metadata_headers = raw_metadata_strings
@@ -1087,6 +1092,10 @@ module ExportService
           work.uploaded_filename,
           work.created_on
         ]
+        if include_provenance
+          positions = provenance.positions(work, work.pages.size)
+          work_data += provenance.work_values(work, positions)
+        end
 
         # Add work metadata
         work_metadata_values = []
@@ -1102,7 +1111,7 @@ module ExportService
         end
 
         # Iterate through each page in the work
-        work.pages.each do |page|
+        work.pages.each_with_index do |page, index|
           page_url = collection_display_page_url(collection.owner, collection, work, page)
 
           # Get page contributors
@@ -1123,7 +1132,10 @@ module ExportService
             page.updated_at
           ]
 
-          csv << (page_data + work_data + work_metadata_values)
+          page_work_data = work_data
+          page_work_data += [positions && (positions.first + index)] if include_provenance
+
+          csv << (page_data + page_work_data + work_metadata_values)
         end
       end
     end

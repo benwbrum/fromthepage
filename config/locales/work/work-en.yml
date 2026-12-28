@@ -281,12 +281,19 @@ en:
     segmentation_runs:
       create:
         success: Finding document breaks. We'll email you when the suggestions are ready to review.
+      create_works:
+        stale: These suggestions changed in another tab. Check them again before creating the works.
+        success: Creating the works. Refresh this page to see when they're done.
       destroy:
         success: Split suggestions discarded.
       not_ready: These suggestions aren't open for review.
       section:
         analyzing: Finding document breaks and drafting titles…
         cancel: Cancel
+        create_failed: 'Creating the works failed, and nothing was changed: %{error}'
+        created: This work was split into %{works} works on %{date}.
+        creating: Creating %{works} works…
+        creating_note: Refresh this page to see when they're done. The split can't be changed meanwhile.
         description: If this work holds many documents, such as a scanned folder or a microfilm reel, we'll suggest where each document starts and draft a title for it. You review the breaks and titles before the new works are created.
         discard: Discard suggestions
         discard_confirm: Discard these suggestions? You can start again afterwards.
@@ -300,16 +307,17 @@ en:
         start: Find document breaks
         tokens_used: Segmentation tokens used
         transcription_note: Pages without an AI transcription are transcribed first. Nothing changes for readers until the new works are created.
+        view_works: View the collection
         waiting: Transcribing pages before finding document breaks…
       show:
         create_works: Create works
-        create_works_soon: Creating the works comes in the next step of this feature.
         heading: Review split
         js:
           added_by_you: Added by you
           ai_draft: AI draft
           ai_text: AI text
           all_titled: Every work has a title
+          create_confirm: Create %{count} works? The pages move into the new works, and this can't be undone here.
           edited_by_you: Edited by you
           loading: Loading…
           merge: Merge ↑

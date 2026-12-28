@@ -2,7 +2,7 @@
 -content_for :layout_tier, 'wide'
 -settings_path = edit_collection_work_ai_transcriptions_path(@collection.owner, @collection, @work)
 -run_path = collection_work_segmentation_run_path(@collection.owner, @collection, @work)
--labels = { added_by_you: t('.js.added_by_you'), ai_draft: t('.js.ai_draft'), all_titled: t('.js.all_titled'), edited_by_you: t('.js.edited_by_you'), loading: t('.js.loading'), merge: t('.js.merge'), missing_titles: t('.js.missing_titles'), needs_title: t('.js.needs_title'), no_text: t('.js.no_text'), page_in_work: t('.js.page_in_work'), page_label: t('.js.page_label'), page_single: t('.js.page_single'), pages_count: t('.js.pages_count'), pages_range: t('.js.pages_range'), restore: t('.js.restore'), save_failed: t('.js.save_failed'), saved: t('.js.saved'), saving: t('.js.saving'), title_label: t('.js.title_label'), title_placeholder: t('.js.title_placeholder'), work_label: t('.js.work_label'), works_count: t('.js.works_count') }
+-labels = { added_by_you: t('.js.added_by_you'), ai_draft: t('.js.ai_draft'), all_titled: t('.js.all_titled'), create_confirm: t('.js.create_confirm'), edited_by_you: t('.js.edited_by_you'), loading: t('.js.loading'), merge: t('.js.merge'), missing_titles: t('.js.missing_titles'), needs_title: t('.js.needs_title'), no_text: t('.js.no_text'), page_in_work: t('.js.page_in_work'), page_label: t('.js.page_label'), page_single: t('.js.page_single'), pages_count: t('.js.pages_count'), pages_range: t('.js.pages_range'), restore: t('.js.restore'), save_failed: t('.js.save_failed'), saved: t('.js.saved'), saving: t('.js.saving'), title_label: t('.js.title_label'), title_placeholder: t('.js.title_placeholder'), work_label: t('.js.work_label'), works_count: t('.js.works_count') }
 
 .segmentation-review(data-controller='segmentation-review'
   data-segmentation-review-pages-value=@pages.to_json
@@ -29,7 +29,9 @@
       a.segmentation-review_missing(href='#' data-segmentation-review-target='missing' data-action='segmentation-review#goToMissing')
       span.segmentation-review_status(role='status' aria-live='polite' data-segmentation-review-target='status')
       button.button.outline(type='button' data-segmentation-review-target='undoButton' data-action='segmentation-review#undo' disabled=true) =t('.js.undo')
-      button.button.action-btn(type='button' disabled=true title=t('.create_works_soon')) =t('.create_works')
+      =form_tag create_works_collection_work_segmentation_run_path(@collection.owner, @collection, @work), method: :post, class: 'segmentation-review_create', data: { segmentation_review_target: 'createForm', action: 'submit->segmentation-review#createWorks' } do
+        =hidden_field_tag :run_id, @run.id
+        button.button.action-btn(type='submit' data-segmentation-review-target='createButton') =t('.create_works')
 
   .segmentation-review_body
     .segmentation-review_list(tabindex='0' aria-label=t('.list_label') data-segmentation-review-target='list')

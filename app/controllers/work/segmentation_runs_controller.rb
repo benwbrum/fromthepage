@@ -2,7 +2,7 @@
 class Work::SegmentationRunsController < WorkController
   before_action :authorized?
   before_action :require_segmentation_feature
-  before_action :load_reviewable_run, only: %i[show update page_details page_thumbnail]
+  before_action :load_reviewable_run, only: %i[show update page_details page_thumbnail create_works]
 
   def create
     result = Segmentation::StartRun.new(work: @work, user: current_user, title_instructions: params[:title_instructions]).call
@@ -45,6 +45,19 @@ class Work::SegmentationRunsController < WorkController
     return head :not_found if url.blank?
 
     redirect_to url, allow_other_host: true
+  end
+
+  # Accepts the reviewed split and queues the works to be created
+  def create_works
+    review_path = collection_work_segmentation_run_path(@collection.owner, @collection, @work)
+    return redirect_to(review_path, alert: t('.stale')) unless params[:run_id].to_i == @run.id
+
+    result = Segmentation::StartCreatingWorks.new(run: @run, user: current_user).call
+    if result.success?
+      redirect_to edit_collection_work_ai_transcriptions_path(@collection.owner, @collection, @work), notice: t('.success')
+    else
+      redirect_to review_path, alert: result.full_errors.message
+    end
   end
 
   def destroy

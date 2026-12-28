@@ -281,12 +281,19 @@ pt:
     segmentation_runs:
       create:
         success: Procurando as divisões entre documentos. Enviaremos um e-mail quando as sugestões estiverem prontas para revisão.
+      create_works:
+        stale: Estas sugestões mudaram em outra aba. Revise-as novamente antes de criar as obras.
+        success: Criando as obras. Atualize esta página para ver quando estiverem prontas.
       destroy:
         success: Sugestões de divisão descartadas.
       not_ready: Estas sugestões não podem mais ser revisadas.
       section:
         analyzing: Procurando as divisões entre documentos e redigindo títulos…
         cancel: Cancelar
+        create_failed: 'Não foi possível criar as obras, e nada foi alterado: %{error}'
+        created: Esta obra foi dividida em %{works} obras em %{date}.
+        creating: Criando %{works} obras…
+        creating_note: Atualize esta página para ver quando estiverem prontas. A divisão não pode ser alterada enquanto isso.
         description: Se esta obra contém muitos documentos, como uma pasta digitalizada ou um rolo de microfilme, sugeriremos onde cada documento começa e redigiremos um título para ele. Você revisa as divisões e os títulos antes que as novas obras sejam criadas.
         discard: Descartar sugestões
         discard_confirm: Descartar estas sugestões? Você pode começar de novo depois.
@@ -300,16 +307,17 @@ pt:
         start: Encontrar divisões entre documentos
         tokens_used: Tokens usados na segmentação
         transcription_note: As páginas sem transcrição por IA são transcritas primeiro. Nada muda para os leitores até que as novas obras sejam criadas.
+        view_works: Ver a coleção
         waiting: Transcrevendo as páginas antes de procurar as divisões entre documentos…
       show:
         create_works: Criar obras
-        create_works_soon: A criação das obras vem na próxima etapa deste recurso.
         heading: Revisar divisão
         js:
           added_by_you: Adicionado por você
           ai_draft: Rascunho da IA
           ai_text: Texto da IA
           all_titled: Todas as obras têm título
+          create_confirm: Criar %{count} obras? As páginas são movidas para as novas obras, e isso não pode ser desfeito aqui.
           edited_by_you: Editado por você
           loading: Carregando…
           merge: Juntar ↑

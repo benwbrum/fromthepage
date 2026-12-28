@@ -7,13 +7,23 @@ h3 =t('.heading')
     strong =run.waiting? ? t('.waiting') : t('.analyzing')
   p =t('.email_note')
   =button_to t('.cancel'), run_path, method: :delete, class: 'button outline'
+-elsif run&.creating?
+  p
+    strong =t('.creating', works: run.items.count)
+  p.fglight =t('.creating_note')
 -elsif run&.ready?
   -items = run.items
+  -if run.error_message.present?
+    p.fglight =t('.create_failed', error: run.error_message.truncate(300))
   p =t('.ready', works: items.count, titles: items.where.not(title: nil).count)
   .flex-toolbar_group
     =link_to t('.review'), run_path, class: 'button action-btn'
     =button_to t('.discard'), run_path, method: :delete, class: 'button outline', data: { confirm: t('.discard_confirm') }
 -else
+  -if run&.created?
+    p
+      =>t('.created', works: run.created_works.count, date: l(run.works_created_at.to_date, format: :long))
+      =link_to t('.view_works'), collection_path(work.collection.owner, work.collection)
   p =t('.description')
   -if run&.failed?
     p.fglight =t('.failed', error: run.error_message.to_s.truncate(300))

@@ -2,18 +2,24 @@
 #
 # Table name: segmentation_runs
 #
-#  id                 :bigint           not null, primary key
-#  analyzed_at        :datetime
-#  error_message      :text(65535)
-#  model              :string(255)      not null
-#  review_position    :integer
-#  status             :string(255)      default("waiting"), not null
-#  thinking_level     :string(255)
-#  title_instructions :text(65535)
-#  created_at         :datetime         not null
-#  updated_at         :datetime         not null
-#  user_id            :integer
-#  work_id            :integer
+#  id                       :bigint           not null, primary key
+#  analyzed_at              :datetime
+#  error_message            :text(65535)
+#  model                    :string(255)      not null
+#  review_position          :integer
+#  source_identifier        :string(255)
+#  source_page_count        :integer
+#  source_title             :string(1028)
+#  source_uploaded_filename :string(255)
+#  status                   :string(255)      default("waiting"), not null
+#  thinking_level           :string(255)
+#  title_instructions       :text(65535)
+#  works_created_at         :datetime
+#  created_at               :datetime         not null
+#  updated_at               :datetime         not null
+#  source_work_id           :integer
+#  user_id                  :integer
+#  work_id                  :integer
 #
 # Indexes
 #
@@ -35,6 +41,11 @@
 # - ready:     items are ready for the owner to review
 # - failed:    analysis failed; error_message says why
 # - discarded: the owner cancelled it or threw its suggestions away
+# - creating:  the owner accepted the suggestions; Segmentation::CreateWorksJob is creating the works
+# - created:   the works exist; each item's work is the work it became
+#
+# When the works are created the run keeps a snapshot of the source work (source_*), so exports can still name the
+# original after it is renamed or deleted.
 class SegmentationRun < ApplicationRecord
   # See the warning in lib/gemini/model_support.rb before changing the model or thinking level (#6161)
   MODEL = 'gemini-3.7-flash'.freeze
@@ -50,13 +61,17 @@ class SegmentationRun < ApplicationRecord
     analyzing: 'analyzing',
     ready: 'ready',
     failed: 'failed',
-    discarded: 'discarded'
+    discarded: 'discarded',
+    creating: 'creating',
+    created: 'created'
   }, default: :waiting
 
-  # Being worked on in the background
+  # Being analyzed in the background
   ACTIVE_STATUSES = %w[waiting analyzing].freeze
+  # Can still be cancelled or thrown away, or fail
+  DISCARDABLE_STATUSES = (ACTIVE_STATUSES + %w[ready]).freeze
   # Holding the work: a new run can't start until this one is finished with or discarded
-  UNFINISHED_STATUSES = (ACTIVE_STATUSES + %w[ready]).freeze
+  UNFINISHED_STATUSES = (DISCARDABLE_STATUSES + %w[creating]).freeze
 
   scope :active, -> { where(status: ACTIVE_STATUSES) }
   scope :unfinished, -> { where(status: UNFINISHED_STATUSES) }
@@ -95,13 +110,22 @@ class SegmentationRun < ApplicationRecord
   # Cancels a run in the background or throws away its suggestions. A Gemini call already under way still
   # finishes, but no further window is sent and the answer is dropped (Segmentation::Analyze).
   def discard!
-    transition!(from: UNFINISHED_STATUSES, to: :discarded)
+    transition!(from: DISCARDABLE_STATUSES, to: :discarded)
   end
 
   # Leaves a discarded run discarded
   def fail!(message)
-    transition!(from: UNFINISHED_STATUSES, to: :failed,
-                error_message: AiTranscription::Lib::ErrorMessageSanitizer.sanitize(message.to_s).truncate(10_000))
+    transition!(from: DISCARDABLE_STATUSES, to: :failed, error_message: clean_error(message))
+  end
+
+  # Creating the works failed and changed nothing: the owner can review again and retry
+  def reopen_for_review!(message)
+    transition!(from: :creating, to: :ready, error_message: clean_error(message))
+  end
+
+  # The works this run created, in page order
+  def created_works
+    Work.where(id: segmentation_items.where.not(work_id: nil).select(:work_id)).reorder(:id)
   end
 
   # Emails the owner that the run is ready to review or has failed. The email is dropped if the run has moved on
@@ -110,5 +134,11 @@ class SegmentationRun < ApplicationRecord
     return unless user && work && (ready? || failed?)
 
     UserMailer.segmentation_run_finished(self, status).deliver_later
+  end
+
+  private
+
+  def clean_error(message)
+    AiTranscription::Lib::ErrorMessageSanitizer.sanitize(message.to_s).truncate(10_000)
   end
 end

@@ -92,4 +92,20 @@ describe 'split review screen', js: true do
     saved
     expect(eventually { run.reload.review_position == 2 }).to be(true)
   end
+
+  it 'saves a title typed just before creating the works, then creates them' do
+    find('.segmentation-review_frame[data-index="1"]').click
+    click_button 'Split here'
+    saved
+    click_button 'Create works'
+    expect(page).to have_css('.segmentation-review_frame.is-selected[data-index="1"]')
+    expect(run.reload).to be_ready
+
+    title_box(2).fill_in(with: "Israel Dodge's answer")
+    accept_confirm('Create 3 works?') { click_button 'Create works' }
+
+    expect(page).to have_content(I18n.t('work.segmentation_runs.create_works.success'))
+    expect(run.reload).to be_creating
+    expect(run.items.map(&:title)).to eq(['Dodge v James', "Israel Dodge's answer", 'Austin v Detchmendy'])
+  end
 end

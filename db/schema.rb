@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -874,8 +874,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "removed", default: false, null: false
+    t.integer "work_id"
     t.index ["page_id"], name: "index_segmentation_items_on_page_id"
     t.index ["segmentation_run_id", "page_id"], name: "index_segmentation_items_on_segmentation_run_id_and_page_id", unique: true
+    t.index ["work_id"], name: "index_segmentation_items_on_work_id"
   end
 
   create_table "segmentation_logs", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
@@ -910,6 +912,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "review_position"
+    t.integer "source_work_id"
+    t.string "source_title", limit: 1028
+    t.string "source_identifier"
+    t.string "source_uploaded_filename"
+    t.integer "source_page_count"
+    t.datetime "works_created_at"
     t.index ["user_id"], name: "index_segmentation_runs_on_user_id"
     t.index ["work_id", "status"], name: "index_segmentation_runs_on_work_id_and_status"
   end
@@ -1583,10 +1591,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
     t.boolean "edit_metadata_after_split", default: false, null: false
     t.integer "split_from_work_id"
     t.datetime "updated_at", default: -> { "current_timestamp(6)" }, null: false
+    t.bigint "segmentation_run_id"
+    t.integer "split_from_position"
+    t.integer "split_page_count"
     t.index ["collection_id", "title"], name: "index_works_on_collection_id_and_title", length: { title: 255 }
     t.index ["collection_id"], name: "index_works_on_collection_id"
     t.index ["metadata_description_version_id"], name: "index_works_on_metadata_description_version_id"
     t.index ["owner_user_id"], name: "index_works_on_owner_user_id"
+    t.index ["segmentation_run_id"], name: "index_works_on_segmentation_run_id"
     t.index ["slug"], name: "index_works_on_slug", unique: true
     t.index ["split_from_work_id"], name: "index_works_on_split_from_work_id"
   end
@@ -1623,6 +1635,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
   add_foreign_key "quality_samplings", "users"
   add_foreign_key "segmentation_items", "pages", on_delete: :cascade
   add_foreign_key "segmentation_items", "segmentation_runs", on_delete: :cascade
+  add_foreign_key "segmentation_items", "works", on_delete: :nullify
   add_foreign_key "segmentation_logs", "pages", on_delete: :cascade
   add_foreign_key "segmentation_logs", "segmentation_runs", on_delete: :cascade
   add_foreign_key "segmentation_runs", "users", on_delete: :nullify
@@ -1638,6 +1651,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
   add_foreign_key "thredded_user_post_notifications", "users", on_delete: :cascade
   add_foreign_key "work_facets", "works"
   add_foreign_key "works", "metadata_description_versions"
+  add_foreign_key "works", "segmentation_runs", on_delete: :nullify
   add_foreign_key "subject_heading_inventories", "transcription_fields", on_delete: :cascade
   add_foreign_key "subject_heading_validations", "transcription_fields", on_delete: :cascade
   add_foreign_key "subject_headings", "subject_heading_inventories", on_delete: :cascade

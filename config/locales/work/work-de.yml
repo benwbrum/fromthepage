@@ -281,12 +281,19 @@ de:
     segmentation_runs:
       create:
         success: Dokumentgrenzen werden gesucht. Wir senden Ihnen eine E-Mail, sobald die Vorschläge zur Prüfung bereit sind.
+      create_works:
+        stale: Diese Vorschläge wurden in einem anderen Tab geändert. Prüfen Sie sie erneut, bevor Sie die Werke erstellen.
+        success: Die Werke werden erstellt. Laden Sie diese Seite neu, um zu sehen, wann sie fertig sind.
       destroy:
         success: Aufteilungsvorschläge verworfen.
       not_ready: Diese Vorschläge können nicht mehr geprüft werden.
       section:
         analyzing: Dokumentgrenzen werden gesucht und Titel entworfen…
         cancel: Abbrechen
+        create_failed: 'Das Erstellen der Werke ist fehlgeschlagen; es wurde nichts geändert: %{error}'
+        created: Dieses Werk wurde am %{date} in %{works} Werke aufgeteilt.
+        creating: "%{works} Werke werden erstellt…"
+        creating_note: Laden Sie diese Seite neu, um zu sehen, wann sie fertig sind. Die Aufteilung kann währenddessen nicht geändert werden.
         description: Wenn dieses Werk viele Dokumente enthält, etwa einen gescannten Ordner oder eine Mikrofilmrolle, schlagen wir vor, wo jedes Dokument beginnt, und entwerfen einen Titel dafür. Sie prüfen die Grenzen und Titel, bevor die neuen Werke erstellt werden.
         discard: Vorschläge verwerfen
         discard_confirm: Diese Vorschläge verwerfen? Sie können danach neu beginnen.
@@ -300,16 +307,17 @@ de:
         start: Dokumentgrenzen finden
         tokens_used: Für die Segmentierung verwendete Tokens
         transcription_note: Seiten ohne KI-Transkription werden zuerst transkribiert. Für Leser ändert sich nichts, bis die neuen Werke erstellt sind.
+        view_works: Sammlung ansehen
         waiting: Seiten werden vor der Suche nach Dokumentgrenzen transkribiert…
       show:
         create_works: Werke erstellen
-        create_works_soon: Das Erstellen der Werke folgt im nächsten Schritt dieser Funktion.
         heading: Aufteilung prüfen
         js:
           added_by_you: Von Ihnen hinzugefügt
           ai_draft: KI-Entwurf
           ai_text: KI-Text
           all_titled: Jedes Werk hat einen Titel
+          create_confirm: "%{count} Werke erstellen? Die Seiten werden in die neuen Werke verschoben; dies kann hier nicht rückgängig gemacht werden."
           edited_by_you: Von Ihnen bearbeitet
           loading: Wird geladen…
           merge: Zusammenführen ↑
