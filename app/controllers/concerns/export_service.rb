@@ -1016,10 +1016,10 @@ module ExportService
     # page_source can be either a Collection or a Work
     if page_source.is_a?(Collection)
       collection = page_source
-      works = collection.works.includes(:work_statistic, :sc_manifest, :document_sets, :provenance_run, pages: [:notes, { page_versions: :user }, { deeds: :user }])
+      works = collection.works.includes(:work_statistic, :sc_manifest, :document_sets, pages: [:page_origin, :notes, { page_versions: :user }, { deeds: :user }])
     elsif page_source.is_a?(Work)
       collection = page_source.collection
-      works = [page_source].each { |w| w.pages.includes(:notes, { page_versions: :user }, { deeds: :user }) }
+      works = [page_source].each { |w| w.pages.includes(:page_origin, :notes, { page_versions: :user }, { deeds: :user }) }
     else
       return ''
     end
@@ -1057,7 +1057,8 @@ module ExportService
 
     # Where split works came from (#6161)
     provenance = Segmentation::Lib::Provenance
-    include_provenance = provenance.any?(works)
+    provenance_values = provenance.work_values(works)
+    include_provenance = provenance_values.any?
     work_headers += provenance::HEADERS + [provenance::PAGE_POSITION_HEADER] if include_provenance
 
     # Get metadata headers from work original_metadata
@@ -1092,10 +1093,7 @@ module ExportService
           work.uploaded_filename,
           work.created_on
         ]
-        if include_provenance
-          positions = provenance.positions(work, work.pages.size)
-          work_data += provenance.work_values(work, positions)
-        end
+        work_data += provenance_values[work.id] || provenance.blank if include_provenance
 
         # Add work metadata
         work_metadata_values = []
@@ -1111,7 +1109,7 @@ module ExportService
         end
 
         # Iterate through each page in the work
-        work.pages.each_with_index do |page, index|
+        work.pages.each do |page|
           page_url = collection_display_page_url(collection.owner, collection, work, page)
 
           # Get page contributors
@@ -1133,7 +1131,7 @@ module ExportService
           ]
 
           page_work_data = work_data
-          page_work_data += [positions && (positions.first + index)] if include_provenance
+          page_work_data += [page.page_origin&.original_position] if include_provenance
 
           csv << (page_data + page_work_data + work_metadata_values)
         end

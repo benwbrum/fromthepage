@@ -332,6 +332,7 @@ pt:
           pages_count: 'Páginas: %{count}'
           pages_range: pp. %{first}–%{last}
           previous: "‹ Anterior"
+          reload_first: Uma alteração não foi salva. Atualize esta página para ver a divisão salva antes de criar as obras.
           restore: Restaurar rascunho da IA
           save_failed: 'Não foi possível salvar: %{error}'
           saved: Todas as alterações salvas

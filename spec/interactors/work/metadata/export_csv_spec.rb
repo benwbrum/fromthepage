@@ -164,9 +164,10 @@ describe Work::Metadata::ExportCsv do
 
     it 'names the original and the pages the work had in it, from the first split' do
       run = create(:segmentation_run, work: nil, user: owner, status: :created, source_title: 'Reel 50409', source_work_id: 77)
-      create(:page, work: work_2, position: 1)
-      create(:page, work: work_2, position: 2)
-      work_2.update!(segmentation_run_id: run.id, split_from_position: 34, split_page_count: 2)
+      [35, 34].each_with_index do |position, index|
+        PageOrigin.create!(page: create(:page, work: work_2, position: index + 1), segmentation_run: run, original_position: position)
+      end
+      create(:page, work: work_2, position: 3)
 
       expect(csv.headers).to include('*Original Work Title*', '*Original Work ID*', '*Original Pages*')
       row = csv.find { |candidate| candidate['*FromThePage ID*'] == work_2.id.to_s }
@@ -174,10 +175,6 @@ describe Work::Metadata::ExportCsv do
         .to eq('*Original Work Title*' => 'Reel 50409', '*Original Work ID*' => '77', '*Original Pages*' => '34–35')
       other = csv.find { |candidate| candidate['*FromThePage ID*'] == work_1.id.to_s }
       expect(other['*Original Work Title*']).to eq('')
-
-      create(:page, work: work_2, position: 3)
-      expect(CSV.parse(described_class.new(collection: collection, works: collection.works).call.csv_string, headers: true)
-        .find { |candidate| candidate['*FromThePage ID*'] == work_2.id.to_s }['*Original Pages*']).to eq('')
     end
   end
 end

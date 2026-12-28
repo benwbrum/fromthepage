@@ -46,7 +46,6 @@ class Work::Metadata::ExportCsv < ApplicationInteractor
                              :document_sets,
                              :work_statistic,
                              :sc_manifest,
-                             :provenance_run,
                              :deeds,
                              :ai_work_metadata,
                              { metadata_description_versions: :user }
@@ -66,7 +65,8 @@ class Work::Metadata::ExportCsv < ApplicationInteractor
       ai_draft_headers.unshift('*AI Draft Provenance*') if include_ai_drafts
       # Where split works came from (#6161)
       provenance = Segmentation::Lib::Provenance
-      include_provenance = provenance.any?(works_scope)
+      provenance_values = provenance.work_values(works_scope)
+      include_provenance = provenance_values.any?
       provenance_headers = include_provenance ? provenance::HEADERS.map { |header| "*#{header}*" } : []
 
       csv << STATIC_HEADERS + provenance_headers + metadata_headers + STATIC_DESCRIPTION_HEADERS + described_headers + ai_draft_headers
@@ -96,7 +96,7 @@ class Work::Metadata::ExportCsv < ApplicationInteractor
           work_users,
           contributors_real_names
         ]
-        row.concat(provenance.work_values(work, provenance.positions(work))) if include_provenance
+        row.concat(provenance_values[work.id] || provenance.blank) if include_provenance
 
         if work.original_metadata.present?
           metadata = {}

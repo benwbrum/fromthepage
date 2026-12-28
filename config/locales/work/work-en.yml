@@ -332,6 +332,7 @@ en:
           pages_count: 'Pages: %{count}'
           pages_range: pp. %{first}–%{last}
           previous: "‹ Previous"
+          reload_first: A change wasn't saved. Reload this page to see the saved split before creating the works.
           restore: Restore AI draft
           save_failed: 'Couldn''t save: %{error}'
           saved: All changes saved

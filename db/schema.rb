@@ -699,6 +699,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
     t.index ["controller", "view"], name: "index_page_blocks_on_controller_and_view"
   end
 
+  create_table "page_origins", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "page_id", null: false
+    t.bigint "segmentation_run_id", null: false
+    t.integer "original_position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["page_id"], name: "index_page_origins_on_page_id", unique: true
+    t.index ["segmentation_run_id"], name: "index_page_origins_on_segmentation_run_id"
+  end
+
   create_table "page_versions", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
     t.string "title"
     t.text "transcription", size: :medium, collation: "utf8mb4_unicode_ci"
@@ -1591,14 +1601,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
     t.boolean "edit_metadata_after_split", default: false, null: false
     t.integer "split_from_work_id"
     t.datetime "updated_at", default: -> { "current_timestamp(6)" }, null: false
-    t.bigint "segmentation_run_id"
-    t.integer "split_from_position"
-    t.integer "split_page_count"
     t.index ["collection_id", "title"], name: "index_works_on_collection_id_and_title", length: { title: 255 }
     t.index ["collection_id"], name: "index_works_on_collection_id"
     t.index ["metadata_description_version_id"], name: "index_works_on_metadata_description_version_id"
     t.index ["owner_user_id"], name: "index_works_on_owner_user_id"
-    t.index ["segmentation_run_id"], name: "index_works_on_segmentation_run_id"
     t.index ["slug"], name: "index_works_on_slug", unique: true
     t.index ["split_from_work_id"], name: "index_works_on_split_from_work_id"
   end
@@ -1630,6 +1636,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
   add_foreign_key "notes", "pages", on_delete: :cascade
   add_foreign_key "notes", "works", on_delete: :cascade
   add_foreign_key "page_article_links", "works"
+  add_foreign_key "page_origins", "pages", on_delete: :cascade
+  add_foreign_key "page_origins", "segmentation_runs", on_delete: :cascade
   add_foreign_key "privacy_preferences", "users", on_delete: :cascade
   add_foreign_key "quality_samplings", "collections"
   add_foreign_key "quality_samplings", "users"
@@ -1651,7 +1659,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
   add_foreign_key "thredded_user_post_notifications", "users", on_delete: :cascade
   add_foreign_key "work_facets", "works"
   add_foreign_key "works", "metadata_description_versions"
-  add_foreign_key "works", "segmentation_runs", on_delete: :nullify
   add_foreign_key "subject_heading_inventories", "transcription_fields", on_delete: :cascade
   add_foreign_key "subject_heading_validations", "transcription_fields", on_delete: :cascade
   add_foreign_key "subject_headings", "subject_heading_inventories", on_delete: :cascade

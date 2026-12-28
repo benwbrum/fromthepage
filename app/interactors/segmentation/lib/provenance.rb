@@ -1,27 +1,25 @@
-# Where a split work came from (#6161), for the Page Details and Work Metadata CSV exports. Values come from the
-# snapshot on the work's first split (Work#provenance_run), so they survive renaming or deleting the original.
-# Original pages and page positions are left blank once pages have been added to or deleted from the work.
+# Where split works came from (#6161), for the Page Details and Work Metadata CSV exports. Each split page knows its
+# position in the original (PageOrigin), and the original is named from the snapshot on the split that first moved
+# it (SegmentationRun#source_*), so the values survive reordering pages and renaming or deleting the original.
 module Segmentation::Lib::Provenance
   HEADERS = ['Original Work Title', 'Original Work ID', 'Original Pages'].freeze
   PAGE_POSITION_HEADER = 'Original Page Position'.freeze
 
-  # Only exports that include a split work get the extra columns
-  def self.any?(works)
-    works.pluck(:segmentation_run_id).any?
+  # { work_id => [original title, original id, "34–41"] } for the works with split pages; one query, so exports
+  # without split works get no extra columns and pay for nothing more
+  def self.work_values(works)
+    rows = PageOrigin.joins(:page).where(pages: { work_id: works.pluck(:id) })
+                     .group('pages.work_id', :segmentation_run_id)
+                     .pluck('pages.work_id', :segmentation_run_id, Arel.sql('MIN(original_position)'), Arel.sql('MAX(original_position)'))
+    runs = SegmentationRun.where(id: rows.map(&:second)).index_by(&:id)
+
+    rows.sort_by { |row| row[2] }.each_with_object({}) do |(work_id, run_id, first, last), values|
+      run = runs[run_id]
+      values[work_id] ||= [run.source_title, run.source_work_id, first == last ? first.to_s : "#{first}–#{last}"]
+    end
   end
 
-  # [title, id, "34–41"] for the work, blank if it wasn't split
-  def self.work_values(work, positions)
-    run = work.provenance_run
-    return Array.new(HEADERS.size) unless run
-
-    [run.source_title, run.source_work_id, positions && "#{positions.first}–#{positions.last}"]
-  end
-
-  # The page positions the work's pages had in the original, or nil
-  def self.positions(work, page_count = nil)
-    return unless work.segmentation_run_id
-
-    work.split_original_positions(page_count || work.pages.count)
+  def self.blank
+    Array.new(HEADERS.size)
   end
 end

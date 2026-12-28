@@ -70,21 +70,22 @@ describe 'ExportService#export_page_details_as_csv' do
       expect(CSV.parse(export_page_details_as_csv(work), headers: true).headers).not_to include('Original Work Title')
     end
 
-    it 'gives each page its position in the original' do
-      work.update!(segmentation_run_id: run.id, split_from_position: 34, split_page_count: 2)
+    it 'gives each page its own position in the original, through reorders and added pages' do
+      PageOrigin.create!(page: page1, segmentation_run: run, original_position: 35)
+      PageOrigin.create!(page: page2, segmentation_run: run, original_position: 34)
+      create(:page, work: work, title: 'Page 3', position: 3)
       csv = CSV.parse(export_page_details_as_csv(work), headers: true)
 
       expect(csv.map { |row| row.to_h.values_at('Page Title', 'Original Work Title', 'Original Work ID', 'Original Pages', 'Original Page Position') })
-        .to eq([['Page 1', 'Reel 50409', '77', '34–35', '34'], ['Page 2', 'Reel 50409', '77', '34–35', '35']])
+        .to eq([['Page 1', 'Reel 50409', '77', '34–35', '35'], ['Page 2', 'Reel 50409', '77', '34–35', '34'], ['Page 3', 'Reel 50409', '77', '34–35', '']])
     end
 
-    it 'leaves positions blank once pages were added or deleted' do
-      work.update!(segmentation_run_id: run.id, split_from_position: 34, split_page_count: 3)
+    it 'leaves other works blank in a collection export' do
+      PageOrigin.create!(page: page1, segmentation_run: run, original_position: 12)
       csv = CSV.parse(export_page_details_as_csv(collection), headers: true)
 
       rows = csv.select { |row| row['Work FromThePage ID'] == work.id.to_s }
-      expect(rows.map { |row| row.to_h.values_at('Original Work Title', 'Original Pages', 'Original Page Position') })
-        .to eq([['Reel 50409', '', '']] * 2)
+      expect(rows.map { |row| row.to_h.values_at('Original Pages', 'Original Page Position') }).to eq([%w[12 12], ['12', '']])
       expect(csv.reject { |row| row['Work FromThePage ID'] == work.id.to_s }.map { |row| row['Original Work Title'] }).to all(eq(''))
     end
   end

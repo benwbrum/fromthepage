@@ -332,6 +332,7 @@ es:
           pages_count: 'Páginas: %{count}'
           pages_range: pp. %{first}–%{last}
           previous: "‹ Anterior"
+          reload_first: Un cambio no se guardó. Actualice esta página para ver la división guardada antes de crear las obras.
           restore: Restaurar borrador de IA
           save_failed: 'No se pudo guardar: %{error}'
           saved: Todos los cambios guardados

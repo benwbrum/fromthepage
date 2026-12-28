@@ -332,6 +332,7 @@ fr:
           pages_count: 'Pages : %{count}'
           pages_range: p. %{first}–%{last}
           previous: "‹ Précédente"
+          reload_first: Une modification n'a pas été enregistrée. Actualisez cette page pour voir le découpage enregistré avant de créer les œuvres.
           restore: Rétablir le brouillon de l’IA
           save_failed: 'Échec de l’enregistrement : %{error}'
           saved: Toutes les modifications sont enregistrées

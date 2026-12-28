@@ -413,7 +413,7 @@ class WorkController < ApplicationController
         @collection.metadata_fields.exists?
     end
 
-    Work::Lib::MovePages.reindex(@moved_page_ids) if @moved_page_ids
+    Work::Lib::MovePages.reindex(@moved_page_ids, user: current_user) if @moved_page_ids
     render :split_page unless performed?
   end
 

@@ -60,31 +60,22 @@ describe Segmentation::CreateWorks do
     expect(collection.reload.works_count).to eq(3)
   end
 
-  it 'records where every work’s pages sat in the original, and snapshots the original' do
-    original, second, third = create_works.works.map(&:reload)
+  it 'records every page’s position in the original, and snapshots the original' do
+    create_works
 
-    expect([original, second, third].map { |w| [w.segmentation_run_id, w.split_from_position, w.split_page_count] })
-      .to eq([[run.id, 1, 2], [run.id, 3, 2], [run.id, 5, 2]])
-    expect(third.split_original_positions).to eq(5..6)
+    expect(PageOrigin.where(page_id: pages.map(&:id)).order(:original_position).pluck(:page_id, :segmentation_run_id, :original_position))
+      .to eq(pages.each_with_index.map { |page, index| [page.id, run.id, index + 1] })
     expect(run.reload).to have_attributes(source_work_id: work.id, source_title: 'Reel 50409', source_identifier: 'C50409',
                                           source_uploaded_filename: 'reel.pdf', source_page_count: 6)
   end
 
-  it 'keeps the first split’s provenance when a split work is split again' do
+  it 'keeps the first split’s origins when a split work is split again' do
     first_run = create(:segmentation_run, work: work, user: owner, status: :created)
-    work.update!(segmentation_run_id: first_run.id, split_from_position: 11, split_page_count: 6)
+    pages.each_with_index { |page, index| PageOrigin.create!(page: page, segmentation_run: first_run, original_position: index + 11) }
 
-    original, second, third = create_works.works.map(&:reload)
-    expect([original, second, third].map { |w| [w.segmentation_run_id, w.split_from_position] })
-      .to eq([[first_run.id, 11], [first_run.id, 13], [first_run.id, 15]])
-  end
-
-  it 'starts afresh when pages were added or deleted since the first split' do
-    first_run = create(:segmentation_run, work: work, user: owner, status: :created)
-    work.update!(segmentation_run_id: first_run.id, split_from_position: 11, split_page_count: 9)
-
-    expect(create_works.works.map { |w| w.reload.split_from_position }).to eq([1, 3, 5])
-    expect(work.reload.segmentation_run_id).to eq(run.id)
+    create_works
+    expect(PageOrigin.where(page_id: pages.map(&:id)).order(:original_position).pluck(:segmentation_run_id, :original_position))
+      .to eq((11..16).map { |position| [first_run.id, position] })
   end
 
   it 'joins pages added since the analysis to the work before them, and drops works whose first page is gone' do

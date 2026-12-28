@@ -332,6 +332,7 @@ de:
           pages_count: 'Seiten: %{count}'
           pages_range: S. %{first}–%{last}
           previous: "‹ Zurück"
+          reload_first: Eine Änderung wurde nicht gespeichert. Laden Sie diese Seite neu, um die gespeicherte Aufteilung zu sehen, bevor Sie die Werke erstellen.
           restore: KI-Entwurf wiederherstellen
           save_failed: 'Speichern fehlgeschlagen: %{error}'
           saved: Alle Änderungen gespeichert

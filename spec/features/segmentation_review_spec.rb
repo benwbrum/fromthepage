@@ -108,4 +108,14 @@ describe 'split review screen', js: true do
     expect(run.reload).to be_creating
     expect(run.items.map(&:title)).to eq(['Dodge v James', "Israel Dodge's answer", 'Austin v Detchmendy'])
   end
+
+  it 'asks for a reload instead of creating works after a change failed to save' do
+    SegmentationRun.find(run.id).discard!
+    title_box(2).fill_in(with: "Moses Austin v Pascal Detchmendy\n")
+    expect(page).to have_content("Couldn't save")
+
+    click_button 'Create works'
+    expect(page).to have_content(I18n.t('work.segmentation_runs.show.js.reload_first'))
+    expect(run.reload).to be_discarded
+  end
 end

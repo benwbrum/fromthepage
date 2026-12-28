@@ -32,8 +32,6 @@
 #  source_box_folder               :string(255)
 #  source_collection_name          :string(255)
 #  source_location                 :string(255)
-#  split_from_position             :integer
-#  split_page_count                :integer
 #  supports_translation            :boolean          default(FALSE)
 #  title                           :string(1028)
 #  transcription_conventions       :text(16777215)
@@ -45,7 +43,6 @@
 #  metadata_description_version_id :integer
 #  next_untranscribed_page_id      :integer
 #  owner_user_id                   :integer
-#  segmentation_run_id             :bigint
 #  split_from_work_id              :integer
 #
 # Indexes
@@ -54,14 +51,12 @@
 #  index_works_on_collection_id_and_title          (collection_id,title)
 #  index_works_on_metadata_description_version_id  (metadata_description_version_id)
 #  index_works_on_owner_user_id                    (owner_user_id)
-#  index_works_on_segmentation_run_id              (segmentation_run_id)
 #  index_works_on_slug                             (slug) UNIQUE
 #  index_works_on_split_from_work_id               (split_from_work_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (metadata_description_version_id => metadata_description_versions.id)
-#  fk_rails_...  (segmentation_run_id => segmentation_runs.id) ON DELETE => nullify
 #
 class Work < ApplicationRecord
   include EdtfDate
@@ -129,9 +124,7 @@ class Work < ApplicationRecord
   has_many :articles, through: :page_article_links
   has_many :segmentation_logs, dependent: :destroy
   has_many :segmentation_runs, dependent: :nullify
-  # The first split of the work this one came from (#6161): a work split again keeps its first split's run, so its
-  # provenance still leads back to the uploaded work
-  belongs_to :provenance_run, class_name: 'SegmentationRun', foreign_key: 'segmentation_run_id', optional: true, inverse_of: false
+  has_many :page_origins, through: :pages
 
   has_and_belongs_to_many :scribes,
                           class_name: 'User',
@@ -540,14 +533,6 @@ class Work < ApplicationRecord
 
   def supports_indexing?
     collection.subjects_disabled == false
-  end
-
-  # The positions this work's pages had in the work it was split from (#6161), or nil if it wasn't split or pages
-  # have been added or deleted since
-  def split_original_positions(page_count = pages.count)
-    return unless split_from_position && split_page_count == page_count
-
-    split_from_position..(split_from_position + page_count - 1)
   end
 
   def update_next_untranscribed_pages

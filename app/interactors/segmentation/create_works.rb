@@ -6,9 +6,9 @@
 # Pages are grouped by their current position, so pages added since the analysis join the item before them, and
 # pages before the first item join the first. An item whose first page was deleted was deleted with it.
 #
-# Each work records where its pages sat (split_from_position, split_page_count) in the work first split
-# (provenance_run). A work split again keeps its first split, offset by its own position, while its page count
-# still matches; otherwise this run becomes its first split. The run keeps a snapshot of the source work.
+# Each page records its position in the work (PageOrigin), and the run keeps a snapshot of that work, so exports
+# can trace pages back to it. Pages of a work split before keep their first origin; a work split again records no
+# new ones, since its positions are not positions in the uploaded work.
 #
 # @params run: required - a SegmentationRun that is creating (Segmentation::StartCreatingWorks)
 class Segmentation::CreateWorks < ApplicationInteractor
@@ -41,7 +41,7 @@ class Segmentation::CreateWorks < ApplicationInteractor
       @run.update!(status: :created, works_created_at: Time.current)
     end
 
-    Work::Lib::MovePages.reindex(@moved_page_ids)
+    Work::Lib::MovePages.reindex(@moved_page_ids, user: @run.user)
   end
 
   private
@@ -50,15 +50,12 @@ class Segmentation::CreateWorks < ApplicationInteractor
     pages = @work.pages.reorder(:position, :id).to_a
     groups = group_pages(pages, @run.items.to_a)
     snapshot_source(pages.size)
-    provenance_run_id, from_position = provenance(pages.size)
+    record_origins(pages)
 
-    offset = 0
     groups.each_with_index do |(item, group), index|
-      provenance = { segmentation_run_id: provenance_run_id, split_from_position: from_position + offset, split_page_count: group.size }
-      work = index.zero? ? keep_original(item, provenance) : create_work(item, group, provenance)
+      work = index.zero? ? keep_original(item) : create_work(item, group)
       item.update_columns(work_id: work.id)
       @works << work
-      offset += group.size
     end
 
     finish_original
@@ -91,22 +88,23 @@ class Segmentation::CreateWorks < ApplicationInteractor
     )
   end
 
-  def provenance(page_count)
-    if @work.segmentation_run_id && @work.split_original_positions(page_count)
-      [@work.segmentation_run_id, @work.split_from_position]
-    else
-      [@run.id, 1]
-    end
+  def record_origins(pages)
+    return if PageOrigin.exists?(page_id: pages.map(&:id))
+
+    now = Time.current
+    PageOrigin.insert_all!(pages.each_with_index.map do |page, index|
+      { page_id: page.id, segmentation_run_id: @run.id, original_position: index + 1, created_at: now, updated_at: now }
+    end)
   end
 
-  def keep_original(item, provenance)
-    @work.update!(title: item.title, **provenance)
+  def keep_original(item)
+    @work.update!(title: item.title)
     @work
   end
 
-  def create_work(item, pages, provenance)
+  def create_work(item, pages)
     work = Work.new(@work.attributes.slice(*COPIED_ATTRIBUTES))
-    work.assign_attributes(title: item.title, split_from_work_id: @work.id, **provenance)
+    work.assign_attributes(title: item.title, split_from_work_id: @work.id)
     work.scribe_ids = @work.scribe_ids
     work.document_set_ids = @work.document_set_ids
     work.save!

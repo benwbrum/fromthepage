@@ -326,6 +326,7 @@ export default class extends Controller {
         this.statusTarget.textContent = this.label("saved")
         saved = true
       } catch (error) {
+        this.unsavedChanges = true
         this.statusTarget.textContent = this.label("save_failed", { error: error.message })
       }
       this.refresh()
@@ -336,7 +337,8 @@ export default class extends Controller {
   }
 
   // Creating the works: waits for the changes still being saved (a title typed just before is saved as its box
-  // loses focus), then asks before submitting, or goes to the first work still without a title
+  // loses focus), then asks before submitting, or goes to the first work still without a title. After a change
+  // failed to save, the owner reloads first, so the works created are the ones they saw.
   async createWorks(event) {
     event.preventDefault()
     if (this.creating) return
@@ -347,7 +349,10 @@ export default class extends Controller {
     this.creating = false
     this.refresh()
 
-    if (this.missingTitles().length) {
+    if (this.unsavedChanges) {
+      // What the screen shows may not be what was saved: reloading shows the saved split
+      this.statusTarget.textContent = this.label("reload_first")
+    } else if (this.missingTitles().length) {
       this.goToMissing(event)
     } else if (window.confirm(this.label("create_confirm", { count: this.starts().length }))) {
       this.creating = true
