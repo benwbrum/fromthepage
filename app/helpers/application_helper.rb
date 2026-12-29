@@ -91,9 +91,8 @@ module ApplicationHelper
     condition = [String.new]
 
     if options[:types]
-      types = options[:types]
-      types = types.map { |t| "'#{t}'" }
-      condition[0] = "deed_type IN (#{types.join(',')})"
+      condition[0] << 'deed_type IN (?)'
+      condition << options[:types]
     end
 
     if options[:user_id]
@@ -110,7 +109,22 @@ module ApplicationHelper
 
     suppress_collection = false
     if options[:collection]
-      deeds = @collection.deeds.active.where(condition).order('deeds.created_at DESC').limit(limit)
+      # Avoid scanning the global timeline. Sparse filters also need the
+      # type indexes, e.g. when the collection has only work additions.
+      indexes = %w[
+        index_deeds_on_collection_id_and_created_at
+        index_deeds_on_work_id_and_created_at
+      ]
+      if options[:types]
+        indexes << 'index_deeds_on_collection_id_and_deed_type_and_created_at'
+        indexes << 'index_deeds_on_work_id_and_deed_type_and_user_id_and_created_at'
+      end
+
+      deeds = @collection.deeds.active
+                         .from("deeds FORCE INDEX (#{indexes.join(', ')})")
+                         .where(condition)
+                         .reorder(created_at: :desc)
+                         .limit(limit)
       suppress_collection = true
     else
       # restricting to visible collections first speeds up the query
