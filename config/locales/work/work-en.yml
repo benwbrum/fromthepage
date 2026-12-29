@@ -275,6 +275,8 @@ en:
       restored: Work metadata has been restored to the selected version. Please review it.
       version_not_found: Metadata version not found.
     save_description:
+      next_split_work: Marked “%{title}” done. Here is the next work to describe.
+      split_works_done: Every work from this split has been described.
       work_described: Your description has been saved
     search:
       search_in_work: Search in Work
@@ -294,6 +296,7 @@ en:
         created: This work was split into %{works} works on %{date}.
         creating: Creating %{works} works…
         creating_note: Refresh this page to see when they're done. The split can't be changed meanwhile.
+        describe_works: Describe the works
         description: If this work holds many documents, such as a scanned folder or a microfilm reel, we'll suggest where each document starts and draft a title for it. You review the breaks and titles before the new works are created.
         discard: Discard suggestions
         discard_confirm: Discard these suggestions? You can start again afterwards.
@@ -367,6 +370,59 @@ en:
       source_collection_name: Source Collection Name
       source_location: Source Location
       uploaded_by: Uploaded by
+    split_metadata:
+      banner:
+        back: Back to the queue
+        not_done:
+          one: "%{count} work not done"
+          other: "%{count} works not done"
+        reviewing: Describing the works split from %{title}
+      create:
+        success: Drafting metadata for each work. Drafts appear here as they finish.
+      not_found: Those works can’t be found. They may have been split again or moved to another collection.
+      retry:
+        success: Drafting the failed works again.
+      show:
+        ai_draft: AI draft
+        counts: "%{done} done, %{not_done} not done"
+        describe: Describe
+        description: Description
+        description_statuses:
+          described: Done
+          incomplete: Saved, not done
+          needsreview: Needs review
+          undescribed: Not started
+        draft: Draft metadata with AI
+        draft_counts: 'AI drafts: %{finished} ready, %{drafting} drafting, %{failed} failed.'
+        draft_note: AI can draft each work’s metadata from its transcription. Each draft fills in the describe form for you to check.
+        draft_statuses:
+          error: Failed
+          finished: Ready
+          new: Queued
+          none: None
+          processing: Drafting
+        empty:
+          all: This split created no works.
+          done: No works are done yet.
+          not_done: Every work is done.
+        filters:
+          all: All
+          done: Done
+          not_done: Not done
+        heading: Describe the Split Works
+        intro: "%{works} works were split from %{title}."
+        number: "#"
+        pages: Pages
+        retry:
+          one: Retry %{count} failed draft
+          other: Retry %{count} failed drafts
+        settings: AI settings
+        suggests: 'AI suggests:'
+        title: Title
+        use_suggestion: Use this
+      use_suggested_title:
+        failed: That title could not be used.
+        success: Retitled the work “%{title}”.
     split_page:
       create_failed: 'Could not create the new work: %{errors}'
       no_previous_pages: There are no pages before this one to split into a new work.

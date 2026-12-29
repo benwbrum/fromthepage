@@ -124,7 +124,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.datetime "updated_at", null: false
     t.datetime "started_at"
     t.text "subject_heading_caches"
+    t.bigint "segmentation_run_id"
     t.index ["collection_id"], name: "index_ai_work_metadata_runs_on_collection_id"
+    t.index ["segmentation_run_id"], name: "index_ai_work_metadata_runs_on_segmentation_run_id"
     t.index ["user_id"], name: "index_ai_work_metadata_runs_on_user_id"
   end
 
@@ -1617,6 +1619,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
   add_foreign_key "ai_work_metadata", "ai_work_metadata_runs", on_delete: :nullify
   add_foreign_key "ai_work_metadata", "works", on_delete: :cascade
   add_foreign_key "ai_work_metadata_runs", "collections", on_delete: :cascade
+  add_foreign_key "ai_work_metadata_runs", "segmentation_runs", on_delete: :nullify
   add_foreign_key "ai_work_metadata_runs", "users", on_delete: :nullify
   add_foreign_key "bulk_exports", "collections"
   add_foreign_key "bulk_exports", "document_sets"

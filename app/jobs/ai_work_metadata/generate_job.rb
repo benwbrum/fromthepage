@@ -46,7 +46,7 @@ class AiWorkMetadata::GenerateJob < ApplicationJob
 
       if run
         begin
-          prompt = AiWorkMetadata::Lib::PromptBuilder.new(work: ai_work_metadata.work, examples: run.examples).build
+          prompt = run.prompt_for(ai_work_metadata.work)
         rescue AiWorkMetadata::PromptTooLong => e
           # Fail the draft rather than leave it new and its run running forever
           store_error!(ai_work_metadata, e.message)

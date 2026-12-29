@@ -4,9 +4,9 @@ module AiWorkMetadata::Lib::Common
   end
 
   def build_prompt
-    AiWorkMetadata::Lib::PromptBuilder
-      .new(work: @work, examples: @run&.examples || [])
-      .build
+    return @run.prompt_for(@work) if @run
+
+    AiWorkMetadata::Lib::PromptBuilder.new(work: @work).build
   end
 
   def check_user_permission

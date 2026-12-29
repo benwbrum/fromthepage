@@ -5,9 +5,14 @@
 
 -editor_class = 'page-editor' + (@auto_fullscreen == 'yes' ? ' fullscreen' : '')
 
+-if @split_queue
+  =render 'work/split_metadata/banner', queue: @split_queue
+
 -if current_user.present?
   =form_for(@work, :url => { :action => 'save_description' }, :html => { class: editor_class }) do |f|
     =hidden_field_tag(:work_id, @work.slug)
+    -if @split_queue
+      =hidden_field_tag(:split_run_id, @split_queue.run.id)
     =validation_summary @work.errors
 
     .page-toolbar

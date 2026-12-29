@@ -188,4 +188,46 @@ describe AiWorkMetadata::Generate do
       end
     end
   end
+
+  context 'when the draft belongs to a split (#6161)' do
+    let(:run) { collection.ai_work_metadata_runs.create!(kind: 'split', user: owner) }
+    let(:response_json) { { text_field.id.to_s => 'A great title', 'suggested_title' => suggestion }.to_json }
+    let(:suggestion) { '  Letter, Ellen Austin   to Charles W. Austin ' }
+
+    before { ai_work_metadata.update!(ai_work_metadata_run: run) }
+
+    it 'keeps the suggested title apart from the field values' do
+      expect(result).to be_success
+      ai_work_metadata.reload
+      expect(ai_work_metadata.metadata_json).to eq({ text_field.id.to_s => 'A great title' })
+      expect(ai_work_metadata.suggested_title).to eq('Letter, Ellen Austin to Charles W. Austin')
+      expect(ai_work_metadata.metadata['total_token_count']).to eq(42)
+    end
+
+    context 'and the suggestion is the work\'s own title' do
+      let(:suggestion) { work.title }
+
+      it 'keeps no suggestion' do
+        result
+        expect(ai_work_metadata.reload.suggested_title).to be_nil
+      end
+    end
+
+    context 'and there is no suggestion' do
+      let(:suggestion) { nil }
+
+      it 'keeps no suggestion' do
+        result
+        expect(ai_work_metadata.reload.suggested_title).to be_nil
+      end
+    end
+  end
+
+  it 'drops a suggested title outside a split' do
+    allow_any_instance_of(AiWorkMetadata::Lib::Gemini::GenerateHandler).to receive(:perform)
+      .and_return([{ text_field.id.to_s => 'A great title', 'suggested_title' => 'Other' }.to_json, '', { 'total_token_count' => 1 }, nil])
+    result
+    expect(ai_work_metadata.reload.metadata_json).to eq({ text_field.id.to_s => 'A great title' })
+    expect(ai_work_metadata.suggested_title).to be_nil
+  end
 end

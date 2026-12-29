@@ -275,6 +275,8 @@ pt:
       restored: Os metadados da obra foram restaurados para a versão selecionada. Revise-os.
       version_not_found: Versão dos metadados não encontrada.
     save_description:
+      next_split_work: "“%{title}” marcada como concluída. Esta é a próxima obra a descrever."
+      split_works_done: Todas as obras desta divisão foram descritas.
       work_described: Sua descrição foi salva
     search:
       search_in_work: Pesquisar no documento
@@ -294,6 +296,7 @@ pt:
         created: Esta obra foi dividida em %{works} obras em %{date}.
         creating: Criando %{works} obras…
         creating_note: Atualize esta página para ver quando estiverem prontas. A divisão não pode ser alterada enquanto isso.
+        describe_works: Descrever as obras
         description: Se esta obra contém muitos documentos, como uma pasta digitalizada ou um rolo de microfilme, sugeriremos onde cada documento começa e redigiremos um título para ele. Você revisa as divisões e os títulos antes que as novas obras sejam criadas.
         discard: Descartar sugestões
         discard_confirm: Descartar estas sugestões? Você pode começar de novo depois.
@@ -367,6 +370,59 @@ pt:
       source_collection_name: Nome de coleção fonte
       source_location: Localização de fonte
       uploaded_by: Enviado por
+    split_metadata:
+      banner:
+        back: Voltar à fila
+        not_done:
+          one: "%{count} obra não concluída"
+          other: "%{count} obras não concluídas"
+        reviewing: Descrevendo as obras divididas de %{title}
+      create:
+        success: Redigindo metadados para cada obra. Os rascunhos aparecem aqui à medida que ficam prontos.
+      not_found: Essas obras não foram encontradas. Talvez tenham sido divididas de novo ou movidas para outra coleção.
+      retry:
+        success: Redigindo novamente as obras que falharam.
+      show:
+        ai_draft: Rascunho de IA
+        counts: "%{done} concluídas, %{not_done} não concluídas"
+        describe: Descrever
+        description: Descrição
+        description_statuses:
+          described: Concluída
+          incomplete: Salva, não concluída
+          needsreview: Precisa de revisão
+          undescribed: Não iniciada
+        draft: Redigir metadados com IA
+        draft_counts: 'Rascunhos de IA: %{finished} prontos, %{drafting} em redação, %{failed} com falha.'
+        draft_note: A IA pode redigir os metadados de cada obra a partir da transcrição. Cada rascunho preenche o formulário de descrição para você revisar.
+        draft_statuses:
+          error: Falhou
+          finished: Pronto
+          new: Na fila
+          none: Nenhum
+          processing: Em redação
+        empty:
+          all: Esta divisão não criou obras.
+          done: Nenhuma obra foi concluída ainda.
+          not_done: Todas as obras estão concluídas.
+        filters:
+          all: Todas
+          done: Concluídas
+          not_done: Não concluídas
+        heading: Descrever as obras divididas
+        intro: "%{works} obras foram divididas de %{title}."
+        number: N.º
+        pages: Páginas
+        retry:
+          one: Tentar de novo %{count} rascunho com falha
+          other: Tentar de novo %{count} rascunhos com falha
+        settings: Configurações de IA
+        suggests: 'A IA sugere:'
+        title: Título
+        use_suggestion: Usar este
+      use_suggested_title:
+        failed: Não foi possível usar esse título.
+        success: A obra agora se chama “%{title}”.
     split_page:
       create_failed: 'Não foi possível criar a nova obra: %{errors}'
       no_previous_pages: Não há páginas antes desta para dividir em uma nova obra.

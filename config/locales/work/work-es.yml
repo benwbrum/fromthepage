@@ -275,6 +275,8 @@ es:
       restored: Los metadatos de la obra se han restaurado a la versión seleccionada. Revísela.
       version_not_found: No se encontró la versión de los metadatos.
     save_description:
+      next_split_work: "“%{title}” marcada como terminada. Esta es la siguiente obra para describir."
+      split_works_done: Se han descrito todas las obras de esta división.
       work_described: Tu descripción ha sido guardada
     search:
       search_in_work: Buscar en el documento
@@ -294,6 +296,7 @@ es:
         created: Esta obra se dividió en %{works} obras el %{date}.
         creating: Creando %{works} obras…
         creating_note: Actualice esta página para ver cuándo estén listas. Mientras tanto, la división no se puede cambiar.
+        describe_works: Describir las obras
         description: Si esta obra contiene muchos documentos, como una carpeta escaneada o un rollo de microfilm, le sugeriremos dónde empieza cada documento y redactaremos un título para él. Usted revisa las divisiones y los títulos antes de que se creen las nuevas obras.
         discard: Descartar sugerencias
         discard_confirm: "¿Descartar estas sugerencias? Puede empezar de nuevo después."
@@ -367,6 +370,59 @@ es:
       source_collection_name: Nombre de la colección de la fuente
       source_location: Ubicación de la fuente
       uploaded_by: Subido por
+    split_metadata:
+      banner:
+        back: Volver a la cola
+        not_done:
+          one: "%{count} obra sin terminar"
+          other: "%{count} obras sin terminar"
+        reviewing: Describiendo las obras divididas de %{title}
+      create:
+        success: Redactando metadatos para cada obra. Los borradores aparecerán aquí a medida que terminen.
+      not_found: No se encuentran esas obras. Puede que se hayan dividido de nuevo o se hayan movido a otra colección.
+      retry:
+        success: Redactando de nuevo las obras que fallaron.
+      show:
+        ai_draft: Borrador de IA
+        counts: "%{done} terminadas, %{not_done} sin terminar"
+        describe: Describir
+        description: Descripción
+        description_statuses:
+          described: Terminada
+          incomplete: Guardada, sin terminar
+          needsreview: Necesita revisión
+          undescribed: Sin empezar
+        draft: Redactar metadatos con IA
+        draft_counts: 'Borradores de IA: %{finished} listos, %{drafting} en redacción, %{failed} fallidos.'
+        draft_note: La IA puede redactar los metadatos de cada obra a partir de su transcripción. Cada borrador rellena el formulario de descripción para que lo revise.
+        draft_statuses:
+          error: Fallido
+          finished: Listo
+          new: En cola
+          none: Ninguno
+          processing: En redacción
+        empty:
+          all: Esta división no creó obras.
+          done: Aún no hay obras terminadas.
+          not_done: Todas las obras están terminadas.
+        filters:
+          all: Todas
+          done: Terminadas
+          not_done: Sin terminar
+        heading: Describir las obras divididas
+        intro: Se dividieron %{works} obras de %{title}.
+        number: N.º
+        pages: Páginas
+        retry:
+          one: Reintentar %{count} borrador fallido
+          other: Reintentar %{count} borradores fallidos
+        settings: Ajustes de IA
+        suggests: 'La IA sugiere:'
+        title: Título
+        use_suggestion: Usar este
+      use_suggested_title:
+        failed: No se pudo usar ese título.
+        success: La obra ahora se titula “%{title}”.
     split_page:
       create_failed: 'No se pudo crear la nueva obra: %{errors}'
       no_previous_pages: No hay páginas antes de esta para dividir en una obra nueva.

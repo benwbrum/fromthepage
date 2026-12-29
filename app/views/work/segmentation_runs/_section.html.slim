@@ -24,6 +24,9 @@ h3 =t('.heading')
     p
       =>t('.created', works: run.created_works.count, date: l(run.works_created_at.to_date, format: :long))
       =link_to t('.view_works'), collection_path(work.collection.owner, work.collection)
+    -if work.collection.metadata_fields.exists?
+      p
+        =link_to t('.describe_works'), split_metadata_collection_work_path(work.collection.owner, work.collection, work, run_id: run.id), class: 'button'
   p =t('.description')
   -if run&.failed?
     p.fglight =t('.failed', error: run.error_message.to_s.truncate(300))

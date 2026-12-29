@@ -1,0 +1,16 @@
+/ On the describe form when it was opened from the queue of a split's works (#6161)
+-run = queue.run
+.split-metadata-banner
+  span
+    =>t('.reviewing', title: run.source_title)
+    |·
+    strong =<t('.not_done', count: queue.not_done.count)
+  =link_to t('.back'), split_metadata_collection_work_path(run.work.collection.owner, run.work.collection, run.work, run_id: run.id)
+-if Segmentation::Lib::MetadataQueue::NOT_DONE_STATUSES.include?(@work.description_status) && @work.metadata_description.blank? && @work.ai_metadata_draft_available?
+  / A work not yet described opens with its AI draft filled in
+  -content_for :javascript
+    javascript:
+      window.addEventListener('load', function() {
+        var button = document.getElementById('ai-draft-metadata-fields');
+        if (button && !button.disabled) button.click();
+      });
