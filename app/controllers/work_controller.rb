@@ -75,6 +75,7 @@ class WorkController < ApplicationController
   def describe
     @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
     @metadata_array = JSON.parse(@work.metadata_description || '[]')
+    load_split_queue
   end
 
   def ai_metadata
@@ -102,6 +103,7 @@ class WorkController < ApplicationController
     @field_cells = request.params[:fields]
     @metadata_array = @work.process_fields(@field_cells)
     @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
+    load_split_queue
 
     if params['save_to_incomplete'] && !needs_review_checkbox_checked
       @work.description_status = Work::DescriptionStatus::INCOMPLETE
@@ -121,6 +123,7 @@ class WorkController < ApplicationController
         record_deed(@work, DeedType::EDITED_METADATA, current_user)
       end
       @work.mark_ai_metadata_reviewed!
+      return next_in_split_queue if split_work_done?
 
       flash[:notice] = t('.work_described')
       render :describe
@@ -451,6 +454,32 @@ class WorkController < ApplicationController
       ajax_redirect_to dashboard_path
     elsif @work && !current_user.like_owner?(@work)
       ajax_redirect_to dashboard_path
+    end
+  end
+
+  # The describe form was opened from the queue of a split's works (#6161)
+  def load_split_queue
+    return if params[:split_run_id].blank?
+
+    queue = Segmentation::Lib::MetadataQueue.for(params[:split_run_id], user: current_user, collection: @collection)
+    @split_queue = queue if queue&.include?(@work)
+  end
+
+  def split_work_done?
+    @split_queue && @work.saved_change_to_description_status? &&
+      Segmentation::Lib::MetadataQueue::DONE_STATUSES.include?(@work.description_status)
+  end
+
+  # Opens the next work still to describe, or the queue once they're all done
+  def next_in_split_queue
+    run = @split_queue.run
+    next_work = @split_queue.next_after(@work)
+    if next_work
+      redirect_to describe_collection_work_path(@collection.owner, @collection, next_work, split_run_id: run.id),
+                  notice: t('work.save_description.next_split_work', title: @work.title)
+    else
+      redirect_to split_metadata_collection_work_path(@collection.owner, @collection, run.work, run_id: run.id),
+                  notice: t('work.save_description.split_works_done')
     end
   end
 

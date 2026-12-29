@@ -119,4 +119,52 @@ describe AiWorkMetadata::StartRun do
       expect(AiWorkMetadataRun.find(run.id).started_at).to be_present
     end
   end
+
+  context 'for the works a split created (#6161)' do
+    let!(:segmentation_run) do
+      create(:segmentation_run, work: works[0], user: owner, status: :created, works_created_at: Time.current).tap do |run|
+        works.first(2).each_with_index { |work, i| run.segmentation_items.create!(page: pages[i], title: work.title, work: work) }
+      end
+    end
+
+    def start_split(run = segmentation_run)
+      AiWorkMetadata::StartRun.new(collection: collection, user: owner, kind: :split, segmentation_run: run).call
+    end
+
+    it 'drafts the split\'s works at once, with each reviewed title in the prompt' do
+      result = nil
+      expect { result = start_split }.to have_enqueued_job(AiWorkMetadata::BulkGenerateJob)
+      expect(AiTranscription::BulkGenerateJob).not_to have_been_enqueued
+      expect(result).to be_success
+      expect(result.run).not_to be_waiting
+      expect(result.run.segmentation_run).to eq(segmentation_run)
+      expect(segmentation_run.metadata_run).to eq(result.run)
+      drafts = result.run.ai_work_metadata.order(:work_id)
+      expect(drafts.map(&:work_id)).to eq(works.first(2).map(&:id))
+      expect(drafts.first.prompt).to include('titled this document "Work 0"')
+    end
+
+    it 'leaves the split\'s works out of a later remainder run' do
+      start_split
+      expect(described_class.remaining_work_ids(collection)).to eq([works[2].id])
+    end
+
+    it 'drafts a split\'s works only once' do
+      start_split
+      result = start_split
+      expect(result).not_to be_success
+      expect(result.full_errors.message).to include('already been drafted')
+    end
+
+    it 'refuses a split whose works are not created yet' do
+      segmentation_run.update!(status: :ready)
+      expect(start_split.full_errors.message).to include('not created by a split')
+      expect(start_split(nil)).not_to be_success
+    end
+
+    it 'refuses a split from another collection' do
+      segmentation_run.update!(work: create(:work))
+      expect(start_split.full_errors.message).to include('not in this collection')
+    end
+  end
 end

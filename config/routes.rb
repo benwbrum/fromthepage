@@ -578,6 +578,10 @@ Fromthepage::Application.routes.draw do
         get ':page_id/active_editing', on: :member, to: 'transcribe#active_editing', as: 'active_editing'
         post 'split_page', on: :member, to: 'work#split_page'
         patch 'dismiss_segmentation', on: :member, to: 'work#dismiss_segmentation'
+        get 'split/:run_id/metadata', on: :member, to: 'work/split_metadata#show', as: :split_metadata
+        post 'split/:run_id/metadata', on: :member, to: 'work/split_metadata#create', as: :draft_split_metadata
+        post 'split/:run_id/metadata/retry', on: :member, to: 'work/split_metadata#retry', as: :retry_split_metadata
+        patch 'split/:run_id/metadata/:target_work_id/title', on: :member, to: 'work/split_metadata#use_suggested_title', as: :split_metadata_title
       end
 
       resources :work, path: '', only: [] do

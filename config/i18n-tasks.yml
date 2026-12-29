@@ -158,6 +158,7 @@ ignore_unused:
   - 'category.*'
   - 'page_version.show.page_version_status_*'
   - 'display.multi_page.search_in_collection_1'
+  - 'work.split_metadata.show.{draft,description}_statuses.*'
 
 ## Exclude these keys from the `i18n-tasks eq-base' report:
 # ignore_eq_base:

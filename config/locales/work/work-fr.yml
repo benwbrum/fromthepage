@@ -275,6 +275,8 @@ fr:
       restored: Les métadonnées de l’œuvre ont été restaurées à la version sélectionnée. Veuillez les vérifier.
       version_not_found: Version des métadonnées introuvable.
     save_description:
+      next_split_work: "« %{title} » marquée comme terminée. Voici l’œuvre suivante à décrire."
+      split_works_done: Toutes les œuvres de ce découpage ont été décrites.
       work_described: Votre description a été enregistrée
     search:
       search_in_work: Rechercher dans le document
@@ -294,6 +296,7 @@ fr:
         created: Cette œuvre a été découpée en %{works} œuvres le %{date}.
         creating: Création de %{works} œuvres…
         creating_note: Actualisez cette page pour voir quand elles seront prêtes. Le découpage ne peut pas être modifié entre-temps.
+        describe_works: Décrire les œuvres
         description: Si cette œuvre contient de nombreux documents, comme un dossier numérisé ou une bobine de microfilm, nous suggérerons où commence chaque document et rédigerons un titre pour chacun. Vous vérifiez les séparations et les titres avant la création des nouvelles œuvres.
         discard: Abandonner les suggestions
         discard_confirm: Abandonner ces suggestions ? Vous pourrez recommencer ensuite.
@@ -367,6 +370,59 @@ fr:
       source_collection_name: Nom de la collection source
       source_location: Emplacement de la source
       uploaded_by: Téléversé par
+    split_metadata:
+      banner:
+        back: Retour à la file
+        not_done:
+          one: "%{count} œuvre non terminée"
+          other: "%{count} œuvres non terminées"
+        reviewing: Description des œuvres découpées de %{title}
+      create:
+        success: Rédaction des métadonnées de chaque œuvre. Les brouillons apparaissent ici une fois terminés.
+      not_found: Ces œuvres sont introuvables. Elles ont peut-être été redécoupées ou déplacées dans une autre collection.
+      retry:
+        success: Nouvelle rédaction des œuvres en échec.
+      show:
+        ai_draft: Brouillon IA
+        counts: "%{done} terminées, %{not_done} non terminées"
+        describe: Décrire
+        description: Description
+        description_statuses:
+          described: Terminée
+          incomplete: Enregistrée, non terminée
+          needsreview: À vérifier
+          undescribed: Non commencée
+        draft: Rédiger les métadonnées avec l’IA
+        draft_counts: 'Brouillons IA : %{finished} prêts, %{drafting} en cours, %{failed} en échec.'
+        draft_note: L’IA peut rédiger les métadonnées de chaque œuvre à partir de sa transcription. Chaque brouillon remplit le formulaire de description pour que vous le vérifiiez.
+        draft_statuses:
+          error: Échec
+          finished: Prêt
+          new: En file
+          none: Aucun
+          processing: En cours
+        empty:
+          all: Ce découpage n’a créé aucune œuvre.
+          done: Aucune œuvre n’est encore terminée.
+          not_done: Toutes les œuvres sont terminées.
+        filters:
+          all: Toutes
+          done: Terminées
+          not_done: Non terminées
+        heading: Décrire les œuvres découpées
+        intro: "%{works} œuvres ont été découpées de %{title}."
+        number: N°
+        pages: Pages
+        retry:
+          one: Relancer %{count} brouillon en échec
+          other: Relancer %{count} brouillons en échec
+        settings: Paramètres IA
+        suggests: 'L’IA suggère :'
+        title: Titre
+        use_suggestion: Utiliser
+      use_suggested_title:
+        failed: Ce titre n’a pas pu être utilisé.
+        success: L’œuvre s’intitule désormais « %{title} ».
     split_page:
       create_failed: 'Impossible de créer la nouvelle œuvre : %{errors}'
       no_previous_pages: Il n'y a pas de pages avant celle-ci à séparer dans une nouvelle œuvre.

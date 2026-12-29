@@ -275,6 +275,8 @@ de:
       restored: Die Werkmetadaten wurden auf die ausgewählte Version zurückgesetzt. Bitte überprüfen Sie sie.
       version_not_found: Metadatenversion nicht gefunden.
     save_description:
+      next_split_work: "„%{title}“ als fertig markiert. Hier ist das nächste Werk zum Beschreiben."
+      split_works_done: Alle Werke aus dieser Aufteilung sind beschrieben.
       work_described: Ihre Beschreibung wurde gespeichert
     search:
       search_in_work: Suche im Dokument
@@ -294,6 +296,7 @@ de:
         created: Dieses Werk wurde am %{date} in %{works} Werke aufgeteilt.
         creating: "%{works} Werke werden erstellt…"
         creating_note: Laden Sie diese Seite neu, um zu sehen, wann sie fertig sind. Die Aufteilung kann währenddessen nicht geändert werden.
+        describe_works: Werke beschreiben
         description: Wenn dieses Werk viele Dokumente enthält, etwa einen gescannten Ordner oder eine Mikrofilmrolle, schlagen wir vor, wo jedes Dokument beginnt, und entwerfen einen Titel dafür. Sie prüfen die Grenzen und Titel, bevor die neuen Werke erstellt werden.
         discard: Vorschläge verwerfen
         discard_confirm: Diese Vorschläge verwerfen? Sie können danach neu beginnen.
@@ -367,6 +370,59 @@ de:
       source_collection_name: Name der ursprünglichen Sammlung der Quelle
       source_location: Ort der Quelle
       uploaded_by: hochgeladen von
+    split_metadata:
+      banner:
+        back: Zurück zur Warteschlange
+        not_done:
+          one: "%{count} Werk nicht fertig"
+          other: "%{count} Werke nicht fertig"
+        reviewing: Beschreibung der aus %{title} aufgeteilten Werke
+      create:
+        success: Für jedes Werk werden Metadaten entworfen. Die Entwürfe erscheinen hier, sobald sie fertig sind.
+      not_found: Diese Werke wurden nicht gefunden. Sie wurden vielleicht erneut aufgeteilt oder in eine andere Sammlung verschoben.
+      retry:
+        success: Die fehlgeschlagenen Werke werden erneut entworfen.
+      show:
+        ai_draft: KI-Entwurf
+        counts: "%{done} fertig, %{not_done} nicht fertig"
+        describe: Beschreiben
+        description: Beschreibung
+        description_statuses:
+          described: Fertig
+          incomplete: Gespeichert, nicht fertig
+          needsreview: Prüfung nötig
+          undescribed: Nicht begonnen
+        draft: Metadaten mit KI entwerfen
+        draft_counts: 'KI-Entwürfe: %{finished} bereit, %{drafting} werden entworfen, %{failed} fehlgeschlagen.'
+        draft_note: Die KI kann die Metadaten jedes Werks aus seiner Transkription entwerfen. Jeder Entwurf füllt das Beschreibungsformular zur Prüfung aus.
+        draft_statuses:
+          error: Fehlgeschlagen
+          finished: Bereit
+          new: In der Warteschlange
+          none: Keiner
+          processing: Wird entworfen
+        empty:
+          all: Diese Aufteilung hat keine Werke erstellt.
+          done: Noch kein Werk ist fertig.
+          not_done: Alle Werke sind fertig.
+        filters:
+          all: Alle
+          done: Fertig
+          not_done: Nicht fertig
+        heading: Aufgeteilte Werke beschreiben
+        intro: "%{works} Werke wurden aus %{title} aufgeteilt."
+        number: Nr.
+        pages: Seiten
+        retry:
+          one: "%{count} fehlgeschlagenen Entwurf wiederholen"
+          other: "%{count} fehlgeschlagene Entwürfe wiederholen"
+        settings: KI-Einstellungen
+        suggests: 'KI-Vorschlag:'
+        title: Titel
+        use_suggestion: Übernehmen
+      use_suggested_title:
+        failed: Dieser Titel konnte nicht verwendet werden.
+        success: Das Werk heißt jetzt „%{title}“.
     split_page:
       create_failed: 'Das neue Werk konnte nicht erstellt werden: %{errors}'
       no_previous_pages: Es gibt keine Seiten vor dieser, die in ein neues Werk aufgeteilt werden könnten.

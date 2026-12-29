@@ -10,16 +10,19 @@
 #  created_at             :datetime         not null
 #  updated_at             :datetime         not null
 #  collection_id          :integer          not null
+#  segmentation_run_id    :bigint
 #  user_id                :integer
 #
 # Indexes
 #
-#  index_ai_work_metadata_runs_on_collection_id  (collection_id)
-#  index_ai_work_metadata_runs_on_user_id        (user_id)
+#  index_ai_work_metadata_runs_on_collection_id        (collection_id)
+#  index_ai_work_metadata_runs_on_segmentation_run_id  (segmentation_run_id)
+#  index_ai_work_metadata_runs_on_user_id              (user_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (collection_id => collections.id) ON DELETE => cascade
+#  fk_rails_...  (segmentation_run_id => segmentation_runs.id) ON DELETE => nullify
 #  fk_rails_...  (user_id => users.id) ON DELETE => nullify
 #
 
@@ -28,14 +31,17 @@
 # - sample:    drafts the collection's sample set (SubjectHeadings::CreateSampleSet) for the owner to review
 # - remainder: drafts every work outside the sample, using the reviewed sample works as prompt examples
 # - all:       drafts every work without examples (the owner skipped the sample)
+# - split:     drafts the works a split created (segmentation_run), each with its title as reviewed in the split
 #
 # Drafts need an AI transcription of every page, so a run first waits for the collection's AI
-# transcription to finish (see AiWorkMetadata::StartRunJob). started_at is set once its drafts are queued.
+# transcription to finish (see AiWorkMetadata::StartRunJob). A split run starts at once: its pages were
+# AI-transcribed before the split was analyzed. started_at is set once its drafts are queued.
 class AiWorkMetadataRun < ApplicationRecord
-  KINDS = %w[sample remainder all].freeze
+  KINDS = %w[sample remainder all split].freeze
 
   belongs_to :collection
   belongs_to :user, optional: true
+  belongs_to :segmentation_run, optional: true
   has_many :ai_work_metadata, class_name: 'AiWorkMetadata', dependent: :nullify
   serialize :example_work_ids, coder: JSON
   # Explicit Gemini context caches for the run's subject heading prompts, keyed by field id
@@ -54,6 +60,11 @@ class AiWorkMetadataRun < ApplicationRecord
 
   def subject_heading_caches
     super || {}
+  end
+
+  # The draft prompt for one of the run's works
+  def prompt_for(work)
+    AiWorkMetadata::Lib::PromptBuilder.new(work: work, examples: examples, reviewed_title: (work.title if split?)).build
   end
 
   def examples

@@ -1,0 +1,28 @@
+// The queue for describing the works a split created (#6161)
+.split-metadata {
+  &_breadcrumbs { margin: 0 0 4px; font-size: 13px; }
+
+  &_filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 16px 0 10px;
+  }
+
+  &_table { width: 100%; }
+
+  &_suggestion { margin-top: 4px; font-size: 13px; color: #655; }
+  &_use { display: inline; margin: 0; }
+}
+
+// The banner on the describe form when it was opened from the queue
+.split-metadata-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+  padding: 8px 14px;
+  background: #FFFCD6;
+  border: 1px solid #E8DFA0;
+}

@@ -55,6 +55,8 @@ class SegmentationRun < ApplicationRecord
   belongs_to :user, optional: true
   has_many :segmentation_items, dependent: :delete_all
   has_many :segmentation_logs, dependent: :delete_all
+  # AI metadata drafts for the works the run created (AiWorkMetadata::StartRun, kind split)
+  has_many :ai_work_metadata_runs, dependent: :nullify
 
   enum :status, {
     waiting: 'waiting',
@@ -126,6 +128,11 @@ class SegmentationRun < ApplicationRecord
   # The works this run created, in page order
   def created_works
     Work.where(id: segmentation_items.where.not(work_id: nil).select(:work_id)).reorder(:id)
+  end
+
+  # The latest AI metadata run drafting this run's works
+  def metadata_run
+    ai_work_metadata_runs.order(:id).last
   end
 
   # Emails the owner that the run is ready to review or has failed. The email is dropped if the run has moved on

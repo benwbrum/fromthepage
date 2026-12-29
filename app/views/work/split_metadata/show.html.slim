@@ -1,0 +1,59 @@
+/ The queue for describing the works a split created (#6161)
+-run = @queue.run
+-owner = @collection.owner
+-numbers = @queue.works.pluck(:id).each_with_index.to_h { |id, index| [id, index + 1] }
+-queue_path = ->(filter) { split_metadata_collection_work_path(owner, @collection, @work, run_id: run.id, filter: filter) }
+=render partial: '/shared/work_tabs', locals: { selected: 6, work_id: @work.id }
+.split-metadata
+  p.split-metadata_breadcrumbs
+    =link_to t('.settings'), edit_collection_work_ai_transcriptions_path(owner, @collection, @work)
+    '  ›
+    span =t('.heading')
+  h2 =t('.heading')
+  p =t('.intro', works: numbers.size, title: run.source_title)
+  p
+    strong =t('.counts', done: @queue.done.count, not_done: @queue.not_done.count)
+
+  -if @metadata_run
+    -counts = @metadata_run.counts
+    p =t('.draft_counts', finished: counts[:finished], drafting: counts[:in_progress] + counts[:not_started], failed: counts[:failed])
+    -if counts[:failed].positive?
+      =button_to t('.retry', count: counts[:failed]), retry_split_metadata_collection_work_path(owner, @collection, @work, run_id: run.id, filter: @filter), class: 'button outline'
+  -elsif ai_work_metadata_available?(@collection) && @collection.metadata_fields.exists?
+    p.fglight =t('.draft_note')
+    =button_to t('.draft'), draft_split_metadata_collection_work_path(owner, @collection, @work, run_id: run.id, filter: @filter), class: 'button action-btn'
+
+  .split-metadata_filters
+    -Work::SplitMetadataController::FILTERS.each do |filter|
+      =link_to t(".filters.#{filter}"), queue_path.call(filter), class: ['button', ('outline' unless filter == @filter)], 'aria-current': (filter == @filter ? 'true' : nil)
+
+  -if @works.empty?
+    p.fglight =t(".empty.#{@filter}")
+  -else
+    table.datagrid.split-metadata_table
+      thead
+        tr
+          th =t('.number')
+          th =t('.title')
+          th =t('.pages')
+          th =t('.ai_draft')
+          th =t('.description')
+          th
+      tbody
+        -@works.each do |work|
+          -draft = @drafts[work.id]
+          -suggestion = draft&.suggested_title
+          tr
+            td =numbers[work.id]
+            td
+              =link_to work.title, collection_read_work_path(owner, @collection, work)
+              -if suggestion.present? && suggestion != work.title
+                .split-metadata_suggestion
+                  =>t('.suggests')
+                  em =>suggestion
+                  =button_to t('.use_suggestion'), split_metadata_title_collection_work_path(owner, @collection, @work, run_id: run.id, target_work_id: work.id, filter: @filter), method: :patch, class: 'button outline', form_class: 'split-metadata_use'
+            td =@page_counts[work.id].to_i
+            td =t(".draft_statuses.#{draft ? draft.status : 'none'}")
+            td =t(".description_statuses.#{work.description_status.presence || Work::DescriptionStatus::UNDESCRIBED}")
+            td =link_to t('.describe'), describe_collection_work_path(owner, @collection, work, split_run_id: run.id)
+    =will_paginate @works
