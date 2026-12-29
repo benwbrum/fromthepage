@@ -18,10 +18,6 @@ fr:
         contact_us: Contactez %{email} pour passer à un forfait incluant les brouillons IA.
         description: Lancer une tâche de transcription IA pour les pages de ce document.
         description_complete: Toutes les pages de cet ouvrage comportent des transcriptions réalisées par IA.
-        edit_metadata_after_split: Modifier les métadonnées après la séparation
-        edit_metadata_after_split_description: Après la confirmation en ligne de la séparation, aller directement au formulaire de métadonnées de la nouvelle œuvre.
-        edit_metadata_after_split_disabled: Veuillez activer et configurer la création de métadonnées sous %{link}.
-        edit_metadata_after_split_disabled_link: Configuration des tâches
         failed: Échoué
         failed_transcription_errors: Erreurs de transcription échouées
         failed_transcription_errors_hidden: Les erreurs de transcription supplémentaires %{count} ne sont pas affichées.
@@ -33,10 +29,6 @@ fr:
         queued: File d'attente
         retry: Réessayer les tâches ayant échoué
         total_tokens_used: Nombre total de jetons utilisés
-      segment:
-        success: La tâche de segmentation a été lancée. Vous recevrez un e-mail lorsqu'elle sera terminée.
-      segmentation_setting:
-        success: Paramètre de segmentation enregistré.
       update:
         success: Nouvelle tentative de transcription par IA.
     ai_work_metadata:
@@ -349,6 +341,7 @@ fr:
         keyboard_help: 'Liste active : ← → passer d’une page à l’autre · S diviser ici · M fusionner avec l’œuvre précédente · Ctrl+Z annuler'
         list_label: Pages de cette œuvre, regroupées selon les œuvres proposées
         settings: Paramètres › IA
+      unauthorized: Vous n'avez pas la permission de séparer cette œuvre.
     show:
       author_name: Nom de l'auteur
       description: Description
@@ -423,10 +416,6 @@ fr:
       use_suggested_title:
         failed: Ce titre n’a pas pu être utilisé.
         success: L’œuvre s’intitule désormais « %{title} ».
-    split_page:
-      create_failed: 'Impossible de créer la nouvelle œuvre : %{errors}'
-      no_previous_pages: Il n'y a pas de pages avant celle-ci à séparer dans une nouvelle œuvre.
-      unauthorized: Vous n'avez pas la permission de séparer cette œuvre.
     undescribed: Aucune métadonnée.
     update:
       work_updated: Œuvre mis à jour avec succès

@@ -8,5 +8,6 @@ class AddReviewTypeToCollection < ActiveRecord::Migration[5.0]
     Collection.where(review_workflow: true).update_all(review_type: :required)
     Collection.where(review_workflow: false).update_all(review_type: :optional)
     remove_column :collections, :review_workflow
+    Collection.reset_column_information
   end
 end

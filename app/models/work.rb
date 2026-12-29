@@ -59,6 +59,9 @@
 #  fk_rails_...  (metadata_description_version_id => metadata_description_versions.id)
 #
 class Work < ApplicationRecord
+  # Left by the per-page split flow (#6161); to be dropped in a later release, once no running code reads it
+  self.ignored_columns += ['edit_metadata_after_split']
+
   include EdtfDate
   extend FriendlyId
   friendly_id :slug_candidates, use: %i[slugged history]
@@ -554,22 +557,9 @@ class Work < ApplicationRecord
     next_untranscribed_page.present?
   end
 
-  def segmentation_candidates?
-    pages.where(is_first_page_candidate: true).exists?
-  end
-
-  # Show the per-page split control when AI has flagged first-page candidates in
-  # this work, or when the collection lets transcribers split works freely.
-  # Gated behind the per-owner segmentation feature flag.
   # The latest attempt to split this work, if any
   def latest_segmentation_run
     segmentation_runs.order(:id).last
-  end
-
-  def page_segmentation_enabled?
-    return false unless collection&.segmentation_feature_enabled?
-
-    segmentation_candidates? || collection.transcriber_segmentation_enabled?
   end
 
   def process_fields(field_cells)
