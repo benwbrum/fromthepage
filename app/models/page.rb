@@ -89,6 +89,8 @@ class Page < ApplicationRecord
   has_many :notes, -> { order(:created_at) }, dependent: :destroy
   has_one :ia_leaf, dependent: :destroy
   has_one :sc_canvas, dependent: :destroy
+  # Where the page came from, if it was split off into a new work (#6161)
+  has_one :page_origin
   has_many :table_cells, dependent: :destroy
   has_many :tex_figures, dependent: :destroy
   has_many :deeds, dependent: :destroy

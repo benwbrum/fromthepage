@@ -191,4 +191,39 @@ describe 'Split review' do
       expect(run.items.count).to eq(2)
     end
   end
+
+  describe 'creating the works' do
+    let(:create_path) { create_works_collection_work_segmentation_run_path(owner, collection, work) }
+
+    it 'queues the works and returns to the AI settings' do
+      expect { post create_path, params: { run_id: run.id } }.to have_enqueued_job(Segmentation::CreateWorksJob)
+
+      expect(response).to redirect_to(edit_collection_work_ai_transcriptions_path(owner, collection, work))
+      expect(flash[:notice]).to eq(I18n.t('work.segmentation_runs.create_works.success'))
+      expect(run.reload).to be_creating
+    end
+
+    it 'sends the owner back to the review with the reason when a title needs fixing' do
+      third.update!(title: nil)
+      post create_path, params: { run_id: run.id }
+
+      expect(response).to redirect_to(run_path)
+      expect(flash[:alert]).to include('Works to fix: 2')
+      expect(run.reload).to be_ready
+    end
+
+    it 'refuses a screen drawn for another run' do
+      post create_path, params: { run_id: run.id + 1 }
+
+      expect(response).to redirect_to(run_path)
+      expect(flash[:alert]).to eq(I18n.t('work.segmentation_runs.create_works.stale'))
+      expect(run.reload).to be_ready
+    end
+
+    it 'has the button on the review screen' do
+      get run_path
+
+      expect(response.body).to include(%(action="#{create_path}"), I18n.t('work.segmentation_runs.show.create_works'))
+    end
+  end
 end

@@ -14,6 +14,7 @@
   }
 
   &_missing.is-missing { color: #B00; font-weight: bold; }
+  &_create { display: inline; margin: 0; }
 
   &_status { color: #655; font-size: 13px; margin-left: auto; }
 

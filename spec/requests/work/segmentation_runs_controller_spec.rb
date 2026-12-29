@@ -63,6 +63,35 @@ describe Work::SegmentationRunsController do
 
       expect(response.body).to include('Gemini was unavailable', I18n.t('work.segmentation_runs.section.start'))
     end
+
+    it 'shows works being created, with no way to start or discard' do
+      run = create(:segmentation_run, work: work, user: owner, status: :creating)
+      run.segmentation_items.create!(page: Page.where(work_id: work.id).first, title: 'First')
+      login_as owner
+      get settings_path
+
+      expect(response.body).to include(I18n.t('work.segmentation_runs.section.creating', works: 1))
+      expect(response.body).not_to include(I18n.t('work.segmentation_runs.section.start'), I18n.t('work.segmentation_runs.section.discard'))
+    end
+
+    it 'shows why creating the works failed beside the suggestions' do
+      create(:segmentation_run, work: work, user: owner, status: :ready, error_message: 'Title is too short')
+      login_as owner
+      get settings_path
+
+      expect(response.body).to include(I18n.t('work.segmentation_runs.section.create_failed', error: 'Title is too short'),
+                                       I18n.t('work.segmentation_runs.section.review'))
+    end
+
+    it 'reports the works created by the last split above a new start form' do
+      run = create(:segmentation_run, work: work, user: owner, status: :created, works_created_at: Time.zone.local(2026, 12, 28))
+      Page.where(work_id: work.id).each { |page| run.segmentation_items.create!(page: page, title: 'Letter', work: work) }
+      login_as owner
+      get settings_path
+
+      expect(response.body).to include(I18n.t('work.segmentation_runs.section.created', works: 1, date: I18n.l(Date.new(2026, 12, 28), format: :long)),
+                                       I18n.t('work.segmentation_runs.section.start'))
+    end
   end
 
   describe '#create' do

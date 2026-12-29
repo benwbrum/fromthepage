@@ -281,12 +281,19 @@ fr:
     segmentation_runs:
       create:
         success: Recherche des séparations entre documents. Nous vous enverrons un courriel lorsque les suggestions seront prêtes à vérifier.
+      create_works:
+        stale: Ces suggestions ont changé dans un autre onglet. Vérifiez-les à nouveau avant de créer les œuvres.
+        success: Création des œuvres en cours. Actualisez cette page pour voir quand elles seront prêtes.
       destroy:
         success: Suggestions de division abandonnées.
       not_ready: Ces suggestions ne peuvent plus être vérifiées.
       section:
         analyzing: Recherche des séparations entre documents et rédaction des titres…
         cancel: Annuler
+        create_failed: 'La création des œuvres a échoué et rien n''a été modifié : %{error}'
+        created: Cette œuvre a été découpée en %{works} œuvres le %{date}.
+        creating: Création de %{works} œuvres…
+        creating_note: Actualisez cette page pour voir quand elles seront prêtes. Le découpage ne peut pas être modifié entre-temps.
         description: Si cette œuvre contient de nombreux documents, comme un dossier numérisé ou une bobine de microfilm, nous suggérerons où commence chaque document et rédigerons un titre pour chacun. Vous vérifiez les séparations et les titres avant la création des nouvelles œuvres.
         discard: Abandonner les suggestions
         discard_confirm: Abandonner ces suggestions ? Vous pourrez recommencer ensuite.
@@ -300,16 +307,17 @@ fr:
         start: Trouver les séparations entre documents
         tokens_used: Jetons utilisés pour la segmentation
         transcription_note: Les pages sans transcription par IA sont d’abord transcrites. Rien ne change pour les lecteurs tant que les nouvelles œuvres ne sont pas créées.
+        view_works: Voir la collection
         waiting: Transcription des pages avant la recherche des séparations entre documents…
       show:
         create_works: Créer les œuvres
-        create_works_soon: La création des œuvres arrive à la prochaine étape de cette fonctionnalité.
         heading: Vérifier la division
         js:
           added_by_you: Ajouté par vous
           ai_draft: Brouillon de l’IA
           ai_text: Texte de l’IA
           all_titled: Chaque œuvre a un titre
+          create_confirm: Créer %{count} œuvres ? Les pages sont déplacées dans les nouvelles œuvres, et cela ne peut pas être annulé ici.
           edited_by_you: Modifié par vous
           loading: Chargement…
           merge: Fusionner ↑
@@ -324,6 +332,7 @@ fr:
           pages_count: 'Pages : %{count}'
           pages_range: p. %{first}–%{last}
           previous: "‹ Précédente"
+          reload_first: Une modification n'a pas été enregistrée. Actualisez cette page pour voir le découpage enregistré avant de créer les œuvres.
           restore: Rétablir le brouillon de l’IA
           save_failed: 'Échec de l’enregistrement : %{error}'
           saved: Toutes les modifications sont enregistrées

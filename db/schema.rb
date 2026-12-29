@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -699,6 +699,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
     t.index ["controller", "view"], name: "index_page_blocks_on_controller_and_view"
   end
 
+  create_table "page_origins", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "page_id", null: false
+    t.bigint "segmentation_run_id", null: false
+    t.integer "original_position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["page_id"], name: "index_page_origins_on_page_id", unique: true
+    t.index ["segmentation_run_id"], name: "index_page_origins_on_segmentation_run_id"
+  end
+
   create_table "page_versions", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
     t.string "title"
     t.text "transcription", size: :medium, collation: "utf8mb4_unicode_ci"
@@ -874,8 +884,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "removed", default: false, null: false
+    t.integer "work_id"
     t.index ["page_id"], name: "index_segmentation_items_on_page_id"
     t.index ["segmentation_run_id", "page_id"], name: "index_segmentation_items_on_segmentation_run_id_and_page_id", unique: true
+    t.index ["work_id"], name: "index_segmentation_items_on_work_id"
   end
 
   create_table "segmentation_logs", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
@@ -910,6 +922,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "review_position"
+    t.integer "source_work_id"
+    t.string "source_title", limit: 1028
+    t.string "source_identifier"
+    t.string "source_uploaded_filename"
+    t.integer "source_page_count"
+    t.datetime "works_created_at"
     t.index ["user_id"], name: "index_segmentation_runs_on_user_id"
     t.index ["work_id", "status"], name: "index_segmentation_runs_on_work_id_and_status"
   end
@@ -1618,11 +1636,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_120000) do
   add_foreign_key "notes", "pages", on_delete: :cascade
   add_foreign_key "notes", "works", on_delete: :cascade
   add_foreign_key "page_article_links", "works"
+  add_foreign_key "page_origins", "pages", on_delete: :cascade
+  add_foreign_key "page_origins", "segmentation_runs", on_delete: :cascade
   add_foreign_key "privacy_preferences", "users", on_delete: :cascade
   add_foreign_key "quality_samplings", "collections"
   add_foreign_key "quality_samplings", "users"
   add_foreign_key "segmentation_items", "pages", on_delete: :cascade
   add_foreign_key "segmentation_items", "segmentation_runs", on_delete: :cascade
+  add_foreign_key "segmentation_items", "works", on_delete: :nullify
   add_foreign_key "segmentation_logs", "pages", on_delete: :cascade
   add_foreign_key "segmentation_logs", "segmentation_runs", on_delete: :cascade
   add_foreign_key "segmentation_runs", "users", on_delete: :nullify

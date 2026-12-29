@@ -396,14 +396,8 @@ class WorkController < ApplicationController
         next
       end
 
-      pages_to_move.each_with_index do |p, idx|
-        p.update_columns(work_id: new_work.id, position: idx + 1)
-      end
-      move_page_records(pages_to_move.map(&:id), new_work)
-
-      @work.pages.reload.order(:position).each_with_index do |p, idx|
-        p.update_column(:position, idx + 1)
-      end
+      @moved_page_ids = Work::Lib::MovePages.perform(pages: pages_to_move, to: new_work)
+      Work::Lib::MovePages.renumber(@work)
 
       page.update_column(:is_first_page_candidate, false)
 
@@ -419,6 +413,7 @@ class WorkController < ApplicationController
         @collection.metadata_fields.exists?
     end
 
+    Work::Lib::MovePages.reindex(@moved_page_ids, user: current_user) if @moved_page_ids
     render :split_page unless performed?
   end
 
@@ -457,16 +452,6 @@ class WorkController < ApplicationController
     elsif @work && !current_user.like_owner?(@work)
       ajax_redirect_to dashboard_path
     end
-  end
-
-  # Records that store a work_id beside their page_id follow their page into the split work.
-  # Work-level records with no page (e.g. the deed for adding the work) stay with the original.
-  def move_page_records(page_ids, new_work)
-    [PageArticleLink, Note, TableCell, Deed, ExternalApiRequest].each do |model|
-      model.where(page_id: page_ids).update_all(work_id: new_work.id)
-    end
-    section_ids = Section.joins(:pages).where(pages: { id: page_ids }).distinct.pluck(:id)
-    Section.where(id: section_ids).update_all(work_id: new_work.id)
   end
 
   def default_split_title

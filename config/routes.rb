@@ -589,6 +589,7 @@ Fromthepage::Application.routes.draw do
         resource :segmentation_run, only: [:show, :create, :update, :destroy], controller: 'work/segmentation_runs' do
           get 'pages/:page_id', on: :member, to: 'work/segmentation_runs#page_details', as: :page_details
           get 'pages/:page_id/thumbnail', on: :member, to: 'work/segmentation_runs#page_thumbnail', as: :page_thumbnail
+          post 'create_works', on: :member, to: 'work/segmentation_runs#create_works', as: :create_works
           resources :items, only: [:create, :update, :destroy], controller: 'work/segmentation_items'
         end
         resource :ai_work_metadata, only: [:create], controller: 'work/ai_work_metadata'

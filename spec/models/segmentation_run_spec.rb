@@ -23,7 +23,7 @@ describe SegmentationRun do
   end
 
   it 'counts ready runs as unfinished, but not failed or discarded ones' do
-    expect(described_class::UNFINISHED_STATUSES).to eq(%w[waiting analyzing ready])
+    expect(described_class::UNFINISHED_STATUSES).to eq(%w[waiting analyzing ready creating])
 
     run.update!(status: :ready)
     expect(described_class.unfinished).to include(run)
@@ -79,6 +79,18 @@ describe SegmentationRun do
     run.update!(status: :failed)
     run.discard!
     expect(run.reload).to be_failed
+  end
+
+  it 'neither discards nor fails a run while its works are being created, and can reopen it for review' do
+    run.update!(status: :creating)
+
+    expect(run.discard!).to be(false)
+    expect(run.fail!('boom')).to be(false)
+    expect(run.reload).to be_creating
+
+    expect(run.reopen_for_review!('Title is too short')).to be(true)
+    expect(run.reload).to have_attributes(status: 'ready', error_message: 'Title is too short')
+    expect(run.reopen_for_review!('again')).to be(false)
   end
 
   it 'keeps the run, without its work, when the work is deleted' do
