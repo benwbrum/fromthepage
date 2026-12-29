@@ -2,49 +2,49 @@
 #
 # Table name: collections
 #
-#  id                              :integer          not null, primary key
-#  ai_draft_disabled               :boolean          default(FALSE)
-#  alphabetize_works               :boolean          default(TRUE)
-#  api_access                      :boolean          default(FALSE)
-#  created_on                      :datetime
-#  data_entry_type                 :string(255)      default("text")
-#  default_orientation             :string(255)
-#  default_overview_orientation    :string(255)
-#  description_instructions        :text(65535)
-#  enable_spellcheck               :boolean          default(FALSE)
-#  facets_enabled                  :boolean          default(FALSE)
-#  featured_at                     :datetime
-#  field_based                     :boolean          default(FALSE)
-#  footer_block                    :text(16777215)
-#  help                            :text(65535)
-#  hide_completed                  :boolean          default(TRUE)
-#  hide_notes                      :boolean          default(FALSE)
-#  intro_block                     :text(16777215)
-#  is_active                       :boolean          default(TRUE)
-#  language                        :string(255)
-#  legend                          :text(65535)
-#  license_key                     :string(255)
-#  link_help                       :text(65535)
-#  messageboard_slug               :string(255)
-#  messageboards_enabled           :boolean
-#  most_recent_deed_created_at     :datetime
-#  pct_completed                   :integer
-#  picture                         :string(255)
-#  review_type                     :string(255)      default("optional")
-#  segmentation_title_instructions :text(65535)
-#  slug                            :string(255)
-#  subjects_disabled               :boolean          default(TRUE)
-#  supports_document_sets          :boolean          default(FALSE)
-#  text_language                   :string(255)
-#  title                           :string(255)
-#  transcription_conventions       :text(65535)
-#  user_download                   :boolean          default(FALSE)
-#  visibility                      :string(255)      default("public")
-#  voice_recognition               :boolean          default(FALSE)
-#  works_count                     :integer          default(0)
-#  next_untranscribed_page_id      :integer
-#  owner_user_id                   :integer
-#  thredded_messageboard_group_id  :bigint
+#  id                             :integer          not null, primary key
+#  ai_draft_disabled              :boolean          default(FALSE)
+#  allow_transcriber_segmentation :boolean          default(FALSE), not null
+#  alphabetize_works              :boolean          default(TRUE)
+#  api_access                     :boolean          default(FALSE)
+#  created_on                     :datetime
+#  data_entry_type                :string(255)      default("text")
+#  default_orientation            :string(255)
+#  default_overview_orientation   :string(255)
+#  description_instructions       :text(65535)
+#  enable_spellcheck              :boolean          default(FALSE)
+#  facets_enabled                 :boolean          default(FALSE)
+#  featured_at                    :datetime
+#  field_based                    :boolean          default(FALSE)
+#  footer_block                   :text(16777215)
+#  help                           :text(65535)
+#  hide_completed                 :boolean          default(TRUE)
+#  hide_notes                     :boolean          default(FALSE)
+#  intro_block                    :text(16777215)
+#  is_active                      :boolean          default(TRUE)
+#  language                       :string(255)
+#  legend                         :text(65535)
+#  license_key                    :string(255)
+#  link_help                      :text(65535)
+#  messageboard_slug              :string(255)
+#  messageboards_enabled          :boolean
+#  most_recent_deed_created_at    :datetime
+#  pct_completed                  :integer
+#  picture                        :string(255)
+#  review_type                    :string(255)      default("optional")
+#  slug                           :string(255)
+#  subjects_disabled              :boolean          default(TRUE)
+#  supports_document_sets         :boolean          default(FALSE)
+#  text_language                  :string(255)
+#  title                          :string(255)
+#  transcription_conventions      :text(65535)
+#  user_download                  :boolean          default(FALSE)
+#  visibility                     :string(255)      default("public")
+#  voice_recognition              :boolean          default(FALSE)
+#  works_count                    :integer          default(0)
+#  next_untranscribed_page_id     :integer
+#  owner_user_id                  :integer
+#  thredded_messageboard_group_id :bigint
 #
 # Indexes
 #
@@ -64,6 +64,9 @@ require 'subject_coocurrence_exporter'
 require 'subject_distribution_exporter'
 
 class Collection < ApplicationRecord
+  # Left by the per-page split flow (#6161); to be dropped in a later release, once no running code reads it
+  self.ignored_columns += ['allow_transcriber_segmentation']
+
   include CollectionStatistic
   extend FriendlyId
   friendly_id :slug_candidates, use: [:slugged, :history]
