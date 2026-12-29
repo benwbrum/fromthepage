@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -393,7 +393,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
     t.index ["article_id"], name: "index_deeds_on_article_id"
     t.index ["collection_id", "created_at"], name: "index_deeds_on_collection_id_and_created_at", order: { created_at: :desc }
     t.index ["collection_id", "deed_type", "created_at"], name: "index_deeds_on_collection_id_and_deed_type_and_created_at", order: { created_at: :desc }
+    t.index ["collection_id", "user_id", "created_at", "deed_type"], name: "idx_deeds_on_collection_user_created_type"
     t.index ["created_at", "collection_id"], name: "index_deeds_on_created_at_and_collection_id", order: { created_at: :desc }
+    t.index ["created_at", "deed_type", "user_id", "collection_id"], name: "idx_deeds_on_created_type_user_collection"
     t.index ["note_id"], name: "index_deeds_on_note_id"
     t.index ["page_id"], name: "index_deeds_on_page_id"
     t.index ["updated_at", "work_id"], name: "index_deeds_on_updated_at_and_work_id"
