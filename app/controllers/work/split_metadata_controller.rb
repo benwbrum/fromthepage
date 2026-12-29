@@ -6,6 +6,7 @@ class Work::SplitMetadataController < WorkController
   before_action :authorized?
   before_action :require_segmentation_feature
   before_action :load_queue
+  before_action :require_ai_work_metadata_feature, only: %i[create retry]
 
   def show
     @filter = params[:filter].presence_in(FILTERS) || FILTERS.first
@@ -18,13 +19,13 @@ class Work::SplitMetadataController < WorkController
 
   # Drafts metadata for every work the split created
   def create
-    result = AiWorkMetadata::StartRun.new(collection: @collection, user: current_user, kind: :split,
+    result = AiWorkMetadata::StartRun.new(collection: @work.collection, user: current_user, kind: :split,
                                           segmentation_run: @queue.run).call
     respond(result, t('.success'))
   end
 
   def retry
-    result = AiWorkMetadata::RetryFailed.new(collection: @collection, user: current_user, drafts: @queue.failed_drafts).call
+    result = AiWorkMetadata::RetryFailed.new(collection: @work.collection, user: current_user, drafts: @queue.failed_drafts).call
     respond(result, t('.success'))
   end
 
@@ -42,10 +43,16 @@ class Work::SplitMetadataController < WorkController
   private
 
   def load_queue
-    @queue = Segmentation::Lib::MetadataQueue.for(params[:run_id], user: current_user, collection: @collection)
+    # The work's own collection: @collection is a document set when the URL went through one
+    @queue = Segmentation::Lib::MetadataQueue.for(params[:run_id], user: current_user, collection: @work.collection)
     return if @queue && @queue.run.work_id == @work.id
 
     redirect_to edit_collection_work_ai_transcriptions_path(@collection.owner, @collection, @work), alert: t('work.split_metadata.not_found')
+  end
+
+  # As in the other AI metadata controllers
+  def require_ai_work_metadata_feature
+    head :not_found unless helpers.ai_work_metadata_available?(@work.collection)
   end
 
   def respond(result, notice)
@@ -57,6 +64,6 @@ class Work::SplitMetadataController < WorkController
   end
 
   def queue_path
-    split_metadata_collection_work_path(@collection.owner, @collection, @work, run_id: @queue.run.id, filter: params[:filter].presence)
+    split_metadata_collection_work_path(@work.collection.owner, @work.collection, @work, run_id: @queue.run.id, filter: params[:filter].presence)
   end
 end

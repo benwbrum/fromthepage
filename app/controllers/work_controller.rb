@@ -461,7 +461,7 @@ class WorkController < ApplicationController
   def load_split_queue
     return if params[:split_run_id].blank?
 
-    queue = Segmentation::Lib::MetadataQueue.for(params[:split_run_id], user: current_user, collection: @collection)
+    queue = Segmentation::Lib::MetadataQueue.for(params[:split_run_id], user: current_user, collection: @work.collection)
     @split_queue = queue if queue&.include?(@work)
   end
 
@@ -473,12 +473,13 @@ class WorkController < ApplicationController
   # Opens the next work still to describe, or the queue once they're all done
   def next_in_split_queue
     run = @split_queue.run
+    collection = @work.collection
     next_work = @split_queue.next_after(@work)
     if next_work
-      redirect_to describe_collection_work_path(@collection.owner, @collection, next_work, split_run_id: run.id),
+      redirect_to describe_collection_work_path(collection.owner, collection, next_work, split_run_id: run.id),
                   notice: t('work.save_description.next_split_work', title: @work.title)
     else
-      redirect_to split_metadata_collection_work_path(@collection.owner, @collection, run.work, run_id: run.id),
+      redirect_to split_metadata_collection_work_path(collection.owner, collection, run.work, run_id: run.id),
                   notice: t('work.save_description.split_works_done')
     end
   end

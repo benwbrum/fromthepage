@@ -29,6 +29,11 @@ describe Work::SplitMetadataController do
     collection.ai_work_metadata_runs.create!(kind: 'split', user: owner, segmentation_run: run, started_at: Time.current)
   end
 
+  # AI metadata is available to a collection once any of its works has a draft
+  def enable_ai_metadata
+    create(:ai_work_metadata, work: create(:work, collection: collection), status: :finished)
+  end
+
   def body_text
     Nokogiri::HTML(response.body).text.squish
   end
@@ -61,7 +66,7 @@ describe Work::SplitMetadataController do
     end
 
     it 'offers to draft metadata with AI when the collection can' do
-      create(:ai_work_metadata, work: create(:work, collection: collection), status: :finished)
+      enable_ai_metadata
       login_as owner
       get queue_path
 
@@ -99,6 +104,25 @@ describe Work::SplitMetadataController do
       expect(response).to redirect_to(edit_collection_work_ai_transcriptions_path(owner, collection, second))
     end
 
+    it 'leaves out a work since moved to another collection' do
+      third.update!(collection: create(:collection, owner_user_id: create(:unique_user, :owner).id))
+      login_as owner
+      get queue_path, params: { filter: 'all' }
+
+      expect(body_text).to include(I18n.t('work.split_metadata.show.intro', works: 2, title: 'Box 4, Series 2'))
+      expect(body_text).not_to include('Letter three')
+    end
+
+    it 'works through a document set\'s URL' do
+      collection.update!(supports_document_sets: true)
+      document_set = create(:document_set, owner_user_id: owner.id, collection_id: collection.id, works: [original, second, third])
+      login_as owner
+      get split_metadata_collection_work_path(owner, document_set, original, run_id: run.id)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(describe_collection_work_path(owner, collection, third, split_run_id: run.id))
+    end
+
     it 'is not for other users' do
       login_as create(:unique_user, :owner, segmentation_enabled: true)
       get queue_path
@@ -109,6 +133,7 @@ describe Work::SplitMetadataController do
 
   describe '#create' do
     it 'drafts metadata for every work in the split' do
+      enable_ai_metadata
       login_as owner
       expect { post draft_split_metadata_collection_work_path(owner, collection, original, run_id: run.id) }
         .to have_enqueued_job(AiWorkMetadata::BulkGenerateJob)
@@ -119,12 +144,22 @@ describe Work::SplitMetadataController do
     end
 
     it 'reports why drafting could not start' do
+      enable_ai_metadata
       draft_run
       login_as owner
       post draft_split_metadata_collection_work_path(owner, collection, original, run_id: run.id)
 
       expect(response).to redirect_to(queue_path)
       expect(flash[:alert]).to include('already been drafted')
+    end
+
+    it 'is not available where AI metadata is not' do
+      login_as owner
+      expect { post draft_split_metadata_collection_work_path(owner, collection, original, run_id: run.id) }
+        .not_to have_enqueued_job(AiWorkMetadata::BulkGenerateJob)
+
+      expect(response).to have_http_status(:not_found)
+      expect(post(retry_split_metadata_collection_work_path(owner, collection, original, run_id: run.id))).to eq(404)
     end
   end
 
@@ -160,6 +195,15 @@ describe Work::SplitMetadataController do
 
       expect(third.reload.title).to eq('Letter three')
       expect(flash[:alert]).to eq(I18n.t('work.split_metadata.use_suggested_title.failed'))
+    end
+
+    it 'does not retitle a work since moved to another collection' do
+      create(:ai_work_metadata, work: third, ai_work_metadata_run: draft_run, status: :finished, metadata: { 'suggested_title' => 'Changed' })
+      third.update!(collection: create(:collection, owner_user_id: create(:unique_user, :owner).id))
+      login_as owner
+      patch title_path
+
+      expect(third.reload.title).to eq('Letter three')
     end
 
     it 'only retitles the split\'s works' do
@@ -244,6 +288,15 @@ describe Work::SplitMetadataController do
   end
 
   describe 'the AI settings section' do
+    it 'links to the queue under the work\'s own collection when opened through a document set' do
+      collection.update!(supports_document_sets: true)
+      document_set = create(:document_set, owner_user_id: owner.id, collection_id: collection.id, works: [original])
+      login_as owner
+      get edit_collection_work_ai_transcriptions_path(owner, document_set, original)
+
+      expect(response.body).to include(queue_path)
+    end
+
     it 'links a created split to its queue' do
       login_as owner
       get edit_collection_work_ai_transcriptions_path(owner, collection, original)

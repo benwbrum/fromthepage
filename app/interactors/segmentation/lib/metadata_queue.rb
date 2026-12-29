@@ -18,9 +18,10 @@ class Segmentation::Lib::MetadataQueue
     new(run)
   end
 
-  # In page order
+  # In page order. A work since moved to another collection has left the queue: whoever owns the split's
+  # collection may not own that one.
   def works
-    run.created_works
+    run.created_works.where(collection_id: run.work&.collection_id)
   end
 
   def not_done

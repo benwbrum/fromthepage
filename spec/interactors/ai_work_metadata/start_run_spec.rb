@@ -156,6 +156,29 @@ describe AiWorkMetadata::StartRun do
       expect(result.full_errors.message).to include('already been drafted')
     end
 
+    it 'checks and starts under the split\'s lock, so a second request finds the first one\'s run' do
+      expect(segmentation_run).to receive(:with_lock).and_wrap_original do |original, &block|
+        collection.ai_work_metadata_runs.create!(kind: 'split', user: owner, segmentation_run: segmentation_run)
+        original.call(&block)
+      end
+      result = start_split
+      expect(result.full_errors.message).to include('already been drafted')
+      expect(segmentation_run.ai_work_metadata_runs.count).to eq(1)
+    end
+
+    it 'waits for drafts already under way for the split\'s works' do
+      create(:ai_work_metadata, work: works[1], status: :processing)
+      result = start_split
+      expect(result.full_errors.message).to include('already being drafted')
+      expect(segmentation_run.ai_work_metadata_runs).to be_empty
+    end
+
+    it 'rolls back the run when its drafts cannot be queued' do
+      allow(AiWorkMetadata::BulkCreate).to receive(:new).and_raise('Database error')
+      expect(start_split).not_to be_success
+      expect(segmentation_run.ai_work_metadata_runs).to be_empty
+    end
+
     it 'refuses a split whose works are not created yet' do
       segmentation_run.update!(status: :ready)
       expect(start_split.full_errors.message).to include('not created by a split')
