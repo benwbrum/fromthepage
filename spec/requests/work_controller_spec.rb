@@ -236,6 +236,32 @@ describe WorkController do
     end
   end
 
+  describe '#delete' do
+    let(:other_work) { create(:work, collection: collection, owner_user_id: owner.id) }
+
+    before do
+      other_work.slugs.create!(slug: work.id.to_s)
+      login_as owner
+    end
+
+    it 'deletes only the work shown on the settings page' do
+      get edit_danger_collection_work_path(owner, collection, work)
+      link = Capybara.string(response.body).find('#collection-settings a[data-turbo-method="delete"]')
+
+      delete link[:href], as: :turbo_stream
+
+      expect(Work.exists?(id: work.id)).to be(false)
+      expect(Work.exists?(id: other_work.id)).to be(true)
+    end
+
+    it 'also treats work_id on an older delete link as a primary key' do
+      delete work_delete_path(work_id: work.id), as: :turbo_stream
+
+      expect(Work.exists?(id: work.id)).to be(false)
+      expect(Work.exists?(id: other_work.id)).to be(true)
+    end
+  end
+
   describe '#update' do
     let(:scope) { nil }
     let(:params) { {} }
@@ -265,6 +291,40 @@ describe WorkController do
         expect(response).to render_template(:update_general)
       end
 
+      it 'updates only the submitted work when another work used its ID as a slug' do
+        other_collection = create(:collection, owner_user_id: owner.id)
+        other_work = other_collection.works.first
+        other_work.slugs.create!(slug: work.id.to_s)
+        login_as owner
+
+        expect { subject }.not_to change { other_work.reload.attributes }
+        expect(work.reload.title).to eq('New title')
+      end
+
+      it 'ignores another work with a matching current numeric slug' do
+        other_work = create(:work, collection: collection, owner_user_id: owner.id)
+        other_work.update_column(:slug, work.id.to_s)
+        login_as owner
+
+        expect { subject }.not_to change { other_work.reload.attributes }
+        expect(work.reload.title).to eq('New title')
+      end
+
+      it 'does not treat a numeric prefix as a work ID' do
+        login_as owner
+        post work_update_path(id: "#{work.id}-invalid"), params: params, as: :turbo_stream
+
+        expect(response).to have_http_status(:bad_request)
+        expect(work.reload.title).not_to eq('New title')
+      end
+
+      it 'does not let an owner of another collection edit this work' do
+        login_as create(:unique_user, :owner)
+
+        expect { subject }.not_to change { work.reload.attributes }
+        expect(response).to redirect_to(dashboard_path)
+      end
+
       context 'when changed collection_id' do
         let!(:collection_2) { create(:collection, owner_user_id: owner.id) }
         let(:params) do
@@ -284,6 +344,15 @@ describe WorkController do
 
           expect(response).to have_http_status(:ok)
           expect(response).to render_template(:update_general)
+          expect(work.reload.collection).to eq(collection_2)
+        end
+
+        it 'does not move the work to a collection the editor cannot manage' do
+          collection_2.update!(owner: create(:unique_user, :owner))
+          login_as owner
+
+          expect { subject }.not_to change { work.reload.attributes }
+          expect(response).to redirect_to(dashboard_path)
         end
       end
 

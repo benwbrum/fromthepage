@@ -11,7 +11,7 @@ class WorkController < ApplicationController
                                    :set_work_location_of_composition,
                                    :set_work_author,
                                    :set_work_transcription_conventions]
-  # tested
+  before_action :load_settings_work, only: [:update, :delete]
   before_action :authorized?, only: [
     :edit,
     :edit_tasks,
@@ -264,12 +264,13 @@ class WorkController < ApplicationController
   end
 
   def update
-    work = Work.find(params[:id])
-    @collection ||= work.collection
+    attributes = work_params
+    destination_id = attributes[:collection_id]
+    if destination_id.present? && destination_id.to_s != @work.collection_id.to_s
+      return ajax_redirect_to dashboard_path unless current_user.collections.exists?(id: destination_id)
+    end
 
-    @result = Work::Update.new(work: work, work_params: work_params).call
-
-    @work = @result.work
+    @result = Work::Update.new(work: @work, work_params: attributes).call
 
     if @result.success? && @result.original_collection_id != @result.collection.id
       record_deed(@work, DeedType::WORK_ADDED, @work.owner)
@@ -438,6 +439,17 @@ class WorkController < ApplicationController
   end
 
   private
+
+  def load_settings_work
+    # Settings submit a primary key. FriendlyId can resolve that string
+    # to a different work's current or historical numeric slug (#5438).
+    id = params[:id]
+    id ||= params[:work_id] if action_name == 'delete' # Older delete links
+    return head :bad_request unless id.to_s.match?(/\A\d+\z/)
+
+    @work = Work.find_by!(id: id)
+    @collection = @work.collection
+  end
 
   def authorized_to_describe?
     return if user_signed_in? && current_user.can_transcribe?(@work, @collection)
