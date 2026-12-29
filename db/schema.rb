@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_29_150000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -352,7 +352,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.boolean "hide_notes", default: false
     t.boolean "ai_draft_disabled", default: false
     t.string "visibility", default: "public"
-    t.boolean "allow_transcriber_segmentation", default: false, null: false
     t.text "segmentation_title_instructions"
     t.index ["owner_user_id"], name: "index_collections_on_owner_user_id"
     t.index ["slug"], name: "index_collections_on_slug", unique: true
@@ -1602,7 +1601,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.text "searchable_metadata"
     t.string "recipient"
     t.datetime "most_recent_deed_created_at", precision: nil
-    t.boolean "edit_metadata_after_split", default: false, null: false
     t.integer "split_from_work_id"
     t.datetime "updated_at", default: -> { "current_timestamp(6)" }, null: false
     t.index ["collection_id", "title"], name: "index_works_on_collection_id_and_title", length: { title: 255 }

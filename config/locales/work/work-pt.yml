@@ -18,10 +18,6 @@ pt:
         contact_us: Entre em contato com %{email} para atualizar para um plano que inclua rascunhos de IA.
         description: Inicie uma transcrição por IA para páginas nesta obra.
         description_complete: Todas as páginas desta obra possuem transcrições feitas por IA.
-        edit_metadata_after_split: Editar metadados após dividir
-        edit_metadata_after_split_description: Após a confirmação em linha da divisão, ir direto para o formulário de metadados da nova obra.
-        edit_metadata_after_split_disabled: Habilite e configure a criação de metadados em %{link}.
-        edit_metadata_after_split_disabled_link: Configuração da tarefa
         failed: Fracassado
         failed_transcription_errors: Erros de transcrição
         failed_transcription_errors_hidden: "%{count} erros adicionais de transcrição não são exibidos."
@@ -33,10 +29,6 @@ pt:
         queued: Em fila
         retry: Tentar novamente trabalhos com falha
         total_tokens_used: Total de fichas utilizadas
-      segment:
-        success: O trabalho de segmentação foi iniciado. Você receberá um e-mail quando ele for concluído.
-      segmentation_setting:
-        success: Configuração de segmentação salva.
       update:
         success: Tentando novamente a tarefa de transcrição por IA.
     ai_work_metadata:
@@ -349,6 +341,7 @@ pt:
         keyboard_help: 'Com a lista em foco: ← → mover entre páginas · S dividir aqui · M juntar com a obra anterior · Ctrl+Z desfazer'
         list_label: Páginas desta obra, agrupadas nas obras propostas
         settings: Configurações › IA
+      unauthorized: Você não tem permissão para dividir esta obra.
     show:
       author_name: Nome do Autor
       description: Descrição
@@ -423,10 +416,6 @@ pt:
       use_suggested_title:
         failed: Não foi possível usar esse título.
         success: A obra agora se chama “%{title}”.
-    split_page:
-      create_failed: 'Não foi possível criar a nova obra: %{errors}'
-      no_previous_pages: Não há páginas antes desta para dividir em uma nova obra.
-      unauthorized: Você não tem permissão para dividir esta obra.
     undescribed: Sem metadados.
     update:
       work_updated: Obra atualizada com sucesso

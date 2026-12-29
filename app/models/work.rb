@@ -9,7 +9,6 @@
 #  description_status              :string(255)      default("undescribed")
 #  document_date                   :string(255)
 #  document_history                :text(16777215)
-#  edit_metadata_after_split       :boolean          default(FALSE), not null
 #  editorial_notes                 :text(65535)
 #  featured_page                   :integer
 #  genre                           :string(255)
@@ -554,22 +553,9 @@ class Work < ApplicationRecord
     next_untranscribed_page.present?
   end
 
-  def segmentation_candidates?
-    pages.where(is_first_page_candidate: true).exists?
-  end
-
-  # Show the per-page split control when AI has flagged first-page candidates in
-  # this work, or when the collection lets transcribers split works freely.
-  # Gated behind the per-owner segmentation feature flag.
   # The latest attempt to split this work, if any
   def latest_segmentation_run
     segmentation_runs.order(:id).last
-  end
-
-  def page_segmentation_enabled?
-    return false unless collection&.segmentation_feature_enabled?
-
-    segmentation_candidates? || collection.transcriber_segmentation_enabled?
   end
 
   def process_fields(field_cells)

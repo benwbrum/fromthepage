@@ -48,6 +48,10 @@ require 'transkribus/page_processor'
 class Page < ApplicationRecord
   AI_FULL_RESOLUTION_LIMIT = 8000
 
+  # Left by the per-page split flow (#6161); to be dropped in a maintenance window, since dropping a column from
+  # pages rebuilds the table
+  self.ignored_columns += ['is_first_page_candidate']
+
   ActiveRecord::Base.lock_optimistically = false
 
   include XmlSourceProcessor
