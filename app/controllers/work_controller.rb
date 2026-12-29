@@ -11,7 +11,8 @@ class WorkController < ApplicationController
                                    :set_work_location_of_composition,
                                    :set_work_author,
                                    :set_work_transcription_conventions]
-  before_action :load_settings_work, only: [:update, :delete]
+  # Nested controllers have their own update actions and load the work from the URL.
+  before_action :load_settings_work, only: [:update, :delete], if: -> { instance_of?(WorkController) }
   before_action :authorized?, only: [
     :edit,
     :edit_tasks,
