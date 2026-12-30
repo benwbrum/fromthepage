@@ -201,6 +201,18 @@ describe DisplayController do
   describe '#read_work' do
     let(:action_path) { collection_read_work_path(owner, collection, work) }
 
+    it 'returns bad request when the legacy route has no work' do
+      get display_read_work_path
+
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it 'returns bad request when the legacy nested work ID cannot be resolved' do
+      get display_read_work_path, params: { url: { work_id: -1 } }
+
+      expect(response).to have_http_status(:bad_request)
+    end
+
     context 'without page range' do
       it 'renders all pages' do
         get action_path
