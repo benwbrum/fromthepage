@@ -62,6 +62,24 @@ describe Segmentation::StartRunJob do
     expect(run.reload).to be_discarded
   end
 
+  it 'fails the run and emails the owner when the analysis cannot be queued' do
+    create(:ai_transcription, page_id: page.id, status: :finished)
+    allow(Segmentation::AnalyzeJob).to receive(:perform_later).and_return(false)
+
+    expect { expect { perform }.to raise_error(RuntimeError, 'Could not queue the analysis') }
+      .to have_enqueued_mail(UserMailer, :segmentation_run_finished).with(run, 'failed')
+    expect(run.reload).to have_attributes(status: 'failed', error_message: 'Could not queue the analysis')
+  end
+
+  it 'fails the run when the next transcription check cannot be queued' do
+    create(:ai_transcription, page_id: page.id, status: :processing)
+    configured = instance_double(ActiveJob::ConfiguredJob, perform_later: false)
+    allow(described_class).to receive(:set).with(wait: described_class::WAIT).and_return(configured)
+
+    expect { perform }.to raise_error(RuntimeError, 'Could not queue the next transcription check')
+    expect(run.reload).to have_attributes(status: 'failed', error_message: 'Could not queue the next transcription check')
+  end
+
   it 'leaves runs that are no longer waiting alone' do
     run.update!(status: :failed)
 

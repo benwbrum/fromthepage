@@ -69,6 +69,19 @@ describe 'split review screen', js: true do
     expect(kept_titles[2]).to eq([3, 'Austin v Detchmendy'])
   end
 
+  it 'undoes the title still being saved when Undo is clicked, not the one before' do
+    # Each box already holds a title, so it is cleared first
+    title_box(1).set("Israel Dodge v Moses Austin\n", clear: :backspace)
+    saved
+    title_box(2).set('Moses Austin v Pascal Detchmendy', clear: :backspace)
+    click_button 'Undo'
+
+    within(all('.segmentation-review_work')[1]) { expect(page).to have_field(with: 'Austin v Detchmendy') }
+    saved
+    expect(eventually { kept_titles == [[1, 'Israel Dodge v Moses Austin'], [3, 'Austin v Detchmendy']] }).to be(true)
+    expect(title_box(1).value).to eq('Israel Dodge v Moses Austin')
+  end
+
   it 'edits a title and restores the AI draft' do
     title_box(2).fill_in(with: "Moses Austin v Pascal Detchmendy\n")
     within(all('.segmentation-review_work')[1]) do

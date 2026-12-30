@@ -42,7 +42,7 @@ class Segmentation::StartRun < ApplicationInteractor
   # A run left waiting with no job to advance it would block the work, so it fails if it can't be queued
   def enqueue
     job = Segmentation::StartRunJob.perform_later(user_id: @user.id, run_id: @run.id)
-    raise 'Could not queue this work for splitting' unless job.is_a?(ActiveJob::Base) && job.successfully_enqueued?
+    Segmentation::Lib::Enqueue.check!(job, 'Could not queue this work for splitting')
   rescue StandardError => e
     @run.fail!(e.message)
     raise

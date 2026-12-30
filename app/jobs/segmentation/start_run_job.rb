@@ -21,13 +21,26 @@ class Segmentation::StartRunJob < ApplicationJob
 
     if transcription.complete?(work)
       # Not if the owner cancelled meanwhile
-      Segmentation::AnalyzeJob.perform_later(user_id: user_id, run_id: run.id) if run.start_analyzing!
+      analyze(user_id, run) if run.start_analyzing!
     elsif run.reload.waiting?
-      self.class.set(wait: WAIT).perform_later(user_id: user_id, run_id: run.id)
+      check_again(user_id, run)
     end
   rescue StandardError => e
     # A cancelled run stays cancelled, and the owner hears only about real failures
     run.notify_owner if run&.fail!(e.message)
     raise
+  end
+
+  private
+
+  # A job that isn't queued raises, so the rescue above fails the run rather than leaving it stuck
+  def analyze(user_id, run)
+    job = Segmentation::AnalyzeJob.perform_later(user_id: user_id, run_id: run.id)
+    Segmentation::Lib::Enqueue.check!(job, 'Could not queue the analysis')
+  end
+
+  def check_again(user_id, run)
+    job = self.class.set(wait: WAIT).perform_later(user_id: user_id, run_id: run.id)
+    Segmentation::Lib::Enqueue.check!(job, 'Could not queue the next transcription check')
   end
 end
