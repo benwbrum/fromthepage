@@ -19,15 +19,24 @@ module Segmentation::Lib::WorkTranscription
     !in_progress?(work) && !untranscribed_pages(work).exists?
   end
 
-  # Launches AI transcription for the work's pages without it, as the work's AI tab does
+  # Launches AI transcription for the work's pages without it, as the work's AI tab does. BulkCreate marks their
+  # transcriptions processing, so if the job can't be queued they go back to new: otherwise they would look in
+  # progress forever, with no worker to finish them.
   def launch!(work, user)
-    return false unless untranscribed_pages(work).exists?
+    page_ids = untranscribed_pages(work).pluck(:id)
+    return false if page_ids.empty?
 
     scope = { work_ids: [work.id] }
     result = AiTranscription::BulkCreate.new(collection: work.collection, user: user, scope: scope).call
     raise result.full_errors unless result.success?
 
-    AiTranscription::BulkGenerateJob.perform_later(collection_id: work.collection_id, user_id: user.id, scope: scope)
+    begin
+      job = AiTranscription::BulkGenerateJob.perform_later(collection_id: work.collection_id, user_id: user.id, scope: scope)
+      Segmentation::Lib::Enqueue.check!(job, 'Could not queue the transcription')
+    rescue StandardError
+      AiTranscription.where(page_id: page_ids, status: :processing).update_all(status: :new)
+      raise
+    end
     true
   end
 

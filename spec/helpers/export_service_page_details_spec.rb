@@ -80,6 +80,17 @@ describe 'ExportService#export_page_details_as_csv' do
         .to eq([['Page 1', 'Reel 50409', '77', '34–35', '35'], ['Page 2', 'Reel 50409', '77', '34–35', '34'], ['Page 3', 'Reel 50409', '77', '34–35', '']])
     end
 
+    it 'loads the pages’ origins together in a single-work export' do
+      PageOrigin.create!(page: page1, segmentation_run: run, original_position: 1)
+      PageOrigin.create!(page: page2, segmentation_run: run, original_position: 2)
+      create(:page, work: work, title: 'Page 3', position: 3)
+      queries = []
+      count = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/FROM `page_origins`/) }
+
+      ActiveSupport::Notifications.subscribed(count, 'sql.active_record') { export_page_details_as_csv(work) }
+      expect(queries.count { |sql| sql.include?('`page_origins`.`page_id` =') }).to eq(0)
+    end
+
     it 'leaves other works blank in a collection export' do
       PageOrigin.create!(page: page1, segmentation_run: run, original_position: 12)
       csv = CSV.parse(export_page_details_as_csv(collection), headers: true)

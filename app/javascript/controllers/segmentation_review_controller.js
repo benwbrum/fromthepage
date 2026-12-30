@@ -288,17 +288,24 @@ export default class extends Controller {
     })
   }
 
-  // Undoes the last change once its reverse is saved; if that fails, the change stays undoable
-  undo() {
+  // Undoes the last change once its reverse is saved; if that fails, the change stays undoable. Changes still
+  // being saved (a title saved as its box loses focus to the Undo button) settle first, so the last change is
+  // the one undone. The wait is outside the queue: the reverse is queued only once the history is known.
+  async undo() {
     if (this.undoing || !this.history.length) return
 
     this.undoing = true
+    let pending
+    do {
+      pending = this.queue
+      await pending
+    } while (pending !== this.queue)
+
     const reverse = this.history[this.history.length - 1]
-    reverse().then((saved) => {
-      if (saved && this.history[this.history.length - 1] === reverse) this.history.pop()
-      this.undoing = false
-      this.refresh()
-    })
+    const saved = reverse ? await reverse() : false
+    if (saved && this.history[this.history.length - 1] === reverse) this.history.pop()
+    this.undoing = false
+    this.refresh()
   }
 
   remember(reverse) {

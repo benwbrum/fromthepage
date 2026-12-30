@@ -29,6 +29,23 @@ describe Segmentation::Lib::WorkTranscription do
     expect(described_class.in_progress?(work)).to be(true)
   end
 
+  it 'puts the transcriptions back to new when the job cannot be queued, so a later launch sends them' do
+    allow(AiTranscription::BulkGenerateJob).to receive(:perform_later).and_return(false)
+
+    expect { described_class.launch!(work, owner) }.to raise_error(RuntimeError, 'Could not queue the transcription')
+    expect(untouched.reload.ai_transcription).to be_status_new
+    expect(done.reload.ai_transcription).to be_status_finished
+    expect(described_class.in_progress?(work)).to be(false)
+    expect(described_class.untranscribed_pages(work)).to contain_exactly(untouched)
+  end
+
+  it 'puts the transcriptions back to new when queueing raises' do
+    allow(AiTranscription::BulkGenerateJob).to receive(:perform_later).and_raise(ActiveRecord::ConnectionNotEstablished, 'queue down')
+
+    expect { described_class.launch!(work, owner) }.to raise_error(ActiveRecord::ConnectionNotEstablished)
+    expect(untouched.reload.ai_transcription).to be_status_new
+  end
+
   it 'launches a transcription left new instead of waiting on it' do
     create(:ai_transcription, page_id: untouched.id, status: :new)
 

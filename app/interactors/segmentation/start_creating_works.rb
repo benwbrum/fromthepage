@@ -40,7 +40,7 @@ class Segmentation::StartCreatingWorks < ApplicationInteractor
   # A run left creating with no job to finish it would block the work, so it goes back to ready
   def enqueue
     job = Segmentation::CreateWorksJob.perform_later(user_id: @user.id, run_id: @run.id)
-    raise 'Could not queue the works for creating' unless job.is_a?(ActiveJob::Base) && job.successfully_enqueued?
+    Segmentation::Lib::Enqueue.check!(job, 'Could not queue the works for creating')
   rescue StandardError => e
     @run.reopen_for_review!(e.message)
     raise

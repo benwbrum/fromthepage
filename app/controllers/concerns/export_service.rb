@@ -1019,7 +1019,7 @@ module ExportService
       works = collection.works.includes(:work_statistic, :sc_manifest, :document_sets, pages: [:page_origin, :notes, { page_versions: :user }, { deeds: :user }])
     elsif page_source.is_a?(Work)
       collection = page_source.collection
-      works = [page_source].each { |w| w.pages.includes(:page_origin, :notes, { page_versions: :user }, { deeds: :user }) }
+      works = Work.where(id: page_source.id).includes(:work_statistic, :sc_manifest, :document_sets, pages: [:page_origin, :notes, { page_versions: :user }, { deeds: :user }])
     else
       return ''
     end

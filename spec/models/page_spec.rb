@@ -723,4 +723,50 @@ describe Page do
       expect(queries).to eq(2)
     end
   end
+
+  # A deleted first page doesn't take its created work out of the split (#6161)
+  describe 'deleting a page that starts a split work' do
+    let(:owner) { create(:unique_user, :owner) }
+    let(:collection) { create(:collection, owner_user_id: owner.id, works: []) }
+    let(:original) { create(:work, collection: collection, owner_user_id: owner.id, pages: []) }
+    let(:created) { create(:work, collection: collection, owner_user_id: owner.id, pages: []) }
+    let(:run) { create(:segmentation_run, work: original, user: owner, status: :created) }
+    let!(:first) { create(:page, work: created, position: 1) }
+    let!(:second) { create(:page, work: created, position: 2) }
+    let!(:third) { create(:page, work: created, position: 3) }
+    let!(:item) { run.segmentation_items.create!(page: first, title: 'Dodge v James', work: created) }
+
+    before { Current.user = owner }
+
+    it 'moves the item to the work’s next page, so the work stays among the run’s works' do
+      first.destroy
+
+      expect(item.reload).to have_attributes(page_id: second.id, work_id: created.id, title: 'Dodge v James')
+      expect(run.created_works).to eq([created])
+    end
+
+    it 'replaces a removed suggestion on the next page' do
+      run.segmentation_items.create!(page: second, removed: true)
+      first.destroy
+
+      expect(item.reload.page_id).to eq(second.id)
+      expect(run.segmentation_items.count).to eq(1)
+    end
+
+    it 'leaves a next page that starts another created work alone' do
+      other = run.segmentation_items.create!(page: second, title: 'Austin v Detchmendy', work: created)
+      first.destroy
+
+      expect { item.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(other.reload.page_id).to eq(second.id)
+    end
+
+    it 'still deletes suggestions not yet created' do
+      suggestion = create(:segmentation_run, work: created, user: owner, status: :ready).segmentation_items.create!(page: second, title: 'Draft')
+      second.destroy
+
+      expect { suggestion.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(item.reload.page_id).to eq(first.id)
+    end
+  end
 end
