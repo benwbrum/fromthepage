@@ -39,6 +39,11 @@ class WorkController < ApplicationController
     render template: 'transcribe/monitor_view'
   end
 
+  def download
+    require_permission(:signed_in, signed_out_redirect_to: new_user_session_path)
+    require_permission(:collection_owner, @work.collection) unless @work.collection&.user_download
+  end
+
   def configurable_printout
     @bulk_export = BulkExport.new
     @bulk_export.collection = @collection

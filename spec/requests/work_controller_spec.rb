@@ -11,6 +11,50 @@ describe WorkController do
   let!(:page) { create(:page, work: work) }
   let!(:article) { create(:article, collection: collection, pages: [page]) }
 
+  describe '#download' do
+    let(:download_path) { download_collection_work_path(owner, collection, work) }
+
+    it 'redirects signed-out visitors to sign in even when downloads are enabled' do
+      collection.update!(user_download: true)
+
+      get download_path
+
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
+    it 'redirects signed-out visitors with a wildcard Accept header' do
+      get download_path, headers: { 'Accept' => '*/*' }
+
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
+    it 'allows an owner to open the download page' do
+      login_as owner
+
+      get download_path
+
+      expect(response).to render_template(:download)
+    end
+
+    it 'allows signed-in readers when downloads are enabled' do
+      collection.update!(user_download: true)
+      login_as create(:unique_user)
+
+      get download_path
+
+      expect(response).to render_template(:download)
+    end
+
+    it 'redirects readers when downloads are disabled' do
+      collection.update!(user_download: false)
+      login_as create(:unique_user)
+
+      get download_path
+
+      expect(response).to redirect_to(collection_path(owner, collection))
+    end
+  end
+
   describe 'metadata description authorization' do
     let(:user) { create(:unique_user) }
 
