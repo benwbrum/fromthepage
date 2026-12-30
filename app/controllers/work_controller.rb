@@ -80,6 +80,7 @@ class WorkController < ApplicationController
   def describe
     @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
     @metadata_array = JSON.parse(@work.metadata_description || '[]')
+    load_split_queue
   end
 
   def ai_metadata
@@ -107,6 +108,7 @@ class WorkController < ApplicationController
     @field_cells = request.params[:fields]
     @metadata_array = @work.process_fields(@field_cells)
     @layout_mode = cookies[:transcribe_layout_mode] || @collection.default_orientation
+    load_split_queue
 
     if params['save_to_incomplete'] && !needs_review_checkbox_checked
       @work.description_status = Work::DescriptionStatus::INCOMPLETE
@@ -126,6 +128,7 @@ class WorkController < ApplicationController
         record_deed(@work, DeedType::EDITED_METADATA, current_user)
       end
       @work.mark_ai_metadata_reviewed!
+      return next_in_split_queue if split_work_done?
 
       flash[:notice] = t('.work_described')
       render :describe
@@ -364,84 +367,6 @@ class WorkController < ApplicationController
     end
   end
 
-  public
-
-  def split_page
-    unless user_signed_in? && current_user.can_transcribe?(@work, @collection) && @work.page_segmentation_enabled?
-      redirect_to dashboard_path, alert: t('work.split_page.unauthorized')
-      return
-    end
-
-    @work.with_lock do
-      page = @work.pages.find(params[:page_id])
-      new_work_title = params[:new_work_title].presence || default_split_title
-
-      pages_to_move = @work.pages.where('position < ?', page.position).order(:position).to_a
-
-      if pages_to_move.empty?
-        redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
-          alert: t('work.split_page.no_previous_pages')
-        next
-      end
-
-      new_work = Work.new(
-        title: new_work_title,
-        collection_id: @work.collection_id,
-        owner_user_id: @work.owner_user_id,
-        split_from_work_id: @work.id,
-        supports_translation: @work.supports_translation,
-        restrict_scribes: @work.restrict_scribes,
-        scribes_can_edit_titles: @work.scribes_can_edit_titles,
-        pages_are_meaningful: @work.pages_are_meaningful
-      )
-
-      unless new_work.save
-        redirect_to collection_transcribe_page_path(@collection.owner, @collection, @work, page),
-          alert: t('work.split_page.create_failed', errors: new_work.errors.full_messages.join(', '))
-        next
-      end
-
-      pages_to_move.each_with_index do |p, idx|
-        p.update_columns(work_id: new_work.id, position: idx + 1)
-      end
-      move_page_records(pages_to_move.map(&:id), new_work)
-
-      @work.pages.reload.order(:position).each_with_index do |p, idx|
-        p.update_column(:position, idx + 1)
-      end
-
-      page.update_column(:is_first_page_candidate, false)
-
-      new_work.update_statistic
-      @work.update_statistic
-
-      @split_page     = page
-      @new_work       = new_work
-      @new_work_title = new_work_title
-      @split_count    = pages_to_move.count
-      @edit_metadata_after_split = @work.edit_metadata_after_split? &&
-        @collection.metadata_entry? &&
-        @collection.metadata_fields.exists?
-    end
-
-    render :split_page unless performed?
-  end
-
-  def dismiss_segmentation
-    unless user_signed_in? && current_user.can_transcribe?(@work, @collection) && @work.page_segmentation_enabled?
-      head :forbidden
-      return
-    end
-
-    page = @work.pages.find(params[:page_id])
-    page.update_column(:is_first_page_candidate, false)
-
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.remove("segmentation-banner-#{page.id}") }
-      format.html { redirect_back fallback_location: collection_transcribe_page_path(@collection.owner, @collection, @work, page) }
-    end
-  end
-
   private
 
   def authorized_to_describe?
@@ -453,7 +378,7 @@ class WorkController < ApplicationController
   def require_segmentation_feature
     return if @work.collection&.segmentation_feature_enabled?
 
-    redirect_to dashboard_path, alert: t('work.split_page.unauthorized')
+    redirect_to dashboard_path, alert: t('work.segmentation_runs.unauthorized')
   end
 
   def authorized?
@@ -464,26 +389,31 @@ class WorkController < ApplicationController
     end
   end
 
-  # Records that store a work_id beside their page_id follow their page into the split work.
-  # Work-level records with no page (e.g. the deed for adding the work) stay with the original.
-  def move_page_records(page_ids, new_work)
-    [PageArticleLink, Note, TableCell, Deed, ExternalApiRequest].each do |model|
-      model.where(page_id: page_ids).update_all(work_id: new_work.id)
-    end
-    section_ids = Section.joins(:pages).where(pages: { id: page_ids }).distinct.pluck(:id)
-    Section.where(id: section_ids).update_all(work_id: new_work.id)
+  # The describe form was opened from the queue of a split's works (#6161)
+  def load_split_queue
+    return if params[:split_run_id].blank?
+
+    queue = Segmentation::Lib::MetadataQueue.for(params[:split_run_id], user: current_user, collection: @work.collection)
+    @split_queue = queue if queue&.include?(@work)
   end
 
-  def default_split_title
-    first_page = @work.pages.order(:position).first
-    if first_page&.title.present? &&
-       first_page.title !~ /\A(Untitled Page )?\d+\z/ &&
-       first_page.title != @work.title
-      return first_page.title
+  def split_work_done?
+    @split_queue && @work.saved_change_to_description_status? &&
+      Segmentation::Lib::MetadataQueue::DONE_STATUSES.include?(@work.description_status)
+  end
+
+  # Opens the next work still to describe, or the queue once they're all done
+  def next_in_split_queue
+    run = @split_queue.run
+    collection = @work.collection
+    next_work = @split_queue.next_after(@work)
+    if next_work
+      redirect_to describe_collection_work_path(collection.owner, collection, next_work, split_run_id: run.id),
+                  notice: t('work.save_description.next_split_work', title: @work.title)
+    else
+      redirect_to split_metadata_collection_work_path(collection.owner, collection, run.work, run_id: run.id),
+                  notice: t('work.save_description.split_works_done')
     end
-    base = @work.title
-    existing_count = @work.collection.works.where('title LIKE ?', "#{ActiveRecord::Base.sanitize_sql_like(base)} %").count
-    "#{base} #{existing_count + 1}"
   end
 
   def search_params

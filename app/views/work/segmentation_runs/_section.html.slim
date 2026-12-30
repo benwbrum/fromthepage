@@ -1,0 +1,43 @@
+/ Split into Multiple Works, on the work's AI settings (#6161)
+-run = work.latest_segmentation_run
+-run_path = collection_work_segmentation_run_path(collection.owner, collection, work)
+h3 =t('.heading')
+-if run&.active?
+  p
+    strong =run.waiting? ? t('.waiting') : t('.analyzing')
+  p =t('.email_note')
+  =button_to t('.cancel'), run_path, method: :delete, class: 'button outline'
+-elsif run&.creating?
+  p
+    strong =t('.creating', works: run.items.count)
+  p.fglight =t('.creating_note')
+-elsif run&.ready?
+  -items = run.items
+  -if run.error_message.present?
+    p.fglight =t('.create_failed', error: run.error_message.truncate(300))
+  p =t('.ready', works: items.count, titles: items.where.not(title: nil).count)
+  .flex-toolbar_group
+    =link_to t('.review'), run_path, class: 'button action-btn'
+    =button_to t('.discard'), run_path, method: :delete, class: 'button outline', data: { confirm: t('.discard_confirm') }
+-else
+  -if run&.created?
+    p
+      =>t('.created', works: run.created_works.count, date: l(run.works_created_at.to_date, format: :long))
+      =link_to t('.view_works'), collection_path(work.collection.owner, work.collection)
+    -if work.collection.metadata_fields.exists?
+      p
+        =link_to t('.describe_works'), split_metadata_collection_work_path(work.collection.owner, work.collection, work, run_id: run.id), class: 'button'
+  p =t('.description')
+  -if run&.failed?
+    p.fglight =t('.failed', error: run.error_message.to_s.truncate(300))
+  =form_tag run_path, method: :post do
+    p
+      =label_tag :title_instructions, t('.instructions_label'), style: 'font-weight: bold; display: block;'
+      span.fglight =t('.instructions_hint')
+    =text_area_tag :title_instructions, work.collection.segmentation_title_instructions_or_default, rows: 7, style: 'width: 100%; box-sizing: border-box;'
+    p.fglight =t('.transcription_note')
+    =button_tag t('.start'), type: 'submit', class: 'button action-btn'
+-if segmentation_token_count.to_i.positive?
+  .collection-stats_counters[style='margin-top: 10px;']
+    .counter [data-prefix=segmentation_token_count]
+      =t('.tokens_used')

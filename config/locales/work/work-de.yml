@@ -18,10 +18,6 @@ de:
         contact_us: Wenden Sie sich an %{email}, um auf einen Tarif mit KI-Entwürfen aufzurüsten.
         description: Starten Sie einen KI-Transkriptionsauftrag für die Seiten dieses Werkes.
         description_complete: Alle Seiten dieses Werkes enthalten KI-Transkriptionen.
-        edit_metadata_after_split: Metadaten nach dem Teilen bearbeiten
-        edit_metadata_after_split_description: Gehen Sie nach der Inline-Bestätigung der Teilung direkt zum Metadatenformular des neuen Werkes.
-        edit_metadata_after_split_disabled: Bitte aktivieren und konfigurieren Sie die Metadatenerstellung unter %{link}.
-        edit_metadata_after_split_disabled_link: Aufgabenkonfiguration
         failed: Fehlgeschlagen
         failed_transcription_errors: Fehlgeschlagene Transkriptionsfehler
         failed_transcription_errors_hidden: "%{count} zusätzliche Transkriptionsfehler werden nicht angezeigt."
@@ -32,15 +28,7 @@ de:
         pages: Seiten
         queued: In der Warteschlange
         retry: Fehlgeschlagene Aufträge erneut versuchen
-        segment_collection: Sammlung segmentieren
-        segmentation: Sammlung segmentieren
-        segmentation_description: Wenn Sie eine Reihe von Bildern (z. B. einen Ordner) hochladen und anschließend segmentieren, schlagen wir Stellen vor, an denen die Dokumente in einzelne Werke aufgeteilt werden sollten.
-        segmentation_tokens_used: Für die Segmentierung verwendete Token
         total_tokens_used: Insgesamt verwendete Token
-      segment:
-        success: Der Segmentierungsauftrag wurde gestartet. Sie erhalten eine E-Mail, sobald er abgeschlossen ist.
-      segmentation_setting:
-        success: Segmentierungseinstellung gespeichert.
       update:
         success: KI-Transkriptionsauftrag wird wiederholt.
     ai_work_metadata:
@@ -279,9 +267,81 @@ de:
       restored: Die Werkmetadaten wurden auf die ausgewählte Version zurückgesetzt. Bitte überprüfen Sie sie.
       version_not_found: Metadatenversion nicht gefunden.
     save_description:
+      next_split_work: "„%{title}“ als fertig markiert. Hier ist das nächste Werk zum Beschreiben."
+      split_works_done: Alle Werke aus dieser Aufteilung sind beschrieben.
       work_described: Ihre Beschreibung wurde gespeichert
     search:
       search_in_work: Suche im Dokument
+    segmentation_runs:
+      create:
+        success: Dokumentgrenzen werden gesucht. Wir senden Ihnen eine E-Mail, sobald die Vorschläge zur Prüfung bereit sind.
+      create_works:
+        stale: Diese Vorschläge wurden in einem anderen Tab geändert. Prüfen Sie sie erneut, bevor Sie die Werke erstellen.
+        success: Die Werke werden erstellt. Laden Sie diese Seite neu, um zu sehen, wann sie fertig sind.
+      destroy:
+        success: Aufteilungsvorschläge verworfen.
+      not_ready: Diese Vorschläge können nicht mehr geprüft werden.
+      section:
+        analyzing: Dokumentgrenzen werden gesucht und Titel entworfen…
+        cancel: Abbrechen
+        create_failed: 'Das Erstellen der Werke ist fehlgeschlagen; es wurde nichts geändert: %{error}'
+        created: Dieses Werk wurde am %{date} in %{works} Werke aufgeteilt.
+        creating: "%{works} Werke werden erstellt…"
+        creating_note: Laden Sie diese Seite neu, um zu sehen, wann sie fertig sind. Die Aufteilung kann währenddessen nicht geändert werden.
+        describe_works: Werke beschreiben
+        description: Wenn dieses Werk viele Dokumente enthält, etwa einen gescannten Ordner oder eine Mikrofilmrolle, schlagen wir vor, wo jedes Dokument beginnt, und entwerfen einen Titel dafür. Sie prüfen die Grenzen und Titel, bevor die neuen Werke erstellt werden.
+        discard: Vorschläge verwerfen
+        discard_confirm: Diese Vorschläge verwerfen? Sie können danach neu beginnen.
+        email_note: Wir senden Ihnen eine E-Mail, sobald die Vorschläge zur Prüfung bereit sind.
+        failed: 'Der letzte Versuch ist fehlgeschlagen: %{error}'
+        heading: In mehrere Werke aufteilen
+        instructions_hint: Passen Sie diese an die Konventionen Ihrer Einrichtung an. Jede Zeile beschreibt einen Teil der Konvention.
+        instructions_label: Anweisungen für Titelentwürfe, mit Beispielen
+        ready: "%{works} Werke vorgeschlagen, %{titles} mit Titelentwürfen."
+        review: Vorschläge prüfen
+        start: Dokumentgrenzen finden
+        tokens_used: Für die Segmentierung verwendete Tokens
+        transcription_note: Seiten ohne KI-Transkription werden zuerst transkribiert. Für Leser ändert sich nichts, bis die neuen Werke erstellt sind.
+        view_works: Sammlung ansehen
+        waiting: Seiten werden vor der Suche nach Dokumentgrenzen transkribiert…
+      show:
+        create_works: Werke erstellen
+        heading: Aufteilung prüfen
+        js:
+          added_by_you: Von Ihnen hinzugefügt
+          ai_draft: KI-Entwurf
+          ai_text: KI-Text
+          all_titled: Jedes Werk hat einen Titel
+          create_confirm: "%{count} Werke erstellen? Die Seiten werden in die neuen Werke verschoben; dies kann hier nicht rückgängig gemacht werden."
+          edited_by_you: Von Ihnen bearbeitet
+          loading: Wird geladen…
+          merge: Zusammenführen ↑
+          merge_here: Mit vorherigem Werk zusammenführen
+          missing_titles: 'Werke ohne Titel: %{count} · zum nächsten'
+          needs_title: Titel erforderlich
+          next: Weiter ›
+          no_text: Für diese Seite gibt es keinen KI-Text.
+          page_in_work: Werk %{work} · Seite %{page} von %{pages}
+          page_label: Seite %{position}
+          page_single: S. %{first}
+          pages_count: 'Seiten: %{count}'
+          pages_range: S. %{first}–%{last}
+          previous: "‹ Zurück"
+          reload_first: Eine Änderung wurde nicht gespeichert. Laden Sie diese Seite neu, um die gespeicherte Aufteilung zu sehen, bevor Sie die Werke erstellen.
+          restore: KI-Entwurf wiederherstellen
+          save_failed: 'Speichern fehlgeschlagen: %{error}'
+          saved: Alle Änderungen gespeichert
+          saving: Wird gespeichert…
+          split_here: Hier teilen
+          title_label: Titel für Werk %{work}
+          title_placeholder: Titel für dieses Werk eingeben
+          undo: Rückgängig
+          work_label: Werk %{number}
+          works_count: 'Werke: %{count}'
+        keyboard_help: 'Bei fokussierter Liste: ← → zwischen Seiten wechseln · S hier teilen · M mit dem vorherigen Werk zusammenführen · Strg+Z rückgängig'
+        list_label: Seiten dieses Werks, gruppiert nach den vorgeschlagenen Werken
+        settings: Einstellungen › KI
+      unauthorized: Sie sind nicht berechtigt, dieses Werk zu teilen.
     show:
       author_name: Name des Autors/der Autorin
       description: Beschreibung
@@ -303,10 +363,59 @@ de:
       source_collection_name: Name der ursprünglichen Sammlung der Quelle
       source_location: Ort der Quelle
       uploaded_by: hochgeladen von
-    split_page:
-      create_failed: 'Das neue Werk konnte nicht erstellt werden: %{errors}'
-      no_previous_pages: Es gibt keine Seiten vor dieser, die in ein neues Werk aufgeteilt werden könnten.
-      unauthorized: Sie sind nicht berechtigt, dieses Werk zu teilen.
+    split_metadata:
+      banner:
+        back: Zurück zur Warteschlange
+        not_done:
+          one: "%{count} Werk nicht fertig"
+          other: "%{count} Werke nicht fertig"
+        reviewing: Beschreibung der aus %{title} aufgeteilten Werke
+      create:
+        success: Für jedes Werk werden Metadaten entworfen. Die Entwürfe erscheinen hier, sobald sie fertig sind.
+      not_found: Diese Werke wurden nicht gefunden. Sie wurden vielleicht erneut aufgeteilt oder in eine andere Sammlung verschoben.
+      retry:
+        success: Die fehlgeschlagenen Werke werden erneut entworfen.
+      show:
+        ai_draft: KI-Entwurf
+        counts: "%{done} fertig, %{not_done} nicht fertig"
+        describe: Beschreiben
+        description: Beschreibung
+        description_statuses:
+          described: Fertig
+          incomplete: Gespeichert, nicht fertig
+          needsreview: Prüfung nötig
+          undescribed: Nicht begonnen
+        draft: Metadaten mit KI entwerfen
+        draft_counts: 'KI-Entwürfe: %{finished} bereit, %{drafting} werden entworfen, %{failed} fehlgeschlagen.'
+        draft_note: Die KI kann die Metadaten jedes Werks aus seiner Transkription entwerfen. Jeder Entwurf füllt das Beschreibungsformular zur Prüfung aus.
+        draft_statuses:
+          error: Fehlgeschlagen
+          finished: Bereit
+          new: In der Warteschlange
+          none: Keiner
+          processing: Wird entworfen
+        empty:
+          all: Diese Aufteilung hat keine Werke erstellt.
+          done: Noch kein Werk ist fertig.
+          not_done: Alle Werke sind fertig.
+        filters:
+          all: Alle
+          done: Fertig
+          not_done: Nicht fertig
+        heading: Aufgeteilte Werke beschreiben
+        intro: "%{works} Werke wurden aus %{title} aufgeteilt."
+        number: Nr.
+        pages: Seiten
+        retry:
+          one: "%{count} fehlgeschlagenen Entwurf wiederholen"
+          other: "%{count} fehlgeschlagene Entwürfe wiederholen"
+        settings: KI-Einstellungen
+        suggests: 'KI-Vorschlag:'
+        title: Titel
+        use_suggestion: Übernehmen
+      use_suggested_title:
+        failed: Dieser Titel konnte nicht verwendet werden.
+        success: Das Werk heißt jetzt „%{title}“.
     undescribed: Keine Metadaten.
     update:
       work_updated: Werk erfolgreich aktualisiert

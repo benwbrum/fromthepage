@@ -18,10 +18,6 @@ pt:
         contact_us: Entre em contato com %{email} para atualizar para um plano que inclua rascunhos de IA.
         description: Inicie uma transcrição por IA para páginas nesta obra.
         description_complete: Todas as páginas desta obra possuem transcrições feitas por IA.
-        edit_metadata_after_split: Editar metadados após dividir
-        edit_metadata_after_split_description: Após a confirmação em linha da divisão, ir direto para o formulário de metadados da nova obra.
-        edit_metadata_after_split_disabled: Habilite e configure a criação de metadados em %{link}.
-        edit_metadata_after_split_disabled_link: Configuração da tarefa
         failed: Fracassado
         failed_transcription_errors: Erros de transcrição
         failed_transcription_errors_hidden: "%{count} erros adicionais de transcrição não são exibidos."
@@ -32,15 +28,7 @@ pt:
         pages: Páginas
         queued: Em fila
         retry: Tentar novamente trabalhos com falha
-        segment_collection: Segmentar Coleção
-        segmentation: Segmentar Coleção
-        segmentation_description: Ao enviar um conjunto de imagens (por exemplo, uma pasta) e depois segmentá-lo, sugeriremos os locais onde os documentos devem ser divididos em obras individuais.
-        segmentation_tokens_used: Fichas utilizadas para a segmentação
         total_tokens_used: Total de fichas utilizadas
-      segment:
-        success: O trabalho de segmentação foi iniciado. Você receberá um e-mail quando ele for concluído.
-      segmentation_setting:
-        success: Configuração de segmentação salva.
       update:
         success: Tentando novamente a tarefa de transcrição por IA.
     ai_work_metadata:
@@ -279,9 +267,81 @@ pt:
       restored: Os metadados da obra foram restaurados para a versão selecionada. Revise-os.
       version_not_found: Versão dos metadados não encontrada.
     save_description:
+      next_split_work: "“%{title}” marcada como concluída. Esta é a próxima obra a descrever."
+      split_works_done: Todas as obras desta divisão foram descritas.
       work_described: Sua descrição foi salva
     search:
       search_in_work: Pesquisar no documento
+    segmentation_runs:
+      create:
+        success: Procurando as divisões entre documentos. Enviaremos um e-mail quando as sugestões estiverem prontas para revisão.
+      create_works:
+        stale: Estas sugestões mudaram em outra aba. Revise-as novamente antes de criar as obras.
+        success: Criando as obras. Atualize esta página para ver quando estiverem prontas.
+      destroy:
+        success: Sugestões de divisão descartadas.
+      not_ready: Estas sugestões não podem mais ser revisadas.
+      section:
+        analyzing: Procurando as divisões entre documentos e redigindo títulos…
+        cancel: Cancelar
+        create_failed: 'Não foi possível criar as obras, e nada foi alterado: %{error}'
+        created: Esta obra foi dividida em %{works} obras em %{date}.
+        creating: Criando %{works} obras…
+        creating_note: Atualize esta página para ver quando estiverem prontas. A divisão não pode ser alterada enquanto isso.
+        describe_works: Descrever as obras
+        description: Se esta obra contém muitos documentos, como uma pasta digitalizada ou um rolo de microfilme, sugeriremos onde cada documento começa e redigiremos um título para ele. Você revisa as divisões e os títulos antes que as novas obras sejam criadas.
+        discard: Descartar sugestões
+        discard_confirm: Descartar estas sugestões? Você pode começar de novo depois.
+        email_note: Enviaremos um e-mail quando as sugestões estiverem prontas para revisão.
+        failed: 'A última tentativa falhou: %{error}'
+        heading: Dividir em várias obras
+        instructions_hint: Edite-as conforme as convenções da sua instituição. Cada linha descreve uma parte da convenção.
+        instructions_label: Instruções para os títulos provisórios, com exemplos
+        ready: "%{works} obras sugeridas, %{titles} com título provisório."
+        review: Revisar sugestões
+        start: Encontrar divisões entre documentos
+        tokens_used: Tokens usados na segmentação
+        transcription_note: As páginas sem transcrição por IA são transcritas primeiro. Nada muda para os leitores até que as novas obras sejam criadas.
+        view_works: Ver a coleção
+        waiting: Transcrevendo as páginas antes de procurar as divisões entre documentos…
+      show:
+        create_works: Criar obras
+        heading: Revisar divisão
+        js:
+          added_by_you: Adicionado por você
+          ai_draft: Rascunho da IA
+          ai_text: Texto da IA
+          all_titled: Todas as obras têm título
+          create_confirm: Criar %{count} obras? As páginas são movidas para as novas obras, e isso não pode ser desfeito aqui.
+          edited_by_you: Editado por você
+          loading: Carregando…
+          merge: Juntar ↑
+          merge_here: Juntar com a obra anterior
+          missing_titles: 'Obras sem título: %{count} · ir para a próxima'
+          needs_title: Precisa de um título
+          next: Próxima ›
+          no_text: Esta página não tem texto da IA.
+          page_in_work: Obra %{work} · página %{page} de %{pages}
+          page_label: Página %{position}
+          page_single: p. %{first}
+          pages_count: 'Páginas: %{count}'
+          pages_range: pp. %{first}–%{last}
+          previous: "‹ Anterior"
+          reload_first: Uma alteração não foi salva. Atualize esta página para ver a divisão salva antes de criar as obras.
+          restore: Restaurar rascunho da IA
+          save_failed: 'Não foi possível salvar: %{error}'
+          saved: Todas as alterações salvas
+          saving: Salvando…
+          split_here: Dividir aqui
+          title_label: Título da obra %{work}
+          title_placeholder: Digite um título para esta obra
+          undo: Desfazer
+          work_label: Obra %{number}
+          works_count: 'Obras: %{count}'
+        keyboard_help: 'Com a lista em foco: ← → mover entre páginas · S dividir aqui · M juntar com a obra anterior · Ctrl+Z desfazer'
+        list_label: Páginas desta obra, agrupadas nas obras propostas
+        settings: Configurações › IA
+      unauthorized: Você não tem permissão para dividir esta obra.
     show:
       author_name: Nome do Autor
       description: Descrição
@@ -303,10 +363,59 @@ pt:
       source_collection_name: Nome de coleção fonte
       source_location: Localização de fonte
       uploaded_by: Enviado por
-    split_page:
-      create_failed: 'Não foi possível criar a nova obra: %{errors}'
-      no_previous_pages: Não há páginas antes desta para dividir em uma nova obra.
-      unauthorized: Você não tem permissão para dividir esta obra.
+    split_metadata:
+      banner:
+        back: Voltar à fila
+        not_done:
+          one: "%{count} obra não concluída"
+          other: "%{count} obras não concluídas"
+        reviewing: Descrevendo as obras divididas de %{title}
+      create:
+        success: Redigindo metadados para cada obra. Os rascunhos aparecem aqui à medida que ficam prontos.
+      not_found: Essas obras não foram encontradas. Talvez tenham sido divididas de novo ou movidas para outra coleção.
+      retry:
+        success: Redigindo novamente as obras que falharam.
+      show:
+        ai_draft: Rascunho de IA
+        counts: "%{done} concluídas, %{not_done} não concluídas"
+        describe: Descrever
+        description: Descrição
+        description_statuses:
+          described: Concluída
+          incomplete: Salva, não concluída
+          needsreview: Precisa de revisão
+          undescribed: Não iniciada
+        draft: Redigir metadados com IA
+        draft_counts: 'Rascunhos de IA: %{finished} prontos, %{drafting} em redação, %{failed} com falha.'
+        draft_note: A IA pode redigir os metadados de cada obra a partir da transcrição. Cada rascunho preenche o formulário de descrição para você revisar.
+        draft_statuses:
+          error: Falhou
+          finished: Pronto
+          new: Na fila
+          none: Nenhum
+          processing: Em redação
+        empty:
+          all: Esta divisão não criou obras.
+          done: Nenhuma obra foi concluída ainda.
+          not_done: Todas as obras estão concluídas.
+        filters:
+          all: Todas
+          done: Concluídas
+          not_done: Não concluídas
+        heading: Descrever as obras divididas
+        intro: "%{works} obras foram divididas de %{title}."
+        number: N.º
+        pages: Páginas
+        retry:
+          one: Tentar de novo %{count} rascunho com falha
+          other: Tentar de novo %{count} rascunhos com falha
+        settings: Configurações de IA
+        suggests: 'A IA sugere:'
+        title: Título
+        use_suggestion: Usar este
+      use_suggested_title:
+        failed: Não foi possível usar esse título.
+        success: A obra agora se chama “%{title}”.
     undescribed: Sem metadados.
     update:
       work_updated: Obra atualizada com sucesso

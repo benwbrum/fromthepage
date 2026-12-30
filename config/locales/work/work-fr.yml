@@ -18,10 +18,6 @@ fr:
         contact_us: Contactez %{email} pour passer à un forfait incluant les brouillons IA.
         description: Lancer une tâche de transcription IA pour les pages de ce document.
         description_complete: Toutes les pages de cet ouvrage comportent des transcriptions réalisées par IA.
-        edit_metadata_after_split: Modifier les métadonnées après la séparation
-        edit_metadata_after_split_description: Après la confirmation en ligne de la séparation, aller directement au formulaire de métadonnées de la nouvelle œuvre.
-        edit_metadata_after_split_disabled: Veuillez activer et configurer la création de métadonnées sous %{link}.
-        edit_metadata_after_split_disabled_link: Configuration des tâches
         failed: Échoué
         failed_transcription_errors: Erreurs de transcription échouées
         failed_transcription_errors_hidden: Les erreurs de transcription supplémentaires %{count} ne sont pas affichées.
@@ -32,15 +28,7 @@ fr:
         pages: Pages
         queued: File d'attente
         retry: Réessayer les tâches ayant échoué
-        segment_collection: Segmenter la collection
-        segmentation: Segmenter la collection
-        segmentation_description: En téléversant un ensemble d'images (par exemple, un dossier) puis en le segmentant, nous suggérerons les endroits où les documents doivent être séparés en œuvres individuelles.
-        segmentation_tokens_used: Jetons utilisés pour la segmentation
         total_tokens_used: Nombre total de jetons utilisés
-      segment:
-        success: La tâche de segmentation a été lancée. Vous recevrez un e-mail lorsqu'elle sera terminée.
-      segmentation_setting:
-        success: Paramètre de segmentation enregistré.
       update:
         success: Nouvelle tentative de transcription par IA.
     ai_work_metadata:
@@ -279,9 +267,81 @@ fr:
       restored: Les métadonnées de l’œuvre ont été restaurées à la version sélectionnée. Veuillez les vérifier.
       version_not_found: Version des métadonnées introuvable.
     save_description:
+      next_split_work: "« %{title} » marquée comme terminée. Voici l’œuvre suivante à décrire."
+      split_works_done: Toutes les œuvres de ce découpage ont été décrites.
       work_described: Votre description a été enregistrée
     search:
       search_in_work: Rechercher dans le document
+    segmentation_runs:
+      create:
+        success: Recherche des séparations entre documents. Nous vous enverrons un courriel lorsque les suggestions seront prêtes à vérifier.
+      create_works:
+        stale: Ces suggestions ont changé dans un autre onglet. Vérifiez-les à nouveau avant de créer les œuvres.
+        success: Création des œuvres en cours. Actualisez cette page pour voir quand elles seront prêtes.
+      destroy:
+        success: Suggestions de division abandonnées.
+      not_ready: Ces suggestions ne peuvent plus être vérifiées.
+      section:
+        analyzing: Recherche des séparations entre documents et rédaction des titres…
+        cancel: Annuler
+        create_failed: 'La création des œuvres a échoué et rien n''a été modifié : %{error}'
+        created: Cette œuvre a été découpée en %{works} œuvres le %{date}.
+        creating: Création de %{works} œuvres…
+        creating_note: Actualisez cette page pour voir quand elles seront prêtes. Le découpage ne peut pas être modifié entre-temps.
+        describe_works: Décrire les œuvres
+        description: Si cette œuvre contient de nombreux documents, comme un dossier numérisé ou une bobine de microfilm, nous suggérerons où commence chaque document et rédigerons un titre pour chacun. Vous vérifiez les séparations et les titres avant la création des nouvelles œuvres.
+        discard: Abandonner les suggestions
+        discard_confirm: Abandonner ces suggestions ? Vous pourrez recommencer ensuite.
+        email_note: Nous vous enverrons un courriel lorsque les suggestions seront prêtes à vérifier.
+        failed: 'La dernière tentative a échoué : %{error}'
+        heading: Diviser en plusieurs œuvres
+        instructions_hint: Adaptez-les aux conventions de votre établissement. Chaque ligne décrit une partie de la convention.
+        instructions_label: Instructions pour les titres provisoires, avec des exemples
+        ready: "%{works} œuvres suggérées, dont %{titles} avec un titre provisoire."
+        review: Vérifier les suggestions
+        start: Trouver les séparations entre documents
+        tokens_used: Jetons utilisés pour la segmentation
+        transcription_note: Les pages sans transcription par IA sont d’abord transcrites. Rien ne change pour les lecteurs tant que les nouvelles œuvres ne sont pas créées.
+        view_works: Voir la collection
+        waiting: Transcription des pages avant la recherche des séparations entre documents…
+      show:
+        create_works: Créer les œuvres
+        heading: Vérifier la division
+        js:
+          added_by_you: Ajouté par vous
+          ai_draft: Brouillon de l’IA
+          ai_text: Texte de l’IA
+          all_titled: Chaque œuvre a un titre
+          create_confirm: Créer %{count} œuvres ? Les pages sont déplacées dans les nouvelles œuvres, et cela ne peut pas être annulé ici.
+          edited_by_you: Modifié par vous
+          loading: Chargement…
+          merge: Fusionner ↑
+          merge_here: Fusionner avec l’œuvre précédente
+          missing_titles: 'Œuvres sans titre : %{count} · aller à la suivante'
+          needs_title: Titre requis
+          next: Suivante ›
+          no_text: Aucun texte de l’IA pour cette page.
+          page_in_work: Œuvre %{work} · page %{page} sur %{pages}
+          page_label: Page %{position}
+          page_single: p. %{first}
+          pages_count: 'Pages : %{count}'
+          pages_range: p. %{first}–%{last}
+          previous: "‹ Précédente"
+          reload_first: Une modification n'a pas été enregistrée. Actualisez cette page pour voir le découpage enregistré avant de créer les œuvres.
+          restore: Rétablir le brouillon de l’IA
+          save_failed: 'Échec de l’enregistrement : %{error}'
+          saved: Toutes les modifications sont enregistrées
+          saving: Enregistrement…
+          split_here: Diviser ici
+          title_label: Titre de l’œuvre %{work}
+          title_placeholder: Saisissez un titre pour cette œuvre
+          undo: Annuler
+          work_label: Œuvre %{number}
+          works_count: 'Œuvres : %{count}'
+        keyboard_help: 'Liste active : ← → passer d’une page à l’autre · S diviser ici · M fusionner avec l’œuvre précédente · Ctrl+Z annuler'
+        list_label: Pages de cette œuvre, regroupées selon les œuvres proposées
+        settings: Paramètres › IA
+      unauthorized: Vous n'avez pas la permission de séparer cette œuvre.
     show:
       author_name: Nom de l'auteur
       description: Description
@@ -303,10 +363,59 @@ fr:
       source_collection_name: Nom de la collection source
       source_location: Emplacement de la source
       uploaded_by: Téléversé par
-    split_page:
-      create_failed: 'Impossible de créer la nouvelle œuvre : %{errors}'
-      no_previous_pages: Il n'y a pas de pages avant celle-ci à séparer dans une nouvelle œuvre.
-      unauthorized: Vous n'avez pas la permission de séparer cette œuvre.
+    split_metadata:
+      banner:
+        back: Retour à la file
+        not_done:
+          one: "%{count} œuvre non terminée"
+          other: "%{count} œuvres non terminées"
+        reviewing: Description des œuvres découpées de %{title}
+      create:
+        success: Rédaction des métadonnées de chaque œuvre. Les brouillons apparaissent ici une fois terminés.
+      not_found: Ces œuvres sont introuvables. Elles ont peut-être été redécoupées ou déplacées dans une autre collection.
+      retry:
+        success: Nouvelle rédaction des œuvres en échec.
+      show:
+        ai_draft: Brouillon IA
+        counts: "%{done} terminées, %{not_done} non terminées"
+        describe: Décrire
+        description: Description
+        description_statuses:
+          described: Terminée
+          incomplete: Enregistrée, non terminée
+          needsreview: À vérifier
+          undescribed: Non commencée
+        draft: Rédiger les métadonnées avec l’IA
+        draft_counts: 'Brouillons IA : %{finished} prêts, %{drafting} en cours, %{failed} en échec.'
+        draft_note: L’IA peut rédiger les métadonnées de chaque œuvre à partir de sa transcription. Chaque brouillon remplit le formulaire de description pour que vous le vérifiiez.
+        draft_statuses:
+          error: Échec
+          finished: Prêt
+          new: En file
+          none: Aucun
+          processing: En cours
+        empty:
+          all: Ce découpage n’a créé aucune œuvre.
+          done: Aucune œuvre n’est encore terminée.
+          not_done: Toutes les œuvres sont terminées.
+        filters:
+          all: Toutes
+          done: Terminées
+          not_done: Non terminées
+        heading: Décrire les œuvres découpées
+        intro: "%{works} œuvres ont été découpées de %{title}."
+        number: N°
+        pages: Pages
+        retry:
+          one: Relancer %{count} brouillon en échec
+          other: Relancer %{count} brouillons en échec
+        settings: Paramètres IA
+        suggests: 'L’IA suggère :'
+        title: Titre
+        use_suggestion: Utiliser
+      use_suggested_title:
+        failed: Ce titre n’a pas pu être utilisé.
+        success: L’œuvre s’intitule désormais « %{title} ».
     undescribed: Aucune métadonnée.
     update:
       work_updated: Œuvre mis à jour avec succès

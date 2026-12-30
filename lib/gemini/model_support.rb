@@ -1,6 +1,7 @@
 module Gemini
   # !!! READ BEFORE CHANGING OR UPGRADING ANY GEMINI MODEL !!!
-  # (AiTranscription::DEFAULT_MODEL, AiWorkMetadata::DEFAULT_MODEL, AiWorkMetadata::SUBJECT_HEADING_MODEL)
+  # (AiTranscription::DEFAULT_MODEL, AiWorkMetadata::DEFAULT_MODEL, AiWorkMetadata::SUBJECT_HEADING_MODEL,
+  # SegmentationRun::MODEL)
   #
   # 1. Every model we call must be listed in VERSION_MAP. A missing model is sent to the `v1` API and
   #    silently loses its thinking configuration, because REASONING_MAP is derived from VERSION_MAP.

@@ -48,6 +48,10 @@ require 'transkribus/page_processor'
 class Page < ApplicationRecord
   AI_FULL_RESOLUTION_LIMIT = 8000
 
+  # Left by the per-page split flow (#6161); to be dropped in a maintenance window, since dropping a column from
+  # pages rebuilds the table
+  self.ignored_columns += ['is_first_page_candidate']
+
   ActiveRecord::Base.lock_optimistically = false
 
   include XmlSourceProcessor
@@ -76,6 +80,9 @@ class Page < ApplicationRecord
   has_one :ai_transcription, -> { order(created_at: :desc) }, class_name: 'AiTranscription'
   has_one :finished_ai_transcription, -> { status_finished.order(created_at: :desc) }, class_name: 'AiTranscription'
   has_many :segmentation_logs, dependent: :destroy
+  # Runs before the items are deleted, so a created split work stays in its run when its first page goes
+  before_destroy :keep_created_split_items, prepend: true
+  has_many :segmentation_items, dependent: :delete_all
 
   has_many :alto_transcriptions, -> { alto }, class_name: 'AiTranscription'
   has_one :alto_transcription, -> { alto.order(created_at: :desc) }, class_name: 'AiTranscription'
@@ -88,6 +95,8 @@ class Page < ApplicationRecord
   has_many :notes, -> { order(:created_at) }, dependent: :destroy
   has_one :ia_leaf, dependent: :destroy
   has_one :sc_canvas, dependent: :destroy
+  # Where the page came from, if it was split off into a new work (#6161)
+  has_one :page_origin
   has_many :table_cells, dependent: :destroy
   has_many :tex_figures, dependent: :destroy
   has_many :deeds, dependent: :destroy
@@ -598,6 +607,23 @@ class Page < ApplicationRecord
   def validate_blank_page
     unless self.status_blank?
       self.status = :new if self.source_text.blank?
+    end
+  end
+
+  # An item that created a work records that work's membership in its run (SegmentationRun#created_works). When
+  # the work's first page is deleted, the item moves to the work's next page instead of being deleted with it;
+  # items for suggestions not yet created are deleted as before. (#6161)
+  def keep_created_split_items
+    segmentation_items.where.not(work_id: nil).includes(:work).find_each do |item|
+      next_page = item.work.pages.where.not(id: id).reorder(:position).first
+      next unless next_page
+
+      other = SegmentationItem.find_by(segmentation_run_id: item.segmentation_run_id, page_id: next_page.id)
+      # A page already marking a created work keeps its own item
+      next if other&.work_id
+
+      other&.delete
+      item.update_columns(page_id: next_page.id, updated_at: Time.current)
     end
   end
 

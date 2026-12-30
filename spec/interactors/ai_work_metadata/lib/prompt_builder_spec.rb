@@ -149,4 +149,18 @@ describe AiWorkMetadata::Lib::PromptBuilder do
       expect { prompt }.to raise_error(AiWorkMetadata::PromptTooLong, /too long for an AI metadata draft .*the limit is 0 MB/)
     end
   end
+
+  context 'with the title the owner reviewed while splitting the work (#6161)' do
+    let(:prompt) { described_class.new(work: work, reviewed_title: 'Letter, Ellen Austin to Charles Austin').build }
+
+    it 'gives the title as context and asks for a suggested title separately' do
+      expect(prompt).to include('titled this document "Letter, Ellen Austin to Charles Austin"')
+      expect(prompt).to include('Also return the key "suggested_title"')
+      expect(prompt).to include('"suggested_title": null')
+    end
+  end
+
+  it 'asks for no suggested title without a reviewed title' do
+    expect(prompt).not_to include('suggested_title')
+  end
 end

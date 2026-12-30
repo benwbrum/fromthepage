@@ -111,10 +111,12 @@ class AiWorkMetadata::Generate < ApplicationInteractor
     )
 
     if validator.valid?
+      values = validator.parsed_json
+      suggested_title = values.delete(AiWorkMetadata::SUGGESTED_TITLE_KEY)
       @ai_work_metadata.update!(
-        metadata_json: validator.parsed_json,
+        metadata_json: values,
         reasoning: reasoning,
-        metadata: metadata
+        metadata: with_suggested_title(metadata, suggested_title)
       )
     else
       @ai_work_metadata.update!(
@@ -123,6 +125,16 @@ class AiWorkMetadata::Generate < ApplicationInteractor
       )
       raise ArgumentError, "AI work metadata JSON validation failed: #{validator.errors.join('; ')}"
     end
+  end
+
+  # A split draft's title suggestion, kept with the call's details rather than as a field value (#6161)
+  def with_suggested_title(metadata, suggestion)
+    return metadata unless @ai_work_metadata.ai_work_metadata_run&.split? && suggestion.is_a?(String)
+
+    title = suggestion.squish.truncate(Work.columns_hash['title'].limit)
+    return metadata if title.blank? || title == @work.title
+
+    (metadata.is_a?(Hash) ? metadata : {}).merge(AiWorkMetadata::SUGGESTED_TITLE_KEY => title)
   end
 
   def generate_handler

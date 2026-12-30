@@ -63,13 +63,14 @@ de:
         to_view_note: 'Um die Anmerkung auf Seite %{work}: %{page} anzuzeigen, besuchen Sie die folgende URL: %{url}'
         to_view_work: 'Um %{collection}: %{work} anzuzeigen, besuchen Sie die folgende URL: %{url}'
       work_added: "%{owner} hat %{work} zur Sammlung %{collection} hinzugefügt."
-    segmentation_finished:
-      body: Die Segmentierung von „%{work}“ in der Sammlung „%{collection}“ ist abgeschlossen. Seiten, die als mögliche Dokumentanfänge erkannt wurden, sind in der Transkriptionsansicht hervorgehoben.
-      candidate_count_label: 'Als mögliche Dokumentanfänge erkannte Seiten:'
+    segmentation_run_finished:
+      failed_body: Wir konnten die Dokumentgrenzen in „%{work}“ in der Sammlung „%{collection}“ nicht finden. Sie können es in den KI-Einstellungen des Werks erneut versuchen.
+      failed_subject: Das Aufteilen von „%{work}“ ist fehlgeschlagen
       greeting: Hallo %{user},
-      heading: Die Segmentierung von „%{work}“ ist abgeschlossen
-      subject: Die Segmentierung von „%{work}“ ist abgeschlossen
-      view_work: Werk ansehen
+      ready_body: Wir haben %{count} Dokumente in „%{work}“ in der Sammlung „%{collection}“ gefunden. Prüfen Sie, wo jedes beginnt, und seinen Titelentwurf, bevor die neuen Werke erstellt werden.
+      ready_subject: Vorschläge zum Aufteilen von „%{work}“ sind bereit
+      review: Vorschläge prüfen
+      view_settings: KI-Einstellungen des Werks öffnen
     text:
       closing: |-
         Danke,

@@ -1,9 +1,12 @@
 class AiWorkMetadata::Lib::PromptBuilder
   SKIP_TYPES = %w[instruction].freeze
 
-  def initialize(work:, examples: [], configuration: nil)
+  # @params reviewed_title: the title the owner gave the work while splitting it. The draft takes it as context
+  #   and returns a suggested title separately, which the owner may use instead.
+  def initialize(work:, examples: [], configuration: nil, reviewed_title: nil)
     @work = work
     @examples = examples
+    @reviewed_title = reviewed_title.presence
     collection = work.collection
     @description_instructions = configuration ? configuration.fetch('instructions') : collection.description_instructions
     ordered_fields = if configuration
@@ -34,7 +37,7 @@ class AiWorkMetadata::Lib::PromptBuilder
       You are cataloging a historical document based on its transcribed text.
       Extract descriptive metadata about the document and return your results as a valid JSON object.
       Use the numeric field ID shown before each field name as the JSON key (as a string).
-      #{instructions}
+      #{instructions}#{reviewed_title}
       Fields to extract:
       #{field_list}
 
@@ -45,6 +48,7 @@ class AiWorkMetadata::Lib::PromptBuilder
       - If a field cannot be determined from the text, use null as the value.
       - For select fields, use one of the listed options exactly as shown, or null if none apply.
       - For multiselect fields, return an array of one or more of the listed options, or an empty array if none apply.
+      #{suggested_title_rule}
 
       Expected JSON format:
       #{example_json}
@@ -100,8 +104,23 @@ class AiWorkMetadata::Lib::PromptBuilder
     desc
   end
 
+  def reviewed_title
+    return '' unless @reviewed_title
+
+    "\nThe project owner titled this document \"#{@reviewed_title}\" while separating it from a larger digitized " \
+      "folder. Use that title as context.\n"
+  end
+
+  def suggested_title_rule
+    return '' unless @reviewed_title
+
+    "- Also return the key \"#{AiWorkMetadata::SUGGESTED_TITLE_KEY}\": a better title in the same style as the owner's, if the text " \
+      'shows that their title is wrong or incomplete; otherwise null.'
+  end
+
   def example_json
     example = @fields.each_with_object({}) { |f, h| h[f.id.to_s] = example_value(f) }
+    example[AiWorkMetadata::SUGGESTED_TITLE_KEY] = nil if @reviewed_title
     JSON.pretty_generate(example)
   end
 

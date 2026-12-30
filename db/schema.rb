@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_29_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -124,7 +124,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.datetime "updated_at", null: false
     t.datetime "started_at"
     t.text "subject_heading_caches"
+    t.bigint "segmentation_run_id"
     t.index ["collection_id"], name: "index_ai_work_metadata_runs_on_collection_id"
+    t.index ["segmentation_run_id"], name: "index_ai_work_metadata_runs_on_segmentation_run_id"
     t.index ["user_id"], name: "index_ai_work_metadata_runs_on_user_id"
   end
 
@@ -351,6 +353,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.boolean "ai_draft_disabled", default: false
     t.string "visibility", default: "public"
     t.boolean "allow_transcriber_segmentation", default: false, null: false
+    t.text "segmentation_title_instructions"
     t.index ["owner_user_id"], name: "index_collections_on_owner_user_id"
     t.index ["slug"], name: "index_collections_on_slug", unique: true
     t.index ["thredded_messageboard_group_id"], name: "index_collections_on_thredded_messageboard_group_id"
@@ -700,6 +703,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.index ["controller", "view"], name: "index_page_blocks_on_controller_and_view"
   end
 
+  create_table "page_origins", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "page_id", null: false
+    t.bigint "segmentation_run_id", null: false
+    t.integer "original_position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["page_id"], name: "index_page_origins_on_page_id", unique: true
+    t.index ["segmentation_run_id"], name: "index_page_origins_on_segmentation_run_id"
+  end
+
   create_table "page_versions", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
     t.string "title"
     t.text "transcription", size: :medium, collation: "utf8mb4_unicode_ci"
@@ -865,8 +878,24 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.index ["work_id"], name: "index_sections_on_work_id"
   end
 
-  create_table "segmentation_logs", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
+  create_table "segmentation_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "segmentation_run_id", null: false
     t.integer "page_id", null: false
+    t.string "ai_title", limit: 1028
+    t.string "title", limit: 1028
+    t.string "break_source", default: "ai", null: false
+    t.string "title_source", default: "ai", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "removed", default: false, null: false
+    t.integer "work_id"
+    t.index ["page_id"], name: "index_segmentation_items_on_page_id"
+    t.index ["segmentation_run_id", "page_id"], name: "index_segmentation_items_on_segmentation_run_id_and_page_id", unique: true
+    t.index ["work_id"], name: "index_segmentation_items_on_work_id"
+  end
+
+  create_table "segmentation_logs", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
+    t.integer "page_id"
     t.integer "work_id", null: false
     t.string "model", null: false
     t.string "status", default: "finished", null: false
@@ -875,9 +904,36 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
     t.text "metadata", size: :long, collation: "utf8mb4_bin"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "segmentation_run_id"
+    t.integer "first_position"
+    t.integer "last_position"
+    t.text "response", size: :medium
     t.index ["page_id"], name: "index_segmentation_logs_on_page_id"
+    t.index ["segmentation_run_id"], name: "index_segmentation_logs_on_segmentation_run_id"
     t.index ["work_id"], name: "index_segmentation_logs_on_work_id"
     t.check_constraint "json_valid(`metadata`)", name: "metadata"
+  end
+
+  create_table "segmentation_runs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "work_id"
+    t.integer "user_id"
+    t.string "status", default: "waiting", null: false
+    t.text "title_instructions"
+    t.string "model", null: false
+    t.string "thinking_level"
+    t.text "error_message"
+    t.datetime "analyzed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "review_position"
+    t.integer "source_work_id"
+    t.string "source_title", limit: 1028
+    t.string "source_identifier"
+    t.string "source_uploaded_filename"
+    t.integer "source_page_count"
+    t.datetime "works_created_at"
+    t.index ["user_id"], name: "index_segmentation_runs_on_user_id"
+    t.index ["work_id", "status"], name: "index_segmentation_runs_on_work_id_and_status"
   end
 
   create_table "sessions", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
@@ -1563,6 +1619,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
   add_foreign_key "ai_work_metadata", "ai_work_metadata_runs", on_delete: :nullify
   add_foreign_key "ai_work_metadata", "works", on_delete: :cascade
   add_foreign_key "ai_work_metadata_runs", "collections", on_delete: :cascade
+  add_foreign_key "ai_work_metadata_runs", "segmentation_runs", on_delete: :nullify
   add_foreign_key "ai_work_metadata_runs", "users", on_delete: :nullify
   add_foreign_key "bulk_exports", "collections"
   add_foreign_key "bulk_exports", "document_sets"
@@ -1584,10 +1641,18 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_160000) do
   add_foreign_key "notes", "pages", on_delete: :cascade
   add_foreign_key "notes", "works", on_delete: :cascade
   add_foreign_key "page_article_links", "works"
+  add_foreign_key "page_origins", "pages", on_delete: :cascade
+  add_foreign_key "page_origins", "segmentation_runs", on_delete: :cascade
   add_foreign_key "privacy_preferences", "users", on_delete: :cascade
   add_foreign_key "quality_samplings", "collections"
   add_foreign_key "quality_samplings", "users"
+  add_foreign_key "segmentation_items", "pages", on_delete: :cascade
+  add_foreign_key "segmentation_items", "segmentation_runs", on_delete: :cascade
+  add_foreign_key "segmentation_items", "works", on_delete: :nullify
   add_foreign_key "segmentation_logs", "pages", on_delete: :cascade
+  add_foreign_key "segmentation_logs", "segmentation_runs", on_delete: :cascade
+  add_foreign_key "segmentation_runs", "users", on_delete: :nullify
+  add_foreign_key "segmentation_runs", "works", on_delete: :nullify
   add_foreign_key "spreadsheet_columns", "transcription_fields"
   add_foreign_key "suspicious_behaviors", "collections", on_delete: :nullify
   add_foreign_key "suspicious_behaviors", "pages", on_delete: :nullify

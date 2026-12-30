@@ -36,6 +36,8 @@ class AiWorkMetadata < ApplicationRecord
   # 3.7 found more of the cataloged headings than 3.6 on a complete 15,626-heading vocabulary (#6139)
   SUBJECT_HEADING_MODEL = 'gemini-3.7-flash'
   MAX_FAILED_ERRORS = 100
+  # Where a split draft's title suggestion is kept in metadata (#6161)
+  SUGGESTED_TITLE_KEY = 'suggested_title'.freeze
   # The prompt column is MEDIUMTEXT (#6145)
   MAX_PROMPT_BYTES = 16.megabytes - 1
 
@@ -189,6 +191,11 @@ class AiWorkMetadata < ApplicationRecord
 
   def regenerable?
     status_new? || status_error? || blank_result?
+  end
+
+  # A better title the draft of a split work suggested, if any (#6161)
+  def suggested_title
+    metadata[SUGGESTED_TITLE_KEY].presence if metadata.is_a?(Hash)
   end
 
   # Marks the draft failed with a sanitized message, without saving it

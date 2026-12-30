@@ -154,4 +154,27 @@ describe Work::Metadata::ExportCsv do
       expect(draft_row['Label 1 (AI Draft)']).to eq('')
     end
   end
+
+  describe 'split works (#6161)' do
+    let(:csv) { CSV.parse(result.csv_string, headers: true) }
+
+    it 'adds no provenance columns when no work was split' do
+      expect(csv.headers).not_to include('*Original Work Title*')
+    end
+
+    it 'names the original and the pages the work had in it, from the first split' do
+      run = create(:segmentation_run, work: nil, user: owner, status: :created, source_title: 'Reel 50409', source_work_id: 77)
+      [35, 34].each_with_index do |position, index|
+        PageOrigin.create!(page: create(:page, work: work_2, position: index + 1), segmentation_run: run, original_position: position)
+      end
+      create(:page, work: work_2, position: 3)
+
+      expect(csv.headers).to include('*Original Work Title*', '*Original Work ID*', '*Original Pages*')
+      row = csv.find { |candidate| candidate['*FromThePage ID*'] == work_2.id.to_s }
+      expect(row.to_h.slice('*Original Work Title*', '*Original Work ID*', '*Original Pages*'))
+        .to eq('*Original Work Title*' => 'Reel 50409', '*Original Work ID*' => '77', '*Original Pages*' => '34–35')
+      other = csv.find { |candidate| candidate['*FromThePage ID*'] == work_1.id.to_s }
+      expect(other['*Original Work Title*']).to eq('')
+    end
+  end
 end

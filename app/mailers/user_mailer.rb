@@ -33,11 +33,28 @@ class UserMailer < ActionMailer::Base
     mail to: @document_upload.user.email, subject: 'Upload processing complete - no images found'
   end
 
-  def segmentation_finished(user, work, collection)
-    @user = user
-    @work = work
-    @collection = collection
-    mail to: @user.email, subject: t('.subject', work: @work.title)
+  # A split run has its suggestions ready to review, or has failed (#6161). Sent later, so it is dropped if the run
+  # has since moved on from that status (e.g. the owner discarded it) or lost its work or owner.
+  def segmentation_run_finished(run, status)
+    @run = run
+    @work = run.work
+    @user = run.user
+    return if @work.nil? || @user.nil? || run.status != status
+
+    @collection = @work.collection
+    names = { work: @work.title, collection: @collection.title }
+    if run.ready?
+      @link_url = collection_work_segmentation_run_url(@collection.owner, @collection, @work)
+      @link_text = t('.review')
+      @heading = t('.ready_subject', work: @work.title)
+      @body = t('.ready_body', count: run.items.count, **names)
+    else
+      @link_url = edit_collection_work_ai_transcriptions_url(@collection.owner, @collection, @work)
+      @link_text = t('.view_settings')
+      @heading = t('.failed_subject', work: @work.title)
+      @body = t('.failed_body', **names)
+    end
+    mail to: @user.email, subject: @heading
   end
 
   def bulk_export_finished(bulk_export)

@@ -576,16 +576,21 @@ Fromthepage::Application.routes.draw do
         get 'metadata_overview', on: :member
         get 'metadata_overview_monitor', on: :member
         get ':page_id/active_editing', on: :member, to: 'transcribe#active_editing', as: 'active_editing'
-        post 'split_page', on: :member, to: 'work#split_page'
-        patch 'dismiss_segmentation', on: :member, to: 'work#dismiss_segmentation'
+        get 'split/:run_id/metadata', on: :member, to: 'work/split_metadata#show', as: :split_metadata
+        post 'split/:run_id/metadata', on: :member, to: 'work/split_metadata#create', as: :draft_split_metadata
+        post 'split/:run_id/metadata/retry', on: :member, to: 'work/split_metadata#retry', as: :retry_split_metadata
+        patch 'split/:run_id/metadata/:target_work_id/title', on: :member, to: 'work/split_metadata#use_suggested_title', as: :split_metadata_title
       end
 
       resources :work, path: '', only: [] do
-        resource :ai_transcriptions, only: [:edit, :create, :update], controller: 'work/ai_transcriptions' do
-          post 'segment', on: :member
-          patch 'segmentation_setting', on: :member
-        end
+        resource :ai_transcriptions, only: [:edit, :create, :update], controller: 'work/ai_transcriptions'
         resources :ai_transcriptions, only: [:show], controller: 'work/ai_transcriptions'
+        resource :segmentation_run, only: [:show, :create, :update, :destroy], controller: 'work/segmentation_runs' do
+          get 'pages/:page_id', on: :member, to: 'work/segmentation_runs#page_details', as: :page_details
+          get 'pages/:page_id/thumbnail', on: :member, to: 'work/segmentation_runs#page_thumbnail', as: :page_thumbnail
+          post 'create_works', on: :member, to: 'work/segmentation_runs#create_works', as: :create_works
+          resources :items, only: [:create, :update, :destroy], controller: 'work/segmentation_items'
+        end
         resource :ai_work_metadata, only: [:create], controller: 'work/ai_work_metadata'
         resources :ai_work_metadata, only: [:show], controller: 'work/ai_work_metadata'
       end
