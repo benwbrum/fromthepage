@@ -823,6 +823,14 @@ describe CollectionController do
     end
   end
 
+  describe '#search with a missing collection or document set' do
+    it 'returns 404 when the slug cannot be resolved' do
+      get collection_search_path(owner, 'missing-collection'), params: { term: 'example' }
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe '#search' do
     let!(:document_set) { create(:document_set, collection_id: collection.id, owner_user_id: owner.id, works: [work]) }
     let!(:work) { create(:work, collection: collection, owner_user_id: owner.id) }
