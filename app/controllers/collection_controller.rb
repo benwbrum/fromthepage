@@ -151,6 +151,8 @@ class CollectionController < ApplicationController
   end
 
   def search
+    return head(:not_found) unless @collection
+
     @search_string = search_params[:term]
     @es_query = Elasticsearch::MultiQuery.new(
       query: @search_string,
