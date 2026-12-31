@@ -21,6 +21,8 @@ class DisplayController < ApplicationController
       return if work_queue_filter?(@review) && require_login_for_work_queue
     end
 
+    return head :bad_request unless @work
+
     # Handle page range parameter
     if params.has_key?(:page_range)
       @page_range = parse_page_range(params[:page_range])
