@@ -34,6 +34,35 @@ RSpec.describe XmlSourceProcessor, type: :model do
   let(:page)      { create(:page, work: work, source_text: SOURCE_TEXT) }
   let(:old_link)  { build_stubbed(:article, title: 'Old Subject', collection: collection) }
 
+    context 'with HTML line breaks' do
+      it 'saves bare breaks as XML empty elements without changing the source' do
+        source = "North<br>South\n\nTeam | Scores\n--- | ---\nBlue | 3<br>4"
+        page.update!(source_text: source)
+        page.reload
+
+        expect(page.source_text).to eq(source)
+        expect(page.xml_text).to include('North<br/>South', '<td>3<br/>4</td>')
+      end
+
+      it 'accepts a bare break in a table cell during preview' do
+        page.source_text = "Team | Scores\n--- | ---\nBlue | 3<BR >4"
+
+        xml = page.wiki_to_xml(page, Page::TEXT_TYPE::TRANSCRIPTION, true)
+        expect(xml).to include('<td>3<br/>4</td>')
+      end
+
+      it 'leaves already valid breaks alone' do
+        page.update!(source_text: 'One<br/>Two<br></br>Three')
+
+        expect(page.xml_text).to include('One<br/>Two<br/>Three')
+      end
+
+      it 'still rejects unrelated unclosed markup' do
+        page.source_text = 'One<br><i>Two'
+        expect { page.wiki_to_xml(page, Page::TEXT_TYPE::TRANSCRIPTION, true) }.to raise_error(REXML::ParseException)
+      end
+    end
+
     context 'subject linking not disabled (default)' do
       it 'builds the xml document' do
         expect(work.collection).to eq(collection)

@@ -386,6 +386,18 @@ module XmlSourceProcessor
 EOF
   end
 
+  # Keep valid XML intact, including paired breaks and literal text in CDATA.
+  def parse_page_xml(xml_string)
+    REXML::Document.new(xml_string)
+  rescue REXML::ParseException
+    # The editor accepts HTML line breaks. Retry only the parse, never link updates.
+    normalized = xml_string.gsub(/<br[ \t]*>/i, '<br/>')
+    raise if normalized == xml_string
+
+    REXML::Document.new(normalized)
+  end
+  private :parse_page_xml
+
   def update_links_and_xml(xml_string, preview_mode = false, text_type)
     # first clear out the existing links
     # log the count of articles before and after
@@ -404,7 +416,7 @@ EOF
 
     processed = ''
     # process it
-    doc = REXML::Document.new xml_string
+    doc = parse_page_xml(xml_string)
     doc.elements.each('//link') do |element|
       # default the title to the text if it's not specified
       title = element.attributes['target_title'] || element.text
