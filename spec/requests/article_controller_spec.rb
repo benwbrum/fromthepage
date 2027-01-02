@@ -481,6 +481,20 @@ describe ArticleController do
         expect(response.body).to include('Commonwealth’s')
       end
 
+      it 'renders the subject without its graph when the map file is missing' do
+        article.graph_attachment.attach(io: StringIO.new(''), filename: 'graph.png')
+        article.map_attachment.attach(io: StringIO.new('<map></map>'), filename: 'graph.map')
+        blob = article.map_attachment.blob
+        blob.service.delete(blob.key)
+
+        subject
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(I18n.t('article.show.references'))
+        expect(response.body).not_to include(I18n.t('article.show.related_subjects'))
+        expect(article.reload.map_attachment.blob).to eq(blob)
+      end
+
       it 'still renders when the generated graph cannot be persisted' do
         # Simulate an article that no longer passes validation, so attach's
         # implicit save fails and leaves unsaved blobs on the record.
