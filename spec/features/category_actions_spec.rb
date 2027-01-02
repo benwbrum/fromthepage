@@ -28,13 +28,14 @@ describe 'subject category actions' do
     open_category_menu
     within("#category-#{category.id}") { click_link I18n.t('article.list.enable_gis_for_category') }
 
-    expect(page).to have_content(I18n.t('category.enable_gis.fields_enabled_for', title: category.title))
+    expect(page).to have_css('.flash-notice', text: I18n.t('category.enable_gis.fields_enabled_for', title: category.title))
     expect(category.reload.gis_enabled).to be(true)
 
-    open_category_menu
+    # The redirect already selected this category. Reopen its menu on the new page.
+    open_dropdown_menu(find("#category-#{category.id} dl.dropdown"))
     within("#category-#{category.id}") { click_link I18n.t('article.list.disable_gis_for_category') }
 
-    expect(page).to have_content(I18n.t('category.disable_gis.fields_disabled_for', title: category.title))
+    expect(page).to have_css('.flash-notice', text: I18n.t('category.disable_gis.fields_disabled_for', title: category.title))
     expect(category.reload.gis_enabled).to be(false)
   end
 
