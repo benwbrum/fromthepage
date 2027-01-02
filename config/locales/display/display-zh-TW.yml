@@ -1,0 +1,137 @@
+---
+zh-TW:
+  display:
+    ai_text:
+      ai_draft: AI 草稿
+      ai_text: AI 文字
+      ai_text_edit_notice: 要編輯此文字，請使用轉錄分頁中的「AI 草稿」按鈕。
+      ai_text_generated_with: AI 文字由 %{model} 於 %{date} 產生
+      facsimile: 複製品
+      human_transcription: 人工轉錄
+      show_comparison_with_transcription: 比較 AI 草稿與人工轉錄
+    cer_stats:
+      accuracy_explanation: 這些統計比較 AI 產生的文字與人工驗證的轉錄。
+      accuracy_statistics: 準確度統計
+      character_error_rate: 字元錯誤率（CER）
+      character_error_rate_tooltip: CER 衡量將 AI 文字轉換為人工轉錄所需的字元層級編輯（插入、刪除、替換）百分比。較低值表示較高準確度。
+      non_stopword_accuracy: 非停用詞準確度
+      non_stopword_accuracy_tooltip: 衡量 AI 與人工轉錄之間匹配的內容詞（排除「the」、「a」、「is」等常用詞）百分比。較高值表示更好的內容辨識。
+      statistics_unavailable: 此頁面無準確度統計。
+      statistics_unavailable_reason: 統計僅可為有人工轉錄的頁面計算。
+      text_only_comparison: 僅文字比較
+      text_only_description: 移除標點、多餘空白並正規化大小寫後計算的統計。
+      verbatim_comparison: 逐字比較
+      verbatim_description: 在保留所有格式的原始文字上計算的統計。
+      word_error_rate: 詞彙錯誤率（WER）
+      word_error_rate_tooltip: WER 衡量將 AI 文字轉換為人工轉錄所需的詞彙層級編輯百分比。較低值表示較高準確度。
+    display_page:
+      collaboration_is_restricted: 此館藏協作受限制。若你想幫助轉錄，請聯絡專案擁有者。
+      collection_is_not_active: 此專案未啟用。如有任何問題，請聯絡專案擁有者。
+      corrected: 已更正
+      facsimile: 複製品
+      help_correct: 幫助更正
+      help_transcribe: 幫助轉錄
+      help_translate: 幫助翻譯
+      legend: 圖例
+      mark_the_page_blank: 將頁面標記為空白
+      or_mark_blank: "<br>或 %{mark_blank}"
+      page_notes: 備註與問題
+      please_help_this_page: 請 %{help_link} 此頁面
+      show_transcription: 顯示轉錄
+      show_translation: 顯示翻譯
+      this_page_is_blank: 此頁面空白
+      this_page_is_not: 此頁面不是 %{text_type}
+      transcribed: 已轉錄
+      transcription: 轉錄
+      translated: 已翻譯
+      translation: 翻譯
+    list_pages:
+      actions: 動作
+      blank_page: 空白頁面
+      completed: 已完成
+      correct: 更正
+      describe: 描述
+      index: 索引
+      metadata: 中繼資料
+      n_notes:
+        one: 1 個備註
+        other: "%{count} 個備註"
+      no_notes: 無備註
+      no_pages_found: 找不到頁面
+      no_pages_in_work: 此作品尚不包含任何頁面，前往 %{link} 建立新頁面
+      no_works_found: 找不到作品
+      page_title: 頁面標題
+      pages_tab: 頁面分頁
+      review: 審查
+      transcribe: 轉錄
+      translate: 翻譯
+      user_notes: 使用者備註
+    multi_page:
+      categories: 類別
+      describe: 建立中繼資料
+      pages_need_completion: 需要完成的頁面
+      pages_need_indexing: 需要索引的頁面
+      pages_need_review: 需要審查的頁面
+      pages_need_transcription: 需要轉錄的頁面
+      pages_need_translation: 需要翻譯的頁面
+      search: 搜尋
+      search_for: 搜尋 %{search_string}
+      search_in_collection: 在館藏中搜尋...
+      search_in_collection_1: 在館藏中搜尋
+      search_in_work: 在作品中搜尋...
+      translations_need_indexing: 需要索引的翻譯
+      translations_need_review: 需要審查的翻譯
+      view_all_pages: 檢視所有頁面
+    pages_view:
+      collaboration_is_restricted: 此館藏協作受限制。若你想幫助轉錄，請聯絡專案擁有者。
+      corrected: 已更正
+      help_complete: 編輯此頁面
+      help_correct: 幫助更正
+      help_transcribe: 幫助轉錄
+      help_translate: 幫助翻譯
+      last_edit: 最後編輯由 %{user_link} 於 %{edit_time} 前
+      no_pages_found: 找不到頁面
+      no_pages_needing_transcription_found_these_pages_are_incomplete: 無頁面需要從頭轉錄。這些頁面已部分轉錄但需要完成。
+      page_not_translated: 此頁面未翻譯，請 %{help_translate} 此頁面
+      pages_needing_completion: 需要完成的頁面
+      review_metadata: 審查中繼資料
+      this_page_is_blank: 此頁面空白
+      this_page_is_incomplete: 此頁面未完成
+      this_page_is_not: 此頁面不是 %{status}，請 %{help} 此頁面
+      transcribed: 已轉錄
+      translation: 翻譯
+      unable_to_find_pages: 我們無法找到符合你要求的任何頁面
+    prompt:
+      ai_prompt: AI 提示
+      prompt_explanation: 此提示用來產生 AI 草稿
+    read_all_works:
+      pages_that_mention: 提及 %{article} 的頁面
+    read_work:
+      pages: 頁面
+      pages_need_completion: 需要完成的頁面
+      pages_need_indexing: 需要索引的頁面
+      pages_need_review: 需要審查的頁面
+      pages_need_transcription: 需要轉錄的頁面
+      pages_need_translation: 需要翻譯的頁面
+      translations_need_indexing: 需要索引的翻譯
+      translations_need_review: 需要審查的翻譯
+    reasoning:
+      ai_reasoning: AI 推理步驟
+      reasoning_explanation: 推理說明
+    token_usage:
+      ai_token_usage: AI 權杖使用量
+      cached_token_count: 快取權杖：%{count}
+      candidates_token_count: 輸出權杖：%{count}
+      prompt_token_count: 輸入權杖：%{count}
+      thoughts_token_count: 思考權杖：%{count}
+      total_token_count: 權杖總數：%{count}
+  display_helper:
+    page_action:
+      blank_page: 空白頁面
+      completed: 已完成
+      correct: 更正
+      incomplete: 未完成
+      index: 索引
+      review: 審查
+      transcribe: 轉錄
+      translate: 翻譯

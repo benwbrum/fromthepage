@@ -1,0 +1,14 @@
+---
+zh-TW:
+  elastic:
+    tabbed_results:
+      all: 全部（%{count}）
+      collections: 館藏（%{count}）
+      no_results: 找不到結果
+      pages: 頁面（%{count}）
+      refine_search: 請嘗試精煉搜尋查詢。
+      search_results: 搜尋結果
+      searching_inside: 在內部搜尋
+      subjects: 主題（%{count}）
+      users: 使用者（%{count}）
+      works: 作品（%{count}）

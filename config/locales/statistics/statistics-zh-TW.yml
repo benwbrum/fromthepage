@@ -1,0 +1,168 @@
+---
+zh-TW:
+  statistics:
+    collaborator_time:
+      collaborator_time: 協作者時間
+      collaborator_time_description: 每個使用者在日期範圍內每天貢獻分鐘數的試算表。
+      collaborator_time_export_button: 匯出協作者時間試算表
+      no_activity_for_date_range: 此日期範圍無活動。
+      user_totals_for_dates: 日期使用者總計
+    collaborators:
+      collaborators: 協作者
+      editing: 編輯中
+      indexing: 索引中
+      mailing_list_export: 匯出郵寄清單
+      no_editors: 無編輯者
+      no_indexers: 無索引者
+      no_reviewers: 無審查者
+      no_transcribers: 無轉錄者
+      reviewing: 審查中
+      transcribing: 轉錄中
+    collection:
+      last_days_statistics: 過去 7 天統計
+    collection_statistics:
+      collaborator:
+        one: 協作者
+        other: 協作者
+      incomplete_page:
+        one: 未完成頁面
+        other: 未完成頁面
+      lines_transcribed:
+        one: 文字行
+        other: 文字行
+      note:
+        one: 備註
+        other: 備註
+      ocr_correction:
+        one: OCR 更正
+        other: OCR 更正
+      page:
+        one: 頁面
+        other: 頁面
+      page_edit:
+        one: 頁面編輯
+        other: 頁面編輯
+      page_indexed:
+        one: 已索引頁面
+        other: 已索引頁面
+      page_needing_review:
+        one: 需要審查的頁面
+        other: 需要審查的頁面
+      page_reviewed:
+        one: 已審查頁面
+        other: 已審查頁面
+      page_transcribed:
+        one: 已轉錄頁面
+        other: 已轉錄頁面
+      page_translated:
+        one: 已翻譯頁面
+        other: 已翻譯頁面
+      records_indexed:
+        one: 已索引紀錄
+        other: 已索引紀錄
+      reference:
+        one: 參照
+        other: 參照
+      subject:
+        one: 主題
+        other: 主題
+      work:
+        one: 作品
+        other: 作品
+      work_transcribed:
+        one: 已轉錄作品
+        other: 已轉錄作品
+      works_described:
+        one: 已描述作品
+        other: 已描述作品
+    recent_statistics:
+      collaborator:
+        one: 協作者
+        other: 協作者
+      new_subject:
+        one: 新主題
+        other: 新主題
+      note:
+        one: 備註
+        other: 備註
+      ocr_correction:
+        one: OCR 更正
+        other: OCR 更正
+      page_edit:
+        one: 頁面編輯
+        other: 頁面編輯
+      page_indexed:
+        one: 已索引頁面
+        other: 已索引頁面
+      page_marked_needing_review:
+        one: 標記為需要審查的頁面
+        other: 標記為需要審查的頁面
+      page_reviewed:
+        one: 已審查頁面
+        other: 已審查頁面
+      page_transcribed:
+        one: 已轉錄頁面
+        other: 已轉錄頁面
+      page_translated:
+        one: 已翻譯頁面
+        other: 已翻譯頁面
+      reference:
+        one: 參照
+        other: 參照
+    statistics:
+      active_page:
+        one: 活躍頁面
+        other: 活躍頁面
+      collaborator:
+        one: 協作者
+        other: 協作者
+      end_date: 結束日期
+      incomplete_page:
+        one: 未完成頁面
+        other: 未完成頁面
+      new_subject:
+        one: 新主題
+        other: 新主題
+      note:
+        one: 備註
+        other: 備註
+      ocr_correction:
+        one: OCR 更正
+        other: OCR 更正
+      page_edit:
+        one: 頁面編輯
+        other: 頁面編輯
+      page_indexed:
+        one: 已索引頁面
+        other: 已索引頁面
+      page_marked_needing_review:
+        one: 標記為需要審查的頁面
+        other: 標記為需要審查的頁面
+      page_needing_review:
+        one: 需要審查的頁面
+        other: 需要審查的頁面
+      page_reviewed:
+        one: 已審查頁面
+        other: 已審查頁面
+      page_transcribed:
+        one: 已轉錄頁面
+        other: 已轉錄頁面
+      page_translated:
+        one: 已翻譯頁面
+        other: 已翻譯頁面
+      reference:
+        one: 參照
+        other: 參照
+      select_new_date: 選取新日期範圍
+      start_date: 開始日期
+      statistics_from: "%{start_date} 至 %{end_date} 的統計"
+      subject:
+        one: 主題
+        other: 主題
+      total_page:
+        one: 總頁數
+        other: 總頁數
+      update: 更新
+      work:
+        one: 作品
+        other: 作品

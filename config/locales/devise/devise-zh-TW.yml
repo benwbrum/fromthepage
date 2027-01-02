@@ -1,0 +1,143 @@
+---
+zh-TW:
+  devise:
+    confirm_password: 確認密碼
+    create_account: 建立帳號
+    display_name: 組織名稱
+    email_address: 電子郵件地址
+    errors:
+      keys:
+        display_name: 組織名稱
+        email: 電子郵件
+        login: 使用者名稱
+        password: 密碼
+        password_confirmation: 密碼確認
+      messages:
+        login:
+          exclusion: 無效
+          format: 不能包含角括號（<, >）
+        reset_password:
+          invalid_token: 你的重設密碼連結無效或已過期。要求另一個重設密碼以繼續。
+    failure:
+      already_authenticated: 你已登入。
+      inactive: 你的帳號尚未啟用。
+      invalid: "%{authentication_keys} 或密碼無效。"
+      locked: 你的帳號已鎖定。檢查電子郵件以取得解除鎖定連結，或在一小時後再試。
+      not_found_in_database: "%{authentication_keys} 或密碼無效。"
+      timeout: 你的工作階段已過期。請再次登入以繼續。
+      unauthenticated: 你需要登入或註冊後才能繼續。
+    login: 登入
+    mailer:
+      reset_password_instructions:
+        change_my_password: 變更我的密碼
+        greeting: 你好 %{email}！
+        message_1: 有人要求變更密碼的連結。你可以透過下方連結進行：
+        message_2: 若你未要求此操作，請忽略此電子郵件。
+        message_3: 在你存取上方連結並建立新密碼前，你的密碼不會變更。
+        subject: 重設密碼指示
+      unlock_instructions:
+        greeting: 你好 %{email}！
+        message_1: 你的 FromThePage 帳號因登入嘗試失敗次數過多已被鎖定。
+        message_2: 點按下方連結解除鎖定你的帳號：
+        message_3: 若你未嘗試登入，有人可能正在猜測你的密碼。你的帳號在一小時後自動解除鎖定；考慮變更密碼。
+        subject: 解除鎖定指示
+        unlock_my_account: 解除鎖定我的帳號
+    omniauth_callbacks:
+      failure: 無法從 %{kind} 驗證你，因為「%{reason}」。
+      success: 已成功從 %{kind} 帳號驗證。
+    password: 密碼
+    passwords:
+      edit:
+        change_password: 變更密碼
+        change_password_message: 為你的帳號建立新密碼。密碼必須至少 8 個字元長，並包含字母與數字。請勿使用與線上銀行或電子郵件帳號相同的密碼！
+        new_password: 新密碼
+      new:
+        message: 請輸入與你的 FromThePage 帳號相關聯的電子郵件地址。若你的電子郵件地址存在於我們的資料庫中，你將在幾分鐘內在電子郵件地址收到密碼復原連結。
+        password_recovery: 密碼復原
+        recover_password: 復原密碼
+      no_token: 你無法在未從密碼重設電子郵件前來的情況下存取此頁面。若你確實從密碼重設電子郵件前來，請確認你使用了提供的完整 URL。
+      send_instructions: 你將在幾分鐘內收到包含如何重設密碼指示的電子郵件。
+      send_paranoid_instructions: 若你的電子郵件地址存在於我們的資料庫中，你將在幾分鐘內在電子郵件地址收到密碼復原連結。
+      updated: 你的密碼已成功變更。你現在已登入。
+      updated_not_active: 你的密碼已成功變更。
+      validation: 最小密碼長度為 6 個字元
+    real_name: 真實姓名
+    real_name_message: 專案在給你功勞時可能使用此名稱。若你不想被記功，請留空。
+    receive_activity_emails: 接收活動電子郵件
+    registrations:
+      choose_saml:
+        dartmouth_university: Dartmouth Libraries
+        harvard_university: Harvard University
+        illinois_state: Illinois State University
+        institution: 機構
+        johns_hopkins_university: Johns Hopkins University
+        lds_full_name: Church of Jesus Christ of Latter Day Saints
+        nebraska_university: University of Nebraska–Lincoln
+        sign_in_with_institution: 使用你的機構登入
+        utah_id: UtahID
+      destroyed: 再見！你的帳號已成功取消。我們希望很快再見到你。
+      edit:
+        confirm_delete_account: 確定要刪除你的帳號嗎？刪除帳號後將無法復原！
+        current_password: 目前密碼
+        delete_account: 刪除帳號
+        edit_account: 編輯帳號
+        message: 你可以在這裡變更帳號資訊。若你不想變更密碼，請將密碼欄位留空。你需要輸入目前密碼以確認變更。
+        new_password: 新密碼
+        save_changes: 儲存變更
+        waiting_confirmation_message: 目前等待 %{resource} 確認
+      new_trial:
+        fill_in_the_following: 請填寫以下資訊以建立兩百頁試用
+        just_want_to_transcribe: 只想轉錄？%{sign_up_here}
+        login: 登入
+        message: 請填寫以下資訊以建立兩百頁試用 FromThePage 專案擁有者帳號。有問題嗎？%{schedule_a_kickoff_call}
+        project_owner_account_have: FromThePage 專案擁有者帳號。有問題嗎？
+        schedule_a_kickoff_call: 安排啟動通話。
+        sign_up_for_trial: 註冊試用
+        sign_up_here: 在此註冊
+        want_to_transcribe: 想轉錄嗎？
+      owner_new:
+        projects_may_use_this: 專案在給你功勞時可能使用此名稱。若你不想被記功，請留空。
+        you_ll_use_this: 你將使用此名稱登入。它將公開顯示。
+      signed_up: 歡迎！你已成功註冊。
+      updated: 你的帳號已成功更新。
+      updated_but_not_signed_in: 你的帳號已成功更新，但由於密碼已變更，你需要再次登入
+    sessions:
+      already_signed_out: 登出成功。
+      new:
+        forgot_your_password: 忘記密碼？
+        or: 或
+        remember_me: " 記住我"
+        sign_in_with_institution: 使用你的機構登入（SSO）
+        sign_up_as_transcriber_message: 想作為轉錄者加入現有專案嗎？註冊為轉錄者。
+        sign_up_now: 立即註冊
+        start_free_trial: 開始免費試用
+        start_free_trial_message: 想開始新轉錄專案嗎？開始免費試用。
+      signed_in: 登入成功。
+      signed_out: 登出成功。
+    shared:
+      links:
+        forgot_your_password: 忘記密碼？
+        no_confirmation_instructions: 未收到確認指示？
+        no_unlock_instructions: 未收到解除鎖定指示？
+        sign_in_existing_account: 登入現有帳號
+        sign_in_with_google: 使用 Google 登入
+        sign_in_with_institution: 使用你的機構登入（SSO）
+        sign_up_new_account: 註冊新帳號
+    sign_in: 登入
+    sign_up: 註冊
+    unlocks:
+      new:
+        message: 請輸入與你的 FromThePage 帳號相關聯的電子郵件地址。若你的帳號已鎖定，你將在幾分鐘內在該地址收到解除鎖定連結。
+        resend_unlock_instructions: 傳送解除鎖定指示
+        unlock_account: 解除鎖定帳號
+      send_instructions: 你將在幾分鐘內收到包含如何解除鎖定帳號指示的電子郵件。
+      send_paranoid_instructions: 若你的帳號存在，你將收到包含如何解除鎖定指示的電子郵件。
+      unlocked: 你的帳號已成功解除鎖定。請登入以繼續。
+    user_name: 使用者名稱
+    user_name_message: 你將使用此名稱登入。它將公開顯示。
+    we_never_sell: 我們認真對待你的個人資訊並尊重你的隱私。我們從不將你的資料出售給任何人。查看我們的隱私權政策以取得更多資訊。
+  errors:
+    messages:
+      expired: 已過期，請要求新的
+      not_found: 找不到
+      not_signed: 由於以下錯誤無法登入：

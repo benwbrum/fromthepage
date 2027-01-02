@@ -1,0 +1,24 @@
+---
+zh-TW:
+  contact:
+    form:
+      contact_reason: 聯絡原因
+      contact_us: 聯絡我們
+      contact_us_description: 想瞭解更多關於 FromThePage 的資訊嗎？讓我們知道如何幫助你。
+      email_address: 電子郵件地址
+      event: 活動
+      first_name: 名字
+      free_trial: 免費試用
+      large_institution_quote: 大型機構報價
+      last_name: 姓氏
+      other: 其他
+      press: 媒體
+      product_question: 產品問題
+      submit: 送出
+      tell_us_more: 告訴我們更多關於你的專案
+    send_email:
+      get_started_right_away: 立即開始 FromThePage 免費試用。
+      start_free_trial: 開始免費試用
+      thank_you: 謝謝
+      thank_you!: 謝謝！
+      will_follow_up: 團隊成員將與你跟進。

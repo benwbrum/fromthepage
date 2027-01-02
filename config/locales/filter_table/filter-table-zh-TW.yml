@@ -1,0 +1,13 @@
+---
+zh-TW:
+  filter_table:
+    collection: 館藏
+    entries: 項目
+    no_matching_records_found: 找不到匹配紀錄
+    owner: 擁有者
+    search_collection: 搜尋館藏...
+    search_owner: 搜尋擁有者...
+    search_placeholder: 搜尋...
+    search_user: 搜尋使用者...
+    show: 顯示
+    user: 使用者

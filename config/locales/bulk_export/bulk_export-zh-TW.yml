@@ -1,0 +1,83 @@
+---
+zh-TW:
+  bulk_export:
+    create:
+      export_running_message: 匯出執行中。完成時將寄電子郵件至 %{email}。
+    create_for_owner:
+      export_running_message: 匯出執行中。完成時將寄電子郵件至 %{email}。
+    create_for_work:
+      export_running_message: 匯出執行中。完成時將寄電子郵件至 %{email}。
+    create_for_work_actual:
+      export_running_message: 匯出執行中。完成時將寄電子郵件至 %{email}。
+    create_for_work_ajax:
+      export_running_message: 匯出執行中。完成時將寄電子郵件至 %{email}。
+    download:
+      download_cleaned_message: 此匯出下載已清除。請開始新的匯出。
+    index:
+      actions: 動作
+      collection: 館藏：
+      date: 日期
+      file_name: 檔案名稱：
+      show_details: 顯示詳細資料
+      status: 狀態
+      upload_details: 上傳詳細資料
+      user: 使用者
+    new:
+      accessible_pdf: 無障礙 PDF
+      accessible_pdf_description: 針對螢幕閱讀器與輔助技術最佳化的 PDF 檔案。
+      download: 下載
+      expanded_plaintext: 展開純文字
+      expanded_plaintext_description: 與逐字純文字一樣，此純文字檔案將以單一換行表示換行、雙換行表示段落分隔、三換行表示分頁。它與逐字文字不同之處在於，將對提及的所有主題套用正規化，因此逐字文字可能讀作「我今天早上問候了 Jones 先生和他的妻子。」，修訂純文字將讀作「我今天早上問候了 James Jones 和 Elizabeth Smith Jones」。此人工文字對程式分析有用，但不供人類閱讀。
+      export_all_works: 匯出所有作品
+      facing_edition_pdf: 對頁版 PDF
+      facing_edition_pdf_description: 包含對頁圖片與轉錄的 PDF 檔案。
+      file_formats: 匯出格式
+      file_organization: 資料夾組織
+      format_options: 格式選項
+      html: HTML
+      html_description: 這可能對在其他系統中保存或作為在另一個網站上顯示的起點有用。
+      human_and_ai: 有人工轉錄時匯出人工轉錄，否則匯出 AI 草稿
+      human_only: 僅匯出人工編輯轉錄
+      notes_csv: 備註 CSV
+      notes_csv_description: 列出館藏中每個備註的試算表。
+      one_file_per_collection: 每個館藏一個檔案
+      one_file_per_page: 每頁一個檔案
+      one_file_per_work: 每個作品一個檔案
+      one_site_per_collection: 每個館藏一個網站
+      organization: 資料夾組織
+      organization_description: Zip 檔案可以組織為每個作品一個資料夾，包含每個匯出格式的檔案或子資料夾；或每個匯出格式一個資料夾，包含每個作品的檔案。
+      organization_format: 格式資料夾
+      organization_work: 作品資料夾
+      page_details_csv: 頁面詳細資料 CSV
+      page_details_csv_description: 每頁一列的試算表，包括頁面資訊與上層作品中繼資料。
+      prepend_ai_warnings: 在轉錄頂部加上警告：此轉錄由 AI 產生。
+      preserve_linebreaks: 保留換行
+      previous_exports: 先前匯出
+      search_optimized_plaintext: 搜尋最佳化純文字
+      search_optimized_plaintext_description: 作品的純文字版本，針對全文搜尋最佳化。此版本包含每頁的逐字純文字轉錄（如上所述），但以連字號換行斷開的詞彙會連接在一起，且每頁提及的規範名稱清單會附加在頁面末尾。
+      start_export: 開始匯出
+      static_site: 靜態網站
+      static_site_description: 包含完整版本的靜態 Jekyll 網站
+      status: 狀態
+      subject_details_csv: 主題詳細資料 CSV
+      subject_details_csv_description: 列出館藏中每個主題的試算表
+      subject_index_csv: 主題索引 CSV
+      subject_index_csv_description: 列出館藏內頁面中提及主題的每個位置的試算表
+      table_field_csv: 表格/欄位 CSV
+      table_field_csv_description: 匯出包含欄位式或表格資料的試算表。
+      tei_xml: TEI XML
+      tei_xml_description: 這可能對計劃在 oXygen 等 TEI-XML 編輯器中進一步標記的編輯者有用。
+      text_docx: 文字 DOCX
+      text_docx_description: 包含文字轉錄的 MS-Word (.docx) 檔案。
+      text_only_pdf: 文字（僅）PDF
+      text_only_pdf_description: 僅包含文字轉錄的 PDF 檔案。
+      text_pdf: 文字 PDF
+      text_pdf_description: 包含文字轉錄與作品中繼資料的 PDF 檔案。
+      time: 時間
+      use_uploaded_filename: 檔案/資料夾名稱
+      use_uploaded_filename_description: 匯出檔案或資料夾預設基於作品 slug。若作品原本已上傳，你可以改用原始檔案名稱進行匯出。
+      use_uploaded_filename_label: 使用原始名稱
+      verbatim_plaintext: 逐字純文字
+      verbatim_plaintext_description: 此純文字檔案將以單一換行表示換行、雙換行表示段落分隔、三換行表示分頁。它將包含逐字文字，移除所有格式、修訂與主題連結。
+      work_metadata_csv: 作品中繼資料 CSV
+      work_metadata_csv_description: 列出每個作品及其頁數與中繼資料的試算表。

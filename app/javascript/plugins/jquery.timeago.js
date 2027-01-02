@@ -167,6 +167,29 @@
         }
       },
       setLocale: function(locale) {
+        if (locale == "zh-TW") {
+          // Traditional Chinese (Taiwan)
+          jQuery.timeago.settings.strings = {
+            prefixAgo: "",
+            prefixFromNow: "",
+            suffixAgo: "前",
+            suffixFromNow: "後",
+            inPast: "即將",
+            seconds: "不到一分鐘",
+            minute: "約一分鐘",
+            minutes: "%d分鐘",
+            hour: "約一小時",
+            hours: "約%d小時",
+            day: "一天",
+            days: "%d天",
+            month: "約一個月",
+            months: "%d個月",
+            year: "約一年",
+            years: "%d年",
+            wordSeparator: ""
+          };
+          return;
+        }
         locale = locale.split("-")[0];
         if (locale == "fr") {
           // French

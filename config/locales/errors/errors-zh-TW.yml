@@ -1,0 +1,6 @@
+---
+zh-TW:
+  errors:
+    error: 發生錯誤
+    html_syntax_error: 無效 html 語法
+    unsupported_file_type: 不支援的檔案類型
