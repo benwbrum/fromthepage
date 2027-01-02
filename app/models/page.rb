@@ -731,7 +731,9 @@ class Page < ApplicationRecord
           dimensions_are_small = maximum_width.present? && maximum_height.present? &&
                                  maximum_width < AI_FULL_RESOLUTION_LIMIT &&
                                  maximum_height < AI_FULL_RESOLUTION_LIMIT
-          size = 'full' if dimensions_are_small
+          if dimensions_are_small
+            size = info['type'] == 'ImageService3' ? 'max' : 'full'
+          end
         rescue StandardError => e
           Rails.logger.warn("Unable to read IIIF image dimensions from #{service_id}/info.json: #{e.message}")
         end
@@ -741,7 +743,13 @@ class Page < ApplicationRecord
         sc_canvas.sc_resource_id
       end
     elsif ia_leaf
-      "https://iiif.archive.org/iiif/#{work.ia_work.book_id}$#{ia_leaf.leaf_number}/full/#{size}/0/default.jpg"
+      # Use the Archive's page JPEG when the imported scan already fits.
+      # A larger IIIF bounding box can request unsupported upscaling.
+      if [ia_leaf.page_w, ia_leaf.page_h].all? { |dim| dim.to_i.between?(1, max_dim) }
+        ia_leaf.facsimile_url
+      else
+        "https://iiif.archive.org/iiif/#{ia_leaf.ia_work.book_id}$#{ia_leaf.leaf_number}/full/#{size}/0/default.jpg"
+      end
     elsif image.attached?
       Rails.application.routes.url_helpers.url_for(image)
       # CarrierWave local files: return nil — callers use local_image_path for disk read
