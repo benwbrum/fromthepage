@@ -36,6 +36,7 @@ fr:
       mark_the_page_blank: marquer la page comme vierge
       or_mark_blank: "<br>ou %{mark_blank}"
       page_notes: Notes et questions
+      page_text_unavailable: Une erreur de mise en forme empêche l’affichage du texte de cette page.
       please_help_this_page: Veuillez %{help_link} cette page
       show_transcription: Afficher la transcription
       show_translation: Afficher la traduction

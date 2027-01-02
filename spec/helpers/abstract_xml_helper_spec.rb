@@ -187,6 +187,28 @@ RSpec.describe AbstractXmlHelper, type: :helper do
       allow(document_set).to receive(:class).and_return(double(name: 'DocumentSet'))
     end
 
+    it 'isolates malformed page XML without caching the localized notice' do
+      allow(page).to receive(:xml_text).and_return('<page><p><i>Unclosed</p></page>')
+      allow(collection).to receive(:subjects_disabled).and_return(false)
+
+      [:en, :fr].each do |locale|
+        I18n.with_locale(locale) do
+          expect(helper.cached_page_xml_to_html(page, :xml_text, collection: collection))
+            .to eq(I18n.t!('display.display_page.page_text_unavailable'))
+        end
+      end
+
+      expect(helper.cached_page_xml_to_html(page, :xml_translation, collection: collection))
+        .to include('Cached translation')
+    end
+
+    it 'also handles malformed XML when search highlighting bypasses the cache' do
+      allow(page).to receive(:xml_text).and_return('<page><p>Unclosed</page>')
+
+      expect(helper.cached_page_xml_to_html(page, :xml_text, collection: collection, highlight_article_id: '123'))
+        .to eq(I18n.t!('display.display_page.page_text_unavailable'))
+    end
+
     it 'reuses cached page XML HTML for the same access object and line-break setting' do
       expect(helper).to receive(:xml_to_html)
         .once

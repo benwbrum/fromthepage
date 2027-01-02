@@ -36,6 +36,7 @@ de:
       mark_the_page_blank: Seite als leer markieren
       or_mark_blank: "<br>oder %{mark_blank}"
       page_notes: Anmerkungen und Fragen
+      page_text_unavailable: Der Text dieser Seite kann wegen eines Formatierungsfehlers nicht angezeigt werden.
       please_help_this_page: Bitte helfen Sie, diese Seite %{help_link}
       show_transcription: Transkription anzeigen
       show_translation: Übersetzung anzeigen

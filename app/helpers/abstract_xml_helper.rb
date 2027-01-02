@@ -557,6 +557,9 @@ module AbstractXmlHelper
       collection: collection,
       highlight_article_id: highlight_article_id
     )
+  rescue REXML::ParseException
+    Rails.logger.warn("Malformed #{attribute} for #{page.cache_key_with_version}")
+    I18n.t('display.display_page.page_text_unavailable')
   end
 
   def cached_article_xml_to_html(article, preserve_lb: true, collection: nil)
