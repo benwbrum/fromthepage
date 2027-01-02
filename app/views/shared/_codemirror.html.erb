@@ -60,6 +60,16 @@
             cm.replaceRange('<%= button.open_tag %>', cm.getCursor('from'));
           } else {
             var selection = cm.getSelection();
+            // Blank lines become paragraph boundaries in XmlSourceProcessor.
+            if (['b', 'i', 'u', 'strike', 'sub', 'sup', 'del', 'add', 'unclear'].includes(key)) {
+              var parts = selection.split(/(\n(?:[ \t]*\n)+)/);
+              if (parts.length > 1) {
+                cm.replaceSelection(parts.map(function (part) {
+                  return part.trim() ? '<%= button.open_tag %>' + part + '<%= button.close_tag %>' : part;
+                }).join(''));
+                return;
+              }
+            }
             cm.replaceSelection('<%= button.open_tag %>' + selection + '<%= button.close_tag %>');
             if (!selection) {
               var cursorPos = cm.getCursor();
