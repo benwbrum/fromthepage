@@ -60,6 +60,11 @@ fr:
     mark_page_blank:
       saved_and_next_notice: Enregistré. Passage à la page suivante.
       saved_notice: Enregistré
+    markup_errors:
+      generic: Vérifiez les chevrons manquants et les balises qui traversent plusieurs paragraphes ou cellules.
+      mismatched: Ligne %{line} — Vérifiez </%{tag}>. La balise ouverte doit d’abord être fermée avec </%{expected}>.
+      unclosed: Ligne %{line} — Fermez <%{tag}> avec </%{tag}> avant la fin du paragraphe ou de la cellule.
+      unexpected: Ligne %{line} — Vérifiez </%{tag}>. La balise ouvrante manque ou se trouve dans un autre paragraphe ou une autre cellule.
     save_buttons:
       ai_draft_fields: Brouillon IA
       ai_draft_fields_tooltip: Copiez le texte généré par l'IA dans les champs
@@ -95,12 +100,10 @@ fr:
       unavailable: Le brouillon temporaire n’est plus disponible. La version enregistrée est affichée. Revenez à la page ou à l’onglet précédent pour récupérer votre contenu non enregistré avant de continuer.
       view_draft: Voir le brouillon conservé
     save_transcription:
-      error_message: 'Une erreur s''est produite lors de l''analyse du balisage dans votre relevé de notes. Ce type d''erreur se produit souvent s''il manque un crochet angulaire ou si une balise HTML est laissée ouverte. Vérifiez toutes les occurrences des symboles < ou > dans votre texte. (L''erreur de l''analyseur était : %{error_message})'
       saved_and_next_notice: Enregistré. Passage à la page suivante.
       saved_notice: Enregistré
       you_may_save_notice: Vous pouvez enregistrer jusqu'à %{guest_deed_count} transcriptions en tant qu'invité.
     save_translation:
-      error_message: 'Une erreur s''est produite lors de l''analyse du balisage dans votre traduction. Ce type d''erreur se produit souvent s''il manque un crochet angulaire ou si une balise HTML est laissée ouverte. Vérifiez toutes les occurrences des symboles < ou > dans votre texte. (L''erreur de l''analyseur était : %{error_message})'
       notice: Vous pouvez enregistrer jusqu'à %{guest_deed_count} transcriptions en tant qu'invité.
     translate:
       autolink: Lien automatique

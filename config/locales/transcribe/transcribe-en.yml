@@ -60,6 +60,11 @@ en:
     mark_page_blank:
       saved_and_next_notice: Saved. Moving to the next page.
       saved_notice: Saved
+    markup_errors:
+      generic: Check the markup for missing angle brackets or tags that cross a paragraph or table cell.
+      mismatched: Line %{line} — Check </%{tag}>. The open tag needs </%{expected}> first.
+      unclosed: Line %{line} — Close <%{tag}> with </%{tag}> before the end of the paragraph or table cell.
+      unexpected: Line %{line} — Check </%{tag}>. Its opening tag is missing here or is in another paragraph or table cell.
     save_buttons:
       ai_draft_fields: AI Draft
       ai_draft_fields_tooltip: Copy AI-generated text into the fields
@@ -95,12 +100,10 @@ en:
       unavailable: The temporary draft is no longer available. Your saved version is shown. Return to the previous page or tab to recover your unsaved content before continuing.
       view_draft: View retained draft
     save_transcription:
-      error_message: 'There was an error parsing the mark-up in your transcript.  This kind of error often occurs if an angle bracket is missing or if an HTML tag is left open.  Check any instances of < or > symbols in your text.  (The parser error was: %{error_message})'
       saved_and_next_notice: Saved. Moving to the next page.
       saved_notice: Saved
       you_may_save_notice: You may save up to %{guest_deed_count} transcriptions as a guest.
     save_translation:
-      error_message: 'There was an error parsing the mark-up in your translation.  This kind of error often occurs if an angle bracket is missing or if an HTML tag is left open.  Check any instances of < or > symbols in your text.  (The parser error was: %{error_message})'
       notice: You may save up to %{guest_deed_count} transcriptions as a guest.
     translate:
       autolink: Autolink

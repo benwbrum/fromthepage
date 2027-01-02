@@ -219,6 +219,17 @@
   // This fixes the issue where cursor appears in wrong position when scrollbar is not initially visible
   setTimeout(function(){
     myCodeMirror.refresh();
+    <% if (tag = @markup_error_tag) %>
+      const from = CodeMirror.Pos(<%= tag.line %>, <%= tag.column %>);
+      const to = CodeMirror.Pos(from.line, from.ch + <%= tag.width %>);
+      const marker = myCodeMirror.markText(from, to, {className: 'markup-error'});
+      myCodeMirror.scrollIntoView({from, to}, 40);
+      function clearMarkupError(cm) {
+        marker.clear();
+        cm.off('change', clearMarkupError);
+      }
+      myCodeMirror.on('change', clearMarkupError);
+    <% end %>
   }, 100);
 
   // trigger any lint error when the page loaded
